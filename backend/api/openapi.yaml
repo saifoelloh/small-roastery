@@ -1,7 +1,11 @@
 openapi: 3.0.3
 info:
   title: Small Roastery API
-  version: 0.1.0
+  version: 0.2.0
+  description: |
+    Contract is the source of truth (docs/trd.md section 8). Money is integer rupiah.
+    Admin operations require the session cookie; operations that change data also require the
+    X-CSRF-Token header returned by login and GET /api/admin/me.
 paths:
   /api/health:
     get:
@@ -19,3 +23,507 @@ paths:
                   status:
                     type: string
                     enum: [ok]
+
+  /api/admin/login:
+    post:
+      operationId: adminLogin
+      summary: Log in with email and password (ADM-01)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Logged in; session cookie is set
+          headers:
+            Set-Cookie:
+              description: HttpOnly session cookie
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "401":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+  /api/admin/logout:
+    post:
+      operationId: adminLogout
+      summary: End the current session
+      security:
+        - sessionAuth: []
+      responses:
+        "204":
+          description: Logged out
+          headers:
+            Set-Cookie:
+              description: Clears the session cookie
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Error"
+  /api/admin/me:
+    get:
+      operationId: adminMe
+      summary: Current admin and CSRF token
+      security:
+        - sessionAuth: []
+      responses:
+        "200":
+          description: Current session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /api/admin/products:
+    get:
+      operationId: adminListProducts
+      summary: List all products including archived and inactive
+      security:
+        - sessionAuth: []
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminProduct"
+        "401":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: adminCreateProduct
+      summary: Create a product with its variants (CAT-01, CAT-02)
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  /api/admin/products/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: adminGetProduct
+      security:
+        - sessionAuth: []
+      responses:
+        "200":
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: adminUpdateProduct
+      summary: Replace product fields (not variants)
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductFields"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  /api/admin/products/{id}/variants:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: adminCreateVariant
+      summary: Add a weight variant to a product
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VariantInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Variant"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  /api/admin/variants/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      operationId: adminUpdateVariant
+      summary: Change price or active flag of a variant
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VariantUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Variant"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /api/admin/uploads:
+    post:
+      operationId: adminUploadImage
+      summary: Upload a product image (validated and resized by the server)
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Stored; use the returned path in ProductFields.image_paths
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [path]
+                properties:
+                  path:
+                    type: string
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "413":
+          $ref: "#/components/responses/Error"
+  /api/admin/settings:
+    get:
+      operationId: adminGetSettings
+      summary: All settings with defaults applied (ADM-05)
+      security:
+        - sessionAuth: []
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+        "401":
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: adminUpdateSettings
+      summary: Update the given settings keys; unknown keys and invalid values are rejected
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Settings"
+      responses:
+        "200":
+          description: Settings after the update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /api/products:
+    get:
+      operationId: listProducts
+      summary: Public catalog (CAT-07, CAT-08)
+      parameters:
+        - name: type
+          in: query
+          schema:
+            $ref: "#/components/schemas/ProductType"
+        - name: series
+          in: query
+          schema:
+            $ref: "#/components/schemas/ProductSeries"
+        - name: available
+          in: query
+          description: When true, only products that can be bought now
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Active products, archived ones included but flagged
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PublicProduct"
+  /api/products/{slug}:
+    get:
+      operationId: getProduct
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicProduct"
+        "404":
+          $ref: "#/components/responses/Error"
+
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: rs_session
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Stable machine-readable code
+        message:
+          type: string
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    Session:
+      type: object
+      required: [admin, csrf_token]
+      properties:
+        admin:
+          type: object
+          required: [id, email]
+          properties:
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+        csrf_token:
+          type: string
+    ProductType:
+      type: string
+      enum: [FILTER, ESPRESSO]
+    ProductSeries:
+      type: string
+      enum: [DAILY, LIMITED]
+    ProductFields:
+      type: object
+      required: [slug, name, type, series]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        type:
+          $ref: "#/components/schemas/ProductType"
+        series:
+          $ref: "#/components/schemas/ProductSeries"
+        origin:
+          type: string
+        process:
+          type: string
+        roast_level:
+          type: string
+        tasting_notes:
+          type: string
+        brew_recipe:
+          type: string
+        rest_days_hint:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Recommended days after roasting before brewing (display only)
+        image_paths:
+          type: array
+          items:
+            type: string
+        is_archived:
+          type: boolean
+        is_active:
+          type: boolean
+    VariantInput:
+      type: object
+      required: [weight_g, price_idr]
+      properties:
+        weight_g:
+          type: integer
+          minimum: 1
+        price_idr:
+          type: integer
+          format: int64
+          minimum: 0
+    VariantUpdate:
+      type: object
+      properties:
+        price_idr:
+          type: integer
+          format: int64
+          minimum: 0
+        is_active:
+          type: boolean
+    Variant:
+      type: object
+      required: [id, sku, weight_g, price_idr, is_active]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        weight_g:
+          type: integer
+        price_idr:
+          type: integer
+          format: int64
+        is_active:
+          type: boolean
+    ProductInput:
+      allOf:
+        - $ref: "#/components/schemas/ProductFields"
+        - type: object
+          required: [variants]
+          properties:
+            variants:
+              type: array
+              items:
+                $ref: "#/components/schemas/VariantInput"
+    AdminProduct:
+      allOf:
+        - $ref: "#/components/schemas/ProductFields"
+        - type: object
+          required: [id, variants]
+          properties:
+            id:
+              type: string
+              format: uuid
+            variants:
+              type: array
+              items:
+                $ref: "#/components/schemas/Variant"
+    PublicProduct:
+      allOf:
+        - $ref: "#/components/schemas/AdminProduct"
+        - type: object
+          required: [available]
+          properties:
+            available:
+              type: boolean
+              description: True when the product is active, not archived, and has sellable stock
+            roast_date:
+              type: string
+              format: date
+              nullable: true
+              description: Roast date of the batch that would be shipped now
+            roasted_days_ago:
+              type: integer
+              nullable: true
+    Settings:
+      type: object
+      description: |
+        Keys are the setting names in docs/trd.md section 10. On PUT only provided keys change.
+      additionalProperties: true
