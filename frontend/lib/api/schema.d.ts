@@ -79,7 +79,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List all products including archived and inactive */
+        /** List products including archived and inactive, with status filter, search, sort, and paging (ADM-04) */
         get: operations["adminListProducts"];
         put?: never;
         /** Create a product with its variants (CAT-01, CAT-02) */
@@ -189,7 +189,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Public catalog (CAT-07, CAT-08) */
+        /** Public catalog with search, filters, sorting, and paging (CAT-07, CAT-08, CAT-10) */
         get: operations["listProducts"];
         put?: never;
         post?: never;
@@ -293,6 +293,27 @@ export interface components {
              */
             roast_date?: string | null;
             roasted_days_ago?: number | null;
+        };
+        FacetValue: {
+            value: string;
+            count: number;
+        };
+        /** @description Counts over the whole catalog, independent of the query */
+        AdminSummary: {
+            all: number;
+            /** @description Visible and not archived */
+            active: number;
+            archived: number;
+            inactive: number;
+            /** @description Active products with no photo */
+            without_photo: number;
+            /** @description Active products that cannot be bought */
+            without_active_variant: number;
+        };
+        /** @description Filter options over the whole active catalog, independent of the current filters */
+        Facets: {
+            process: components["schemas"]["FacetValue"][];
+            roast_level: components["schemas"]["FacetValue"][];
         };
         /** @description Keys are the setting names in docs/trd.md section 10. On PUT only provided keys change. */
         Settings: {
@@ -414,14 +435,21 @@ export interface operations {
     };
     adminListProducts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Case-insensitive text matched against name, slug, and origin */
+                q?: string;
+                status?: "all" | "active" | "archived" | "inactive";
+                sort?: "newest" | "name";
+                page?: number;
+                page_size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Products */
+            /** @description One page of products */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -429,9 +457,15 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["AdminProduct"][];
+                        /** @description Matches across all pages */
+                        total: number;
+                        page: number;
+                        page_size: number;
+                        summary: components["schemas"]["AdminSummary"];
                     };
                 };
             };
+            400: components["responses"]["Error"];
             401: components["responses"]["Error"];
         };
     };
@@ -657,10 +691,20 @@ export interface operations {
     listProducts: {
         parameters: {
             query?: {
+                /** @description Search text; every word must match name, origin, process, roast level, tasting notes, or description */
+                q?: string;
                 type?: components["schemas"]["ProductType"];
                 series?: components["schemas"]["ProductSeries"];
+                /** @description Exact process name (case-insensitive), see facets */
+                process?: string;
+                /** @description Exact roast level (case-insensitive), see facets */
+                roast_level?: string;
                 /** @description When true, only products that can be bought now */
                 available?: boolean;
+                /** @description recommended puts buyable products first (or best matches first when q is set) */
+                sort?: "recommended" | "newest" | "price_asc" | "price_desc" | "name";
+                page?: number;
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -668,7 +712,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Active products, archived ones included but flagged */
+            /** @description One page of active products, archived ones included but flagged */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -676,9 +720,15 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["PublicProduct"][];
+                        /** @description Products matching the filters, across all pages */
+                        total: number;
+                        page: number;
+                        page_size: number;
+                        facets: components["schemas"]["Facets"];
                     };
                 };
             };
+            400: components["responses"]["Error"];
         };
     };
     getProduct: {

@@ -1,0 +1,285 @@
+"use client";
+
+import { ArrowLeft, ImagePlus, Plus, Trash2 } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  type AdminProduct,
+  ApiError,
+  adminCreateProduct,
+  adminCreateVariant,
+  adminGetProduct,
+  adminUpdateProduct,
+  adminUpdateVariant,
+  adminUploadImage,
+} from "@/lib/api/admin";
+import { formatRupiah, slugify } from "@/lib/format";
+import { type Dict } from "@/lib/i18n/dict";
+import { fmt } from "@/lib/i18n";
+import { useT } from "../../i18n";
+import { useAdminSession } from "../../session-context";
+
+const input = "mt-1 w-full min-h-11 rounded-lg border border-sand bg-white px-3 py-2";
+const label = "block text-sm text-bean";
+
+function describe(err: unknown, e: Dict["admin"]["editor"]): string {
+  if (err instanceof ApiError) {
+    if (err.code === "conflict") return e.errConflict;
+    // Validation messages come from the API in English.
+    if (err.code === "validation") return err.message.replace(/^invalid input: /, "");
+    if (err.status === 401) return e.errSession;
+  }
+  return e.errSave;
+}
+
+function str(data: FormData, key: string): string {
+  return String(data.get(key) ?? "").trim();
+}
+
+export function ProductEditor({ id }: { id?: string }) {
+  const router = useRouter();
+  const session = useAdminSession();
+  const { lang, t } = useT();
+  const e = t.admin.editor;
+  const [product, setProduct] = useState<AdminProduct | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [images, setImages] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (id) {
+      adminGetProduct(id).then((p) => {
+        setProduct(p);
+        setSlug(p.slug);
+        setImages(p.image_paths ?? []);
+      }, () => setError(e.errNotFound));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  if (id && !product) return error ? <p role="alert" className="text-red-600">{error}</p> : <p className="text-muted">{t.admin.loading}</p>;
+  const csrf = session.csrf_token;
+
+  function fieldsFrom(data: FormData) {
+    const hint = str(data, "rest_days_hint");
+    return {
+      slug: str(data, "slug"),
+      name: str(data, "name"),
+      description: str(data, "description"),
+      type: str(data, "type") as "FILTER" | "ESPRESSO",
+      series: str(data, "series") as "DAILY" | "LIMITED",
+      origin: str(data, "origin"),
+      process: str(data, "process"),
+      roast_level: str(data, "roast_level"),
+      tasting_notes: str(data, "tasting_notes"),
+      brew_recipe: str(data, "brew_recipe"),
+      rest_days_hint: hint === "" ? null : Number(hint),
+      image_paths: images,
+      is_active: data.get("is_active") === "on",
+      is_archived: data.get("is_archived") === "on",
+    };
+  }
+
+  async function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const data = new FormData(ev.currentTarget);
+    setError(null);
+    setSaved(false);
+    try {
+      if (id) {
+        setProduct(await adminUpdateProduct(csrf, id, fieldsFrom(data)));
+        setSaved(true);
+      } else {
+        const variants = [100, 200]
+          .map((w) => ({ weight_g: w, price: str(data, `price_${w}`) }))
+          .filter((v) => v.price !== "")
+          .map((v) => ({ weight_g: v.weight_g, price_idr: Number(v.price) }));
+        const created = await adminCreateProduct(csrf, { ...fieldsFrom(data), variants });
+        router.replace(`/admin/products/${created.id}`);
+      }
+    } catch (err) {
+      setError(describe(err, e));
+    }
+  }
+
+  async function onPickImage(ev: React.ChangeEvent<HTMLInputElement>) {
+    const file = ev.target.files?.[0];
+    ev.target.value = "";
+    if (!file) return;
+    setError(null);
+    setUploading(true);
+    try {
+      const path = await adminUploadImage(csrf, file);
+      setImages((prev) => [...prev, path]);
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.code === "invalid_image" ? e.errImageType : err instanceof ApiError && err.code === "too_large" ? e.errImageSize : describe(err, e),
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function changeVariant(variantId: string, update: { price_idr?: number; is_active?: boolean }) {
+    setError(null);
+    try {
+      await adminUpdateVariant(csrf, variantId, update);
+      setProduct(await adminGetProduct(id!));
+    } catch (err) {
+      setError(describe(err, e));
+    }
+  }
+
+  async function addVariant(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const form = ev.currentTarget;
+    const data = new FormData(form);
+    setError(null);
+    try {
+      await adminCreateVariant(csrf, id!, { weight_g: Number(data.get("weight_g")), price_idr: Number(data.get("price_idr")) });
+      setProduct(await adminGetProduct(id!));
+      form.reset();
+    } catch (err) {
+      setError(describe(err, e));
+    }
+  }
+
+  const p = product;
+  const section = "space-y-4 rounded-2xl border border-sand bg-white p-5";
+  const heading = "font-medium text-bean";
+  return (
+    <div className="space-y-6">
+      <header className="space-y-1">
+        <Link href="/admin/products" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-bean">
+          <ArrowLeft aria-hidden size={16} /> {e.back}
+        </Link>
+        <h1 className="font-serif text-2xl font-bold text-bean">{id ? (p?.name ?? e.editTitle) : e.newTitle}</h1>
+      </header>
+
+      <form method="post" onSubmit={onSubmit} className="space-y-5">
+        <section className={section} aria-labelledby="sec-basic">
+          <h2 id="sec-basic" className={heading}>{e.basic}</h2>
+          <label className={label}>{e.name}
+            <input name="name" required defaultValue={p?.name} className={input}
+              onChange={(ev) => { if (!id && !slugTouched) setSlug(slugify(ev.target.value)); }} />
+          </label>
+          <label className={label}>{e.slug}
+            <input name="slug" required value={slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" className={input}
+              onChange={(ev) => { setSlug(ev.target.value); setSlugTouched(true); }} />
+            <span className="mt-1 block text-xs text-muted">{fmt(e.slugHint, { slug: slug || "…" })}</span>
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={label}>{e.type}
+              <select name="type" defaultValue={p?.type ?? "FILTER"} className={input}>
+                <option value="FILTER">{t.labels.type.FILTER}</option><option value="ESPRESSO">{t.labels.type.ESPRESSO}</option>
+              </select>
+            </label>
+            <label className={label}>{e.series}
+              <select name="series" defaultValue={p?.series ?? "DAILY"} className={input}>
+                <option value="DAILY">{t.labels.series.DAILY}</option><option value="LIMITED">{t.labels.series.LIMITED}</option>
+              </select>
+            </label>
+          </div>
+          <label className={label}>{e.description}<textarea name="description" defaultValue={p?.description} rows={3} className={input} /></label>
+        </section>
+
+        <section className={section} aria-labelledby="sec-photo">
+          <h2 id="sec-photo" className={heading}>{e.photos}</h2>
+          <label className={label}>
+            <span className="inline-flex items-center gap-1.5"><ImagePlus aria-hidden size={16} /> {e.photoField}</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={onPickImage} disabled={uploading} className={input} />
+          </label>
+          {uploading && <p className="text-sm text-muted">{e.uploading}</p>}
+          <ul className="flex flex-wrap gap-3" aria-label={e.uploaded}>
+            {images.map((src) => (
+              <li key={src} className="space-y-1 text-center">
+                <Image src={src} alt="" width={96} height={96} unoptimized className="h-24 w-24 rounded-lg object-cover" />
+                <button type="button" className="inline-flex min-h-11 items-center gap-1 px-2 text-xs underline" onClick={() => setImages((prev) => prev.filter((x) => x !== src))}>
+                  <Trash2 aria-hidden size={14} /> {e.remove}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {images.length === 0 && <p className="text-xs text-muted">{e.firstPhotoHint}</p>}
+        </section>
+
+        <section className={section} aria-labelledby="sec-coffee">
+          <h2 id="sec-coffee" className={heading}>{e.details}</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={label}>{e.origin}<input name="origin" defaultValue={p?.origin} className={input} /></label>
+            <label className={label}>{e.process}<input name="process" defaultValue={p?.process} className={input} /></label>
+            <label className={label}>{e.roast}<input name="roast_level" defaultValue={p?.roast_level} className={input} /></label>
+            <label className={label}>{e.restDays}
+              <input name="rest_days_hint" type="number" inputMode="numeric" min={0} defaultValue={p?.rest_days_hint ?? ""} className={input} />
+            </label>
+          </div>
+          <label className={label}>{e.notes}<input name="tasting_notes" defaultValue={p?.tasting_notes} className={input} /></label>
+          <label className={label}>{e.recipe}<textarea name="brew_recipe" defaultValue={p?.brew_recipe} rows={2} className={input} /></label>
+        </section>
+
+        {!id && (
+          <section className={section} aria-labelledby="sec-price">
+            <h2 id="sec-price" className={heading}>{e.price}</h2>
+            <p className="text-sm text-muted">{e.priceHint}</p>
+            <div className="grid grid-cols-2 gap-3">
+              {[100, 200].map((w) => (
+                <label key={w} className={label}>{fmt(e.priceLabel, { weight: w })}
+                  <input name={`price_${w}`} type="number" inputMode="numeric" min={1} className={input} />
+                </label>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className={section} aria-labelledby="sec-status">
+          <h2 id="sec-status" className={heading}>{e.status}</h2>
+          <div className="space-y-1 text-sm text-bean">
+            <label className="flex min-h-11 items-center gap-3"><input name="is_active" type="checkbox" className="h-6 w-6 accent-bean" defaultChecked={p?.is_active ?? true} /> {e.active} <span className="text-xs text-muted">{e.activeHint}</span></label>
+            <label className="flex min-h-11 items-center gap-3"><input name="is_archived" type="checkbox" className="h-6 w-6 accent-bean" defaultChecked={p?.is_archived ?? false} /> {e.archived} <span className="text-xs text-muted">{e.archivedHint}</span></label>
+          </div>
+        </section>
+
+        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-sand bg-cream/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+          <button type="submit" className="min-h-11 rounded-lg bg-bean px-6 font-medium text-cream hover:bg-bean/90">{e.save}</button>
+          <Link href="/admin/products" className="inline-flex min-h-11 items-center text-sm text-muted underline">{e.cancel}</Link>
+          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+          {saved && <p role="status" className="text-sm text-green-700">{e.saved}</p>}
+        </div>
+      </form>
+
+      {p && (
+        <section className={section} aria-labelledby="sec-variants">
+          <h2 id="sec-variants" className={heading}>{e.sizesTitle}</h2>
+          <ul className="space-y-2">
+            {p.variants.map((v) => (
+              <li key={v.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-sand p-3 text-sm ${v.is_active ? "bg-white" : "bg-cream opacity-70"}`}>
+                <span className="w-16 font-medium">{v.weight_g} g</span>
+                <span className="w-28 text-muted">{formatRupiah(v.price_idr, lang)}</span>
+                <form className="flex flex-wrap gap-2" onSubmit={(ev) => {
+                  ev.preventDefault();
+                  changeVariant(v.id, { price_idr: Number(new FormData(ev.currentTarget).get("price")) });
+                }}>
+                  <input name="price" type="number" inputMode="numeric" min={1} aria-label={fmt(e.newPrice, { weight: v.weight_g })} className="min-h-11 w-28 rounded-lg border border-sand bg-white px-2" />
+                  <button className="min-h-11 px-2 underline">{e.changePrice}</button>
+                </form>
+                <button className="ml-auto min-h-11 px-2 underline" onClick={() => changeVariant(v.id, { is_active: !v.is_active })}>
+                  {v.is_active ? e.deactivate : e.activate}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <form onSubmit={addVariant} className="flex flex-wrap items-end gap-3 border-t border-sand pt-4 text-sm">
+            <label className={label}>{e.weight}<input name="weight_g" type="number" inputMode="numeric" min={1} required className={`${input} w-32`} /></label>
+            <label className={label}>{e.priceRp}<input name="price_idr" type="number" inputMode="numeric" min={1} required className={`${input} w-40`} /></label>
+            <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-bean px-4 text-cream"><Plus aria-hidden size={16} /> {e.addSize}</button>
+          </form>
+        </section>
+      )}
+    </div>
+  );
+}

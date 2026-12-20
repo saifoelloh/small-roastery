@@ -1,6 +1,13 @@
+import type { AdminListParams } from "../admin-list-query";
 import type { components } from "./schema";
 
 export type Session = components["schemas"]["Session"];
+export type AdminProduct = components["schemas"]["AdminProduct"];
+export type ProductInput = components["schemas"]["ProductInput"];
+export type ProductFields = components["schemas"]["ProductFields"];
+export type Variant = components["schemas"]["Variant"];
+export type VariantInput = components["schemas"]["VariantInput"];
+export type VariantUpdate = components["schemas"]["VariantUpdate"];
 
 export class ApiError extends Error {
   constructor(
@@ -47,4 +54,64 @@ export async function adminLogout(csrfToken: string): Promise<void> {
     headers: { "X-CSRF-Token": csrfToken },
   });
   if (!res.ok && res.status !== 401) throw await toError(res);
+}
+
+async function send<T>(method: string, path: string, csrfToken: string | null, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(path, {
+    method,
+    credentials: "same-origin",
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) throw await toError(res);
+  return (await res.json()) as T;
+}
+
+export type AdminProductPage = {
+  items: AdminProduct[];
+  total: number;
+  page: number;
+  page_size: number;
+  summary: components["schemas"]["AdminSummary"];
+};
+
+export function adminListProducts(p: AdminListParams): Promise<AdminProductPage> {
+  const q = new URLSearchParams();
+  if (p.q) q.set("q", p.q);
+  if (p.status !== "all") q.set("status", p.status);
+  if (p.sort !== "newest") q.set("sort", p.sort);
+  if (p.page > 1) q.set("page", String(p.page));
+  q.set("page_size", String(p.size));
+  return send<AdminProductPage>("GET", `/api/admin/products?${q}`, null);
+}
+
+export const adminGetProduct = (id: string) => send<AdminProduct>("GET", `/api/admin/products/${id}`, null);
+
+export const adminCreateProduct = (csrf: string, input: ProductInput) =>
+  send<AdminProduct>("POST", "/api/admin/products", csrf, input);
+
+export const adminUpdateProduct = (csrf: string, id: string, fields: ProductFields) =>
+  send<AdminProduct>("PUT", `/api/admin/products/${id}`, csrf, fields);
+
+export const adminCreateVariant = (csrf: string, productId: string, input: VariantInput) =>
+  send<Variant>("POST", `/api/admin/products/${productId}/variants`, csrf, input);
+
+export const adminUpdateVariant = (csrf: string, id: string, update: VariantUpdate) =>
+  send<Variant>("PUT", `/api/admin/variants/${id}`, csrf, update);
+
+/** Uploads one image; returns the stored /uploads/ path to put in image_paths. */
+export async function adminUploadImage(csrfToken: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch("/api/admin/uploads", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "X-CSRF-Token": csrfToken },
+    body: form,
+  });
+  if (!res.ok) throw await toError(res);
+  return ((await res.json()) as { path: string }).path;
 }
