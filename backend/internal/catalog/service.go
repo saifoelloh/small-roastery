@@ -15,6 +15,7 @@ import (
 
 	"smallroastery/internal/clock"
 	"smallroastery/internal/dbgen"
+	"smallroastery/internal/markdown"
 )
 
 type Service struct {
@@ -216,7 +217,14 @@ func (s *Service) present(ctx context.Context, p Product) (PublicProduct, error)
 	if err != nil {
 		return PublicProduct{}, fmt.Errorf("availability of %s: %w", p.Slug, err)
 	}
-	pp := PublicProduct{Product: p, Available: p.IsActive && !p.IsArchived && st.Sellable, RoastDate: st.RoastDate}
+	html, err := markdown.Render(p.Description)
+	if err != nil {
+		return PublicProduct{}, fmt.Errorf("render description of %s: %w", p.Slug, err)
+	}
+	pp := PublicProduct{
+		Product: p, Available: p.IsActive && !p.IsArchived && st.Sellable, RoastDate: st.RoastDate,
+		DescriptionHTML: html, DescriptionText: markdown.PlainText(p.Description),
+	}
 	if st.RoastDate != nil {
 		days := daysBetween(*st.RoastDate, s.clk.Now())
 		pp.RoastedDaysAgo = &days

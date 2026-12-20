@@ -511,6 +511,7 @@ components:
           type: string
         description:
           type: string
+          description: Markdown (CommonMark and tables). Raw HTML is rejected with a validation error.
         type:
           $ref: "#/components/schemas/ProductType"
         series:
@@ -601,8 +602,14 @@ components:
       allOf:
         - $ref: "#/components/schemas/AdminProduct"
         - type: object
-          required: [available]
+          required: [available, description_html, description_text]
           properties:
+            description_html:
+              type: string
+              description: The description rendered to HTML by the server; safe to insert as is
+            description_text:
+              type: string
+              description: The description without markup, for meta tags and search
             available:
               type: boolean
               description: True when the product is active, not archived, and has sellable stock

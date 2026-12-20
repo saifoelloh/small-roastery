@@ -139,7 +139,9 @@ func (e ListProductsParamsSort) Valid() bool {
 
 // AdminProduct defines model for AdminProduct.
 type AdminProduct struct {
-	BrewRecipe  *string            `json:"brew_recipe,omitempty"`
+	BrewRecipe *string `json:"brew_recipe,omitempty"`
+
+	// Description Markdown (CommonMark and tables). Raw HTML is rejected with a validation error.
 	Description *string            `json:"description,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
 	ImagePaths  *[]string          `json:"image_paths,omitempty"`
@@ -201,7 +203,9 @@ type LoginRequest struct {
 
 // ProductFields defines model for ProductFields.
 type ProductFields struct {
-	BrewRecipe  *string   `json:"brew_recipe,omitempty"`
+	BrewRecipe *string `json:"brew_recipe,omitempty"`
+
+	// Description Markdown (CommonMark and tables). Raw HTML is rejected with a validation error.
 	Description *string   `json:"description,omitempty"`
 	ImagePaths  *[]string `json:"image_paths,omitempty"`
 	IsActive    *bool     `json:"is_active,omitempty"`
@@ -221,7 +225,9 @@ type ProductFields struct {
 
 // ProductInput defines model for ProductInput.
 type ProductInput struct {
-	BrewRecipe  *string   `json:"brew_recipe,omitempty"`
+	BrewRecipe *string `json:"brew_recipe,omitempty"`
+
+	// Description Markdown (CommonMark and tables). Raw HTML is rejected with a validation error.
 	Description *string   `json:"description,omitempty"`
 	ImagePaths  *[]string `json:"image_paths,omitempty"`
 	IsActive    *bool     `json:"is_active,omitempty"`
@@ -249,16 +255,24 @@ type ProductType string
 // PublicProduct defines model for PublicProduct.
 type PublicProduct struct {
 	// Available True when the product is active, not archived, and has sellable stock
-	Available   bool               `json:"available"`
-	BrewRecipe  *string            `json:"brew_recipe,omitempty"`
-	Description *string            `json:"description,omitempty"`
-	Id          openapi_types.UUID `json:"id"`
-	ImagePaths  *[]string          `json:"image_paths,omitempty"`
-	IsActive    *bool              `json:"is_active,omitempty"`
-	IsArchived  *bool              `json:"is_archived,omitempty"`
-	Name        string             `json:"name"`
-	Origin      *string            `json:"origin,omitempty"`
-	Process     *string            `json:"process,omitempty"`
+	Available  bool    `json:"available"`
+	BrewRecipe *string `json:"brew_recipe,omitempty"`
+
+	// Description Markdown (CommonMark and tables). Raw HTML is rejected with a validation error.
+	Description *string `json:"description,omitempty"`
+
+	// DescriptionHtml The description rendered to HTML by the server; safe to insert as is
+	DescriptionHtml string `json:"description_html"`
+
+	// DescriptionText The description without markup, for meta tags and search
+	DescriptionText string             `json:"description_text"`
+	Id              openapi_types.UUID `json:"id"`
+	ImagePaths      *[]string          `json:"image_paths,omitempty"`
+	IsActive        *bool              `json:"is_active,omitempty"`
+	IsArchived      *bool              `json:"is_archived,omitempty"`
+	Name            string             `json:"name"`
+	Origin          *string            `json:"origin,omitempty"`
+	Process         *string            `json:"process,omitempty"`
 
 	// RestDaysHint Recommended days after roasting before brewing (display only)
 	RestDaysHint *int `json:"rest_days_hint"`

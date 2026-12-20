@@ -1,6 +1,7 @@
 # PRD — Small Roastery Online Store
 
-Status: DRAFT v0.6 (menunggu review owner)
+Status: DRAFT v0.7 (menunggu review owner)
+Perubahan v0.7: deskripsi produk berformat Markdown (CAT-12) dan blog untuk SEO/GEO (BLG-01..08). Perlu persetujuan owner sebelum `openapi.yaml` diubah; usulan kontrak ada di `docs/proposal-markdown-blog.md`.
 Perubahan v0.2 (hasil riset Onward, Panna, NiR, A Roastworks, Tokopedia, Shopee Seller Education): CAT-07..09, SHP-11..13, NFR-07..08, tambahan setting ADM-05. Owner tidak jualan di marketplace, jadi stok tidak perlu sinkron lintas kanal.
 Perubahan v0.6: akun admin dibuat lewat CLI (ADM-01, ADM-07, ADM-08).
 Perubahan v0.5: "Saya sudah bayar" mengubah status ke PAYMENT_REVIEW dengan undo 3 menit satu kali (PAY-13..18, NTF-09).
@@ -39,6 +40,7 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - CAT-09 [MVP] Halaman produk menampilkan "roasted N hari lalu", rekomendasi mulai seduh (hari, field per produk), dan resep seduh (teks bebas).
 - CAT-10 [MVP] Katalog publik (`/{lang}/coffee`) punya pencarian teks (semua kata harus cocok di nama, origin, proses, roast level, rasa, deskripsi), filter jenis/seri/proses/roast level/tersedia, urutan (rekomendasi, terbaru, harga, nama), dan paging (12 per halaman, maksimal 48). Semua state ada di URL. Halaman pencarian dan halaman >1 bernilai noindex dan berkanonik ke `/kopi`.
 - CAT-11 [MVP] Keterbacaan mesin: setiap halaman produk memuat JSON-LD `ProductGroup` dengan `Offer` per ukuran aktif (harga IDR, ketersediaan) yang cocok dengan isi halaman; situs menyediakan `sitemap.xml`, `robots.txt` (memblokir `/admin` dan `/api/`), dan `llms.txt`.
+- CAT-12 [MVP] Deskripsi produk disimpan sebagai Markdown (CommonMark + tabel GFM, tanpa raw HTML). Backend merender ke HTML dan menurunkan teks polos; frontend tidak merender atau menyanitasi Markdown sendiri. Teks polos dipakai untuk pencarian (CAT-10), meta/OG (CAT-06), dan JSON-LD (CAT-11), dan harus sama dengan isi halaman. Deskripsi lama (teks biasa) tetap valid tanpa migrasi. Admin mengisinya lewat editor WYSIWYG yang menyimpan Markdown.
 
 ## 2. Stok dan roasting (INV)
 
@@ -187,6 +189,19 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - I18N-01 [MVP] Seluruh antarmuka (toko dan admin) tersedia dalam dua bahasa: Inggris (bawaan) dan Indonesia. Kamus bertipe, sehingga kunci kedua bahasa selalu sama dan tiap teks punya placeholder yang sama. Konten produk (nama, deskripsi, resep) satu bahasa sampai ada keputusan terjemahan konten.
 - I18N-02 [MVP] Toko memakai awalan URL bahasa (`/en`, `/id`). URL tanpa awalan diarahkan ke bahasa yang diingat (cookie `lang`) atau Inggris. Pengalih bahasa menjaga halaman dan filter. Admin memakai cookie yang sama dan berganti seketika. Format angka dan harga mengikuti bahasa.
 - I18N-03 [MVP] SEO multibahasa: canonical per bahasa, hreflang antar terjemahan dengan `x-default` Inggris, sitemap dengan alternates, `inLanguage` di JSON-LD, dan `og:locale`.
+
+## Blog (BLG)
+
+Tujuan: konten yang bisa diindeks mesin pencari dan dibaca agen AI. Konten kemungkinan besar dibuat dengan bantuan AI, jadi aturan penulisan dan validasi harus eksplisit dan terbaca mesin. Satu bahasa per post.
+
+- BLG-01 [MVP] Post punya: judul, slug unik, ringkasan, deskripsi meta (maks 160 karakter), `lang` (`en`/`id`), penulis, gambar sampul dengan teks alt, isi Markdown (CAT-12), slug produk terkait (opsional), daftar FAQ (opsional), `published_at`, `updated_at`. URL publik `/{lang}/blog/{slug}`; daftar di `/{lang}/blog` dengan paging dan state di URL.
+- BLG-02 [MVP] Post berstatus DRAFT atau PUBLISHED. Draf tidak tampil di publik (404), tidak masuk sitemap, RSS, atau `llms.txt`. Post yang dibuat dari impor/AI selalu masuk sebagai DRAFT; hanya admin yang menerbitkan.
+- BLG-03 [MVP] Validasi di backend dengan error terstruktur (kode, field, pesan) agar penulis atau AI bisa memperbaiki sendiri: tanpa raw HTML, tepat satu judul (H1 = judul post, tidak diulang di isi), hierarki heading tidak loncat, tiap gambar punya alt, deskripsi meta dalam batas, slug unik dan URL-safe, tautan internal ke produk mengarah ke slug yang ada.
+- BLG-04 [MVP] Rendering Markdown di backend (goldmark, mode aman bawaan: tanpa raw HTML, URL `javascript:` disaring). Test XSS wajib: payload skrip, atribut event, dan URL berbahaya tidak muncul di HTML hasil.
+- BLG-05 [MVP] Halaman post memuat JSON-LD `BlogPosting` (penulis, `datePublished`, `dateModified`, `inLanguage`, gambar) yang cocok dengan isi halaman; `FAQPage` hanya bila FAQ tampil di halaman. Memuat canonical, Open Graph, breadcrumb, dan tautan ke produk terkait.
+- BLG-06 [MVP] Sitemap memuat post terbit dengan `lastmod`; ada RSS per bahasa; `llms.txt` mencantumkan post terbit; tiap post punya versi `text/markdown` (`/{lang}/blog/{slug}.md`) berisi isi yang sama.
+- BLG-07 [MVP] Admin: daftar post (tab status, pencarian, paging sesuai ADM-09), editor WYSIWYG (Markdown), dan impor Markdown dengan front matter yang divalidasi sama seperti BLG-03. Endpoint dengan token API untuk AI ditunda sampai ada keputusan keamanan kredensial.
+- BLG-08 [MVP] `docs/blog-authoring.md` adalah kontrak penulisan yang bisa ditempel ke prompt AI: skema field, aturan BLG-03, struktur artikel (jawaban di awal, heading deskriptif, tautan produk), dan larangan (klaim tak terverifikasi, konten massal tanpa nilai tambah sesuai kebijakan spam Google). Dokumen ini diuji: contoh valid lolos validasi, contoh tiap pelanggaran ditolak dengan kode yang tepat.
 
 ## 12. Kasus tepi yang wajib diuji (ringkas)
 

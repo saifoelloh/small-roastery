@@ -11,6 +11,8 @@ import (
 	_ "time/tzdata" // Asia/Jakarta must resolve on hosts without a zoneinfo database
 
 	"github.com/google/uuid"
+
+	"smallroastery/internal/markdown"
 )
 
 var (
@@ -68,9 +70,11 @@ type Product struct {
 // PublicProduct is a product as shown in the storefront.
 type PublicProduct struct {
 	Product
-	Available      bool
-	RoastDate      *time.Time
-	RoastedDaysAgo *int
+	Available       bool
+	RoastDate       *time.Time
+	RoastedDaysAgo  *int
+	DescriptionHTML string // Description rendered by the markdown package; never contains raw HTML
+	DescriptionText string // Description without markup, for search and meta tags
 }
 
 type Filter struct {
@@ -112,6 +116,8 @@ func (f Fields) validate() error {
 		return invalid("series must be DAILY or LIMITED")
 	case f.RestDaysHint != nil && *f.RestDaysHint < 0:
 		return invalid("rest_days_hint cannot be negative")
+	case markdown.Check(f.Description) != nil:
+		return invalid("description must be Markdown without raw HTML")
 	}
 	for _, p := range f.ImagePaths {
 		if !strings.HasPrefix(p, "/uploads/") || strings.Contains(p, "..") {

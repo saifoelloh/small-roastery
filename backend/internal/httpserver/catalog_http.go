@@ -221,6 +221,7 @@ func publicProduct(p catalog.PublicProduct) api.PublicProduct {
 		BrewRecipe: a.BrewRecipe, RestDaysHint: a.RestDaysHint, ImagePaths: a.ImagePaths,
 		IsArchived: a.IsArchived, IsActive: a.IsActive, Variants: a.Variants,
 		Available: p.Available, RoastedDaysAgo: p.RoastedDaysAgo,
+		DescriptionHtml: p.DescriptionHTML, DescriptionText: p.DescriptionText,
 	}
 	if p.RoastDate != nil {
 		out.RoastDate = &openapi_types.Date{Time: *p.RoastDate}

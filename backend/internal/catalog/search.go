@@ -139,7 +139,7 @@ func relevance(p PublicProduct, tokens []string) (int, bool) {
 	}
 	name := strings.ToLower(p.Name)
 	facts := strings.ToLower(p.Origin + " " + p.Process + " " + p.RoastLevel)
-	rest := strings.ToLower(p.TastingNotes + " " + p.Description)
+	rest := strings.ToLower(p.TastingNotes + " " + p.DescriptionText)
 	total := 0
 	for _, t := range tokens {
 		switch {
