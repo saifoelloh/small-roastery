@@ -6,6 +6,7 @@ E-commerce roastery solo: guest checkout, transfer manual dengan nominal unik, s
 
 - `docs/brd.md`, `docs/prd.md` adalah spesifikasi. Kode mengikuti PRD, bukan sebaliknya.
 - `Blueprint E-Commerce Roastery.pdf` hanya bahan mentah (hasil Gemini); jika bertentangan dengan PRD, PRD menang.
+- Aturan visual storefront (tipografi 3 peran, anti card-itis, ikon, grid) ada di `docs/ux.md` bagian "Aturan visual & UI"; ikuti saat membuat atau mengubah halaman storefront.
 - `docs/trd.md` adalah desain teknis (stack, ERD, state machine, API, test). Kontrak API ada di `backend/api/openapi.yaml`; mengubahnya butuh persetujuan owner, lalu generate ulang kode Go dan tipe TypeScript.
 
 ## Aturan kerja

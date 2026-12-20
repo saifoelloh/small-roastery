@@ -35,14 +35,14 @@ const rows = [
   ["Yemen Haraaz Past Release", "Haraaz, Yemen", "Natural", "Light", "Raisin, spice, wine", "FILTER", "LIMITED", 160000, [], { archived: true }],
 ];
 const palettes = [
-  { bg: ["#f4e3c8", "#e9c9a0"], bag: "#c8553d", accent: "#fff3e0" },
-  { bg: ["#e6d9f2", "#c9b4e0"], bag: "#4b2f6e", accent: "#f3e8ff" },
-  { bg: ["#fbe3d6", "#f2b999"], bag: "#d9822b", accent: "#fff1e6" },
-  { bg: ["#d9d2c9", "#b3a698"], bag: "#2b2420", accent: "#efe6dc" },
-  { bg: ["#d7e6d3", "#aac8a3"], bag: "#2f5d3a", accent: "#eaf5e6" },
-  { bg: ["#d6e4ee", "#a9c6dc"], bag: "#244b6b", accent: "#eaf3fa" },
-  { bg: ["#f3d9dc", "#e5aab1"], bag: "#8c2f3d", accent: "#fdeef0" },
-  { bg: ["#efe6c2", "#dccb86"], bag: "#6b5a1c", accent: "#fbf6dc" },
+  { bg: ["#f2ece2", "#ece4d6"], bag: "#c8553d", accent: "#fff3e0" },
+  { bg: ["#f2ece2", "#ece4d6"], bag: "#4b2f6e", accent: "#f3e8ff" },
+  { bg: ["#f2ece2", "#ece4d6"], bag: "#d9822b", accent: "#fff1e6" },
+  { bg: ["#f2ece2", "#ece4d6"], bag: "#2b2420", accent: "#efe6dc" },
+  { bg: ["#f2ece2", "#ece4d6"], bag: "#2f5d3a", accent: "#eaf5e6" },
+  { bg: ["#f2ece2", "#ece4d6"], bag: "#244b6b", accent: "#eaf3fa" },
+  { bg: ["#f2ece2", "#ece4d6"], bag: "#8c2f3d", accent: "#fdeef0" },
+  { bg: ["#f2ece2", "#ece4d6"], bag: "#6b5a1c", accent: "#fbf6dc" },
 ];
 const slugify = (n) => n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const sizePrice = { 200: 1.85, 500: 4.2, 1000: 8 };

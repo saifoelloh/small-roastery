@@ -12,6 +12,7 @@ export function SortSelect({ name, value, options, label }: { name: string; valu
     <label className="flex items-center gap-2 text-sm text-muted">
       <span className="whitespace-nowrap">{label}</span>
       <select
+        key={value}
         name={name}
         defaultValue={value}
         data-hydrated={hydrated}

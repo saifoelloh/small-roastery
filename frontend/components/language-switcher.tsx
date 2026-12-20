@@ -1,6 +1,5 @@
 "use client";
 
-import { Globe } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LANG_COOKIE, type Locale, locales, swapLocale } from "@/lib/i18n";
@@ -12,8 +11,7 @@ export function LanguageSwitcher({ lang, label }: { lang: Locale; label: string 
   const pathname = usePathname();
   const router = useRouter();
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-1 text-sm">
-      <Globe aria-hidden size={16} className="hidden text-muted sm:block" />
+    <div role="group" aria-label={label} className="flex items-center rounded-full border border-sand bg-white p-0.5 text-sm">
       {locales.map((l) => (
         <Link
           key={l}
@@ -29,7 +27,7 @@ export function LanguageSwitcher({ lang, label }: { lang: Locale; label: string 
             e.preventDefault();
             router.push(swapLocale(pathname, l) + window.location.search + window.location.hash);
           }}
-          className={`inline-flex min-h-11 min-w-10 items-center justify-center rounded-lg px-1 font-medium uppercase ${l === lang ? "bg-bean text-cream" : "text-muted hover:text-bean"}`}
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 font-medium uppercase ${l === lang ? "bg-sand text-bean" : "text-muted hover:text-bean"}`}
         >
           {l}
         </Link>

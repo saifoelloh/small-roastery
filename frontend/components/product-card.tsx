@@ -11,8 +11,8 @@ export function ProductCard({ product, lang, as: Heading = "h2" }: { product: Pu
   const roasted = roastedLabel(product.roasted_days_ago, lang);
   const soldOut = !product.available;
   return (
-    <li>
-      <Link href={localePath(lang, `/product/${product.slug}`)} className="group block space-y-3">
+    <li className="flex">
+      <Link href={localePath(lang, `/product/${product.slug}`)} className="group flex h-full w-full flex-col gap-3">
         <div className="relative">
           <div className={soldOut ? "opacity-60 grayscale-[40%]" : ""}>
             <ProductImage
@@ -31,15 +31,15 @@ export function ProductCard({ product, lang, as: Heading = "h2" }: { product: Pu
             <span className="absolute left-2 top-2 rounded-full bg-clay px-2.5 py-0.5 text-xs font-medium text-white">{t.labels.series.LIMITED}</span>
           )}
         </div>
-        <div className="space-y-0.5">
-          <p className="text-xs uppercase tracking-wide text-muted">
+        <div className="flex flex-1 flex-col gap-0.5">
+          <p className="truncate font-mono text-[11px] uppercase tracking-wider text-muted">
             {t.labels.type[product.type]}
             {product.origin ? ` · ${product.origin}` : ""}
           </p>
           <Heading className="font-serif text-lg leading-snug text-bean group-hover:text-clay">{product.name}</Heading>
-          {product.tasting_notes && <p className="text-sm text-muted">{product.tasting_notes}</p>}
-          <p className="pt-1 text-sm font-medium text-bean">{price != null ? fmt(t.labels.priceFrom, { price: formatRupiah(price, lang) }) : "-"}</p>
-          {roasted && <p className="text-xs text-muted">{roasted}</p>}
+          {product.tasting_notes && <p className="line-clamp-2 text-sm text-muted">{product.tasting_notes}</p>}
+          <p className="mt-auto pt-2 font-mono text-sm font-medium tabular-nums text-bean">{price != null ? fmt(t.labels.priceFrom, { price: formatRupiah(price, lang) }) : "-"}</p>
+          {roasted && <p className="font-mono text-xs tabular-nums text-muted">{roasted}</p>}
         </div>
       </Link>
     </li>

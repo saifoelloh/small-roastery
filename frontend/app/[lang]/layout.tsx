@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
 import { notFound } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { fontVariables } from "@/lib/fonts";
 import { getDict } from "@/lib/i18n/dict";
 import { hasLocale, locales, ogLocale } from "@/lib/i18n";
 import { site, siteUrl } from "@/lib/site";
 import "../globals.css";
-
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -29,7 +27,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
   if (!hasLocale(lang)) notFound();
   const t = getDict(lang);
   return (
-    <html lang={lang} className={`${geistSans.variable} h-full antialiased`}>
+    <html lang={lang} className={`${fontVariables} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-bean focus:px-4 focus:py-3 focus:text-cream">
           {t.common.skip}

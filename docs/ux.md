@@ -6,6 +6,14 @@ Hasil riset (lima toko kopi: A Roastworks, Onward, NiR, Panna, SEY; panduan admi
 - Beranda adalah landing (cerita, pilihan cara seduh, kopi pilihan, kenapa belanja, cara pesan, FAQ), bukan daftar produk. Katalog ada di `/{lang}/coffee`.
 - Panna menyebut nomor resi dilihat lewat akun (sign up, login). Itu bahan keputusan akun pelanggan di bawah.
 
+## Aturan visual & UI (storefront)
+Supaya halaman baru tidak jatuh ke pola template generik.
+- Tiga peran font, jangan dicampur: `font-serif` (Newsreader) untuk judul dan nama kopi; `font-sans` (DM Sans) untuk body dan UI; `font-mono tabular-nums` (IBM Plex Mono) untuk data teknis: origin/proses, roast date, berat gram, harga, jumlah facet, nomor langkah `01`–`04`.
+- Anti card-itis: kotak kartu (`bg-white` + `rounded-2xl`) hanya untuk item yang bisa diklik/dibeli atau panel kontrol utama. Section informasional (Why shop here, How to order, FAQ) tanpa kotak: grid terbuka, `border-t border-sand` (hairline 1px), ruang kosong lega.
+- Ikon hanya untuk affordance fungsional (navigasi, filter, modal, chevron). Tidak ada ikon dekoratif di daftar fitur, keunggulan, atau langkah order.
+- Semua section storefront memakai lebar container yang sama: `max-w-5xl`.
+- Warna: palet `cream`, `sand`, `bean`, `muted`, `clay`, `clay-dark` sudah lolos WCAG; `surface` (`#f2ece2`) untuk latar netral gambar. Fokus keyboard: `:focus-visible` global (outline clay 2px). Target sentuh minimal 44x44px.
+
 ## Admin
 - Beranda admin menjawab "apa yang perlu dikerjakan sekarang" (daftar langkah dari data nyata), bukan grafik.
 - Navigasi sidebar berbasis tugas dan bergrup: Katalog, Stok & roasting, Penjualan, Toko. Modul yang belum ada tampil nonaktif berlabel "Segera" agar alur kerja utuh terlihat.

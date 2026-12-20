@@ -7,8 +7,10 @@
   --color-muted: #7a6a5d;
   --color-clay: #a2552f;
   --color-clay-dark: #82411f;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: Georgia, "Times New Roman", serif;
+  --color-surface: #f2ece2;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 button:not(:disabled),
@@ -20,4 +22,9 @@ summary,
 body {
   background: var(--color-cream);
   color: var(--color-bean);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-clay);
+  outline-offset: 2px;
 }
