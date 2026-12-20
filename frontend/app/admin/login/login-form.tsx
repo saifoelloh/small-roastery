@@ -33,7 +33,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-lg bg-white p-6 shadow">
+    <form method="post" onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-lg bg-white p-6 shadow">
       <h1 className="text-xl font-semibold text-zinc-900">Admin</h1>
       <label className="block text-sm text-zinc-700">
         Email
