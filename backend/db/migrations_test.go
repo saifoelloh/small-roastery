@@ -17,7 +17,7 @@ func TestSchema(t *testing.T) {
 		return err
 	}
 	insertProduct := func(slug, typ, series string) error {
-		return exec(`INSERT INTO products (slug, name, type, series) VALUES ($1, 'x', $2, $3)`, slug, typ, series)
+		return exec(`INSERT INTO products (slug, name, type, series, is_active) VALUES ($1, 'x', $2, $3, false)`, slug, typ, series)
 	}
 
 	t.Run("[CAT-07] product type and series accept only the defined values", func(t *testing.T) {
@@ -48,7 +48,7 @@ func TestSchema(t *testing.T) {
 
 	t.Run("[CAT-02] variants need positive weight, non-negative integer price, unique weight per product", func(t *testing.T) {
 		var id string
-		if err := pool.QueryRow(ctx, `INSERT INTO products (slug, name, type, series) VALUES ('v-prod', 'x', 'FILTER', 'DAILY') RETURNING id`).Scan(&id); err != nil {
+		if err := pool.QueryRow(ctx, `INSERT INTO products (slug, name, type, series, is_active) VALUES ('v-prod', 'x', 'FILTER', 'DAILY', false) RETURNING id`).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		variant := func(sku string, weight int, price int64) error {

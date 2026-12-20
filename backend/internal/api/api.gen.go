@@ -148,17 +148,25 @@ type AdminProduct struct {
 	IsActive    *bool              `json:"is_active,omitempty"`
 	IsArchived  *bool              `json:"is_archived,omitempty"`
 	Name        string             `json:"name"`
-	Origin      *string            `json:"origin,omitempty"`
-	Process     *string            `json:"process,omitempty"`
+
+	// Origin Required (non-blank) while is_active is true
+	Origin *string `json:"origin,omitempty"`
+
+	// Process Required (non-blank) while is_active is true
+	Process *string `json:"process,omitempty"`
 
 	// RestDaysHint Recommended days after roasting before brewing (display only)
-	RestDaysHint *int          `json:"rest_days_hint"`
-	RoastLevel   *string       `json:"roast_level,omitempty"`
-	Series       ProductSeries `json:"series"`
-	Slug         string        `json:"slug"`
-	TastingNotes *string       `json:"tasting_notes,omitempty"`
-	Type         ProductType   `json:"type"`
-	Variants     []Variant     `json:"variants"`
+	RestDaysHint *int `json:"rest_days_hint"`
+
+	// RoastLevel Required (non-blank) while is_active is true
+	RoastLevel *string       `json:"roast_level,omitempty"`
+	Series     ProductSeries `json:"series"`
+	Slug       string        `json:"slug"`
+
+	// TastingNotes Required (non-blank) while is_active is true
+	TastingNotes *string     `json:"tasting_notes,omitempty"`
+	Type         ProductType `json:"type"`
+	Variants     []Variant   `json:"variants"`
 }
 
 // AdminSummary Counts over the whole catalog, independent of the query
@@ -211,16 +219,24 @@ type ProductFields struct {
 	IsActive    *bool     `json:"is_active,omitempty"`
 	IsArchived  *bool     `json:"is_archived,omitempty"`
 	Name        string    `json:"name"`
-	Origin      *string   `json:"origin,omitempty"`
-	Process     *string   `json:"process,omitempty"`
+
+	// Origin Required (non-blank) while is_active is true
+	Origin *string `json:"origin,omitempty"`
+
+	// Process Required (non-blank) while is_active is true
+	Process *string `json:"process,omitempty"`
 
 	// RestDaysHint Recommended days after roasting before brewing (display only)
-	RestDaysHint *int          `json:"rest_days_hint"`
-	RoastLevel   *string       `json:"roast_level,omitempty"`
-	Series       ProductSeries `json:"series"`
-	Slug         string        `json:"slug"`
-	TastingNotes *string       `json:"tasting_notes,omitempty"`
-	Type         ProductType   `json:"type"`
+	RestDaysHint *int `json:"rest_days_hint"`
+
+	// RoastLevel Required (non-blank) while is_active is true
+	RoastLevel *string       `json:"roast_level,omitempty"`
+	Series     ProductSeries `json:"series"`
+	Slug       string        `json:"slug"`
+
+	// TastingNotes Required (non-blank) while is_active is true
+	TastingNotes *string     `json:"tasting_notes,omitempty"`
+	Type         ProductType `json:"type"`
 }
 
 // ProductInput defines model for ProductInput.
@@ -233,14 +249,22 @@ type ProductInput struct {
 	IsActive    *bool     `json:"is_active,omitempty"`
 	IsArchived  *bool     `json:"is_archived,omitempty"`
 	Name        string    `json:"name"`
-	Origin      *string   `json:"origin,omitempty"`
-	Process     *string   `json:"process,omitempty"`
+
+	// Origin Required (non-blank) while is_active is true
+	Origin *string `json:"origin,omitempty"`
+
+	// Process Required (non-blank) while is_active is true
+	Process *string `json:"process,omitempty"`
 
 	// RestDaysHint Recommended days after roasting before brewing (display only)
-	RestDaysHint *int           `json:"rest_days_hint"`
-	RoastLevel   *string        `json:"roast_level,omitempty"`
-	Series       ProductSeries  `json:"series"`
-	Slug         string         `json:"slug"`
+	RestDaysHint *int `json:"rest_days_hint"`
+
+	// RoastLevel Required (non-blank) while is_active is true
+	RoastLevel *string       `json:"roast_level,omitempty"`
+	Series     ProductSeries `json:"series"`
+	Slug       string        `json:"slug"`
+
+	// TastingNotes Required (non-blank) while is_active is true
 	TastingNotes *string        `json:"tasting_notes,omitempty"`
 	Type         ProductType    `json:"type"`
 	Variants     []VariantInput `json:"variants"`
@@ -271,21 +295,29 @@ type PublicProduct struct {
 	IsActive        *bool              `json:"is_active,omitempty"`
 	IsArchived      *bool              `json:"is_archived,omitempty"`
 	Name            string             `json:"name"`
-	Origin          *string            `json:"origin,omitempty"`
-	Process         *string            `json:"process,omitempty"`
+
+	// Origin Required (non-blank) while is_active is true
+	Origin *string `json:"origin,omitempty"`
+
+	// Process Required (non-blank) while is_active is true
+	Process *string `json:"process,omitempty"`
 
 	// RestDaysHint Recommended days after roasting before brewing (display only)
 	RestDaysHint *int `json:"rest_days_hint"`
 
 	// RoastDate Roast date of the batch that would be shipped now
-	RoastDate      *openapi_types.Date `json:"roast_date"`
-	RoastLevel     *string             `json:"roast_level,omitempty"`
-	RoastedDaysAgo *int                `json:"roasted_days_ago"`
-	Series         ProductSeries       `json:"series"`
-	Slug           string              `json:"slug"`
-	TastingNotes   *string             `json:"tasting_notes,omitempty"`
-	Type           ProductType         `json:"type"`
-	Variants       []Variant           `json:"variants"`
+	RoastDate *openapi_types.Date `json:"roast_date"`
+
+	// RoastLevel Required (non-blank) while is_active is true
+	RoastLevel     *string       `json:"roast_level,omitempty"`
+	RoastedDaysAgo *int          `json:"roasted_days_ago"`
+	Series         ProductSeries `json:"series"`
+	Slug           string        `json:"slug"`
+
+	// TastingNotes Required (non-blank) while is_active is true
+	TastingNotes *string     `json:"tasting_notes,omitempty"`
+	Type         ProductType `json:"type"`
+	Variants     []Variant   `json:"variants"`
 }
 
 // Session defines model for Session.

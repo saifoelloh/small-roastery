@@ -507,10 +507,16 @@ components:
       properties:
         slug:
           type: string
+          minLength: 1
+          maxLength: 80
+          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
         name:
           type: string
+          minLength: 1
+          maxLength: 120
         description:
           type: string
+          maxLength: 5000
           description: Markdown (CommonMark and tables). Raw HTML is rejected with a validation error.
         type:
           $ref: "#/components/schemas/ProductType"
@@ -518,23 +524,36 @@ components:
           $ref: "#/components/schemas/ProductSeries"
         origin:
           type: string
+          maxLength: 80
+          description: Required (non-blank) while is_active is true
         process:
           type: string
+          maxLength: 80
+          description: Required (non-blank) while is_active is true
         roast_level:
           type: string
+          maxLength: 80
+          description: Required (non-blank) while is_active is true
         tasting_notes:
           type: string
+          maxLength: 200
+          description: Required (non-blank) while is_active is true
         brew_recipe:
           type: string
+          maxLength: 1000
         rest_days_hint:
           type: integer
           minimum: 0
+          maximum: 60
           nullable: true
           description: Recommended days after roasting before brewing (display only)
         image_paths:
           type: array
+          maxItems: 8
+          uniqueItems: true
           items:
             type: string
+            maxLength: 200
         is_archived:
           type: boolean
         is_active:
@@ -546,17 +565,20 @@ components:
         weight_g:
           type: integer
           minimum: 1
+          maximum: 10000
         price_idr:
           type: integer
           format: int64
-          minimum: 0
+          minimum: 1
+          maximum: 100000000
     VariantUpdate:
       type: object
       properties:
         price_idr:
           type: integer
           format: int64
-          minimum: 0
+          minimum: 1
+          maximum: 100000000
         is_active:
           type: boolean
     Variant:

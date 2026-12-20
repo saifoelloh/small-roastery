@@ -43,7 +43,7 @@ type descProd struct {
 
 func TestDescriptionHTTP(t *testing.T) {
 	body := func(desc string) string {
-		return `{"slug":"guji","name":"Ethiopia Guji","type":"FILTER","series":"DAILY","description":` + jsonString(desc) +
+		return `{"slug":"guji","name":"Ethiopia Guji","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine","description":` + jsonString(desc) +
 			`,"variants":[{"weight_g":100,"price_idr":65000}]}`
 	}
 
@@ -64,7 +64,7 @@ func TestDescriptionHTTP(t *testing.T) {
 
 	t.Run("[CAT-12] an empty description gives empty HTML and text, not null", func(t *testing.T) {
 		c := newCatEnv(t)
-		c.create(t, `{"slug":"guji","name":"Ethiopia Guji","type":"FILTER","series":"DAILY","variants":[{"weight_g":100,"price_idr":65000}]}`)
+		c.create(t, `{"slug":"guji","name":"Ethiopia Guji","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine","variants":[{"weight_g":100,"price_idr":65000}]}`)
 		rec := c.do("GET", "/api/products/guji", "", nil, nil)
 		if !strings.Contains(rec.Body.String(), `"description_html":""`) || !strings.Contains(rec.Body.String(), `"description_text":""`) {
 			t.Errorf("body = %s", rec.Body)

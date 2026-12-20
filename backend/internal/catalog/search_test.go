@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"smallroastery/internal/catalog"
+	"smallroastery/internal/clock"
+	"smallroastery/internal/testutil"
 )
 
 type spec struct {
@@ -24,6 +26,9 @@ func seed(t *testing.T, s *catalog.Service, clkAdvance func(time.Duration), spec
 		clkAdvance(time.Minute)
 		f := fields(sp.slug)
 		f.Name, f.Origin, f.Process, f.RoastLevel, f.TastingNotes = sp.name, sp.origin, sp.process, sp.roast, sp.notes
+		if f.TastingNotes == "" {
+			f.TastingNotes = "Sweet" // active products need tasting notes (CAT-13)
+		}
 		p, err := s.CreateProduct(context.Background(), f, []catalog.VariantInput{{WeightG: 100, PriceIDR: sp.price}, {WeightG: 200, PriceIDR: sp.price * 2}})
 		if err != nil {
 			t.Fatalf("seed %s: %v", sp.slug, err)
@@ -279,14 +284,26 @@ func TestSearchPaging(t *testing.T) {
 
 func TestFacets(t *testing.T) {
 	stock := fakeStock{}
-	s, clk := setup(t, stock)
+	pool := testutil.NewMigratedDB(t)
+	clk := clock.NewFake(time.Date(2026, 12, 21, 8, 0, 0, 0, time.UTC))
+	s := catalog.NewService(pool, clk, stock)
 	p := seed(t, s, func(d time.Duration) { clk.Advance(d) },
 		spec{"a", "A", "x", "Washed", "Light", "", 1000},
 		spec{"b", "B", "x", "washed", "Light", "", 1000},
 		spec{"c", "C", "x", "Natural", "Medium", "", 1000},
-		spec{"d", "D", "x", "", "", "", 1000},
 		spec{"e", "E", "x", "Honey", "Dark", "", 1000},
 	)
+	// A row saved before CAT-13: active without process or roast level. The app can no longer create one,
+	// so it goes in by SQL with the (NOT VALID) completeness constraint lifted.
+	for _, q := range []string{
+		`ALTER TABLE products DROP CONSTRAINT products_active_complete`,
+		`INSERT INTO products (slug, name, type, series, origin) VALUES ('d', 'D', 'FILTER', 'DAILY', 'x')`,
+		`INSERT INTO product_variants (product_id, sku, weight_g, price_idr) SELECT id, 'd-100g', 100, 1000 FROM products WHERE slug = 'd'`,
+	} {
+		if _, err := pool.Exec(context.Background(), q); err != nil {
+			t.Fatal(err)
+		}
+	}
 	f := p["e"].Fields
 	f.IsActive = false
 	if _, err := s.UpdateProduct(context.Background(), p["e"].ID, f); err != nil {

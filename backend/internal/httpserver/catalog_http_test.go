@@ -75,7 +75,7 @@ type prod struct {
 	IsArchived     bool    `json:"is_archived"`
 }
 
-const productBody = `{"slug":"guji","name":"Ethiopia Guji","type":"FILTER","series":"DAILY","origin":"Guji",
+const productBody = `{"slug":"guji","name":"Ethiopia Guji","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine",
  "variants":[{"weight_g":200,"price_idr":120000},{"weight_g":100,"price_idr":65000}]}`
 
 func (c catEnv) create(t *testing.T, body string) prod {
@@ -106,7 +106,7 @@ func TestAdminProductsHTTP(t *testing.T) {
 	t.Run("[CAT-01] validation errors are 400 'validation', a repeated slug is 409 'conflict', unknown id is 404 'not_found'", func(t *testing.T) {
 		c := newCatEnv(t)
 		c.create(t, productBody)
-		bad := `{"slug":"Bad Slug","name":"x","type":"FILTER","series":"DAILY","variants":[{"weight_g":100,"price_idr":1}]}`
+		bad := `{"slug":"Bad Slug","name":"x","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine","variants":[{"weight_g":100,"price_idr":1}]}`
 		if rec := c.admin("POST", "/api/admin/products", bad); rec.Code != 400 || errCode(t, rec) != "validation" {
 			t.Fatalf("bad slug: %d %s", rec.Code, rec.Body)
 		}
@@ -124,12 +124,12 @@ func TestAdminProductsHTTP(t *testing.T) {
 	t.Run("[CAT-01] update replaces fields; omitted flags fall back to active and not archived", func(t *testing.T) {
 		c := newCatEnv(t)
 		p := c.create(t, productBody)
-		rec := c.admin("PUT", "/api/admin/products/"+p.ID, `{"slug":"guji-v2","name":"Renamed","type":"ESPRESSO","series":"LIMITED","is_archived":true}`)
+		rec := c.admin("PUT", "/api/admin/products/"+p.ID, `{"slug":"guji-v2","name":"Renamed","type":"ESPRESSO","series":"LIMITED","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine","is_archived":true}`)
 		got := decode[prod](t, rec)
 		if rec.Code != 200 || got.Slug != "guji-v2" || got.Name != "Renamed" || !got.IsArchived || !got.IsActive || len(got.Variants) != 2 {
 			t.Fatalf("update: %d %+v", rec.Code, got)
 		}
-		if rec := c.admin("PUT", "/api/admin/products/"+uuid.NewString(), `{"slug":"x","name":"x","type":"FILTER","series":"DAILY"}`); rec.Code != 404 {
+		if rec := c.admin("PUT", "/api/admin/products/"+uuid.NewString(), `{"slug":"x","name":"x","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine"}`); rec.Code != 404 {
 			t.Fatalf("unknown id: %d", rec.Code)
 		}
 	})
@@ -199,7 +199,7 @@ func TestPublicCatalogHTTP(t *testing.T) {
 		if !got.Available || got.RoastDate == nil || *got.RoastDate != "2026-12-18" || got.RoastedDaysAgo == nil || *got.RoastedDaysAgo != 3 {
 			t.Fatalf("product = %+v", got)
 		}
-		c.admin("PUT", "/api/admin/products/"+p.ID, `{"slug":"guji","name":"x","type":"FILTER","series":"DAILY","is_archived":true}`)
+		c.admin("PUT", "/api/admin/products/"+p.ID, `{"slug":"guji","name":"x","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine","is_archived":true}`)
 		if got := decode[prod](t, c.do("GET", "/api/products/guji", "", nil, nil)); got.Available || !got.IsArchived {
 			t.Fatalf("archived product = %+v", got)
 		}
@@ -269,7 +269,7 @@ func TestSearchHTTP(t *testing.T) {
 	}
 	c := newCatEnv(t)
 	for i, name := range []string{"Alpha Guji", "Bravo Kenya", "Charlie Huila", "Delta Guji Reserve", "Echo Papua"} {
-		body := strings.NewReplacer(`"guji"`, `"p`+string(rune('a'+i))+`"`, `Ethiopia Guji`, name, `"origin":"Guji"`, `"origin":"Somewhere","process":"Washed","roast_level":"Light"`).Replace(productBody)
+		body := strings.NewReplacer(`"guji"`, `"p`+string(rune('a'+i))+`"`, `Ethiopia Guji`, name, `"origin":"Guji"`, `"origin":"Somewhere"`).Replace(productBody)
 		c.create(t, body)
 	}
 	get := func(q string) (*httptest.ResponseRecorder, page) {

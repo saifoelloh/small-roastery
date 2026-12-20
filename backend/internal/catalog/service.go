@@ -44,6 +44,7 @@ func mapErr(err error) error {
 }
 
 func (s *Service) CreateProduct(ctx context.Context, f Fields, vs []VariantInput) (Product, error) {
+	f = f.normalized()
 	if err := f.validate(); err != nil {
 		return Product{}, err
 	}
@@ -88,6 +89,7 @@ func (s *Service) CreateProduct(ctx context.Context, f Fields, vs []VariantInput
 }
 
 func (s *Service) UpdateProduct(ctx context.Context, id uuid.UUID, f Fields) (Product, error) {
+	f = f.normalized()
 	if err := f.validate(); err != nil {
 		return Product{}, err
 	}
@@ -138,8 +140,8 @@ func (s *Service) AddVariant(ctx context.Context, productID uuid.UUID, v Variant
 }
 
 func (s *Service) UpdateVariant(ctx context.Context, id uuid.UUID, u VariantUpdate) (Variant, error) {
-	if u.PriceIDR != nil && *u.PriceIDR <= 0 {
-		return Variant{}, invalid("price_idr must be positive")
+	if u.PriceIDR != nil && (*u.PriceIDR < 1 || *u.PriceIDR > maxPriceIDR) {
+		return Variant{}, invalid("price_idr must be between 1 and %d", int64(maxPriceIDR))
 	}
 	row, err := s.q.UpdateVariant(ctx, dbgen.UpdateVariantParams{ID: id, PriceIdr: u.PriceIDR, IsActive: u.IsActive})
 	if err != nil {

@@ -1,6 +1,7 @@
 # PRD — Small Roastery Online Store
 
-Status: DRAFT v0.7 (menunggu review owner)
+Status: DRAFT v0.8 (menunggu review owner)
+Perubahan v0.8: batasan input produk dan varian (CAT-13).
 Perubahan v0.7: deskripsi produk berformat Markdown (CAT-12) dan blog untuk SEO/GEO (BLG-01..08). Perlu persetujuan owner sebelum `openapi.yaml` diubah; usulan kontrak ada di `docs/proposal-markdown-blog.md`.
 Perubahan v0.2 (hasil riset Onward, Panna, NiR, A Roastworks, Tokopedia, Shopee Seller Education): CAT-07..09, SHP-11..13, NFR-07..08, tambahan setting ADM-05. Owner tidak jualan di marketplace, jadi stok tidak perlu sinkron lintas kanal.
 Perubahan v0.6: akun admin dibuat lewat CLI (ADM-01, ADM-07, ADM-08).
@@ -41,6 +42,7 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - CAT-10 [MVP] Katalog publik (`/{lang}/coffee`) punya pencarian teks (semua kata harus cocok di nama, origin, proses, roast level, rasa, deskripsi), filter jenis/seri/proses/roast level/tersedia, urutan (rekomendasi, terbaru, harga, nama), dan paging (12 per halaman, maksimal 48). Semua state ada di URL. Halaman pencarian dan halaman >1 bernilai noindex dan berkanonik ke `/kopi`.
 - CAT-11 [MVP] Keterbacaan mesin: setiap halaman produk memuat JSON-LD `ProductGroup` dengan `Offer` per ukuran aktif (harga IDR, ketersediaan) yang cocok dengan isi halaman; situs menyediakan `sitemap.xml`, `robots.txt` (memblokir `/admin` dan `/api/`), dan `llms.txt`.
 - CAT-12 [MVP] Deskripsi produk disimpan sebagai Markdown (CommonMark + tabel GFM, tanpa raw HTML). Backend merender ke HTML dan menurunkan teks polos; frontend tidak merender atau menyanitasi Markdown sendiri. Teks polos dipakai untuk pencarian (CAT-10), meta/OG (CAT-06), dan JSON-LD (CAT-11), dan harus sama dengan isi halaman. Deskripsi lama (teks biasa) tetap valid tanpa migrasi. Admin mengisinya lewat editor WYSIWYG yang menyimpan Markdown.
+- CAT-13 [MVP] Batasan input produk, dicek di backend (sumber kebenaran), di database (CHECK sebagai jaring pengaman), dan di form admin (atribut HTML + pesan). Teks satu baris (nama, origin, process, roast level, tasting notes) dirapikan sebelum disimpan (trim, spasi berulang jadi satu) dan tidak boleh berisi karakter kontrol atau UTF-8 tidak valid; deskripsi dan resep seduh boleh multibaris tetapi bebas karakter kontrol selain baris baru dan tab. Batas: nama 1-120, slug 1-80, origin/process/roast level 80, tasting notes 200, resep seduh 1.000, deskripsi 5.000 karakter, rest_days_hint 0-60, foto maksimal 8 tanpa duplikat, berat varian 1-10.000 g, harga varian Rp1-Rp100.000.000. Produk aktif (tampil di toko) wajib punya origin, process, roast level, dan tasting notes; produk nonaktif boleh belum lengkap sebagai draf, dan mengaktifkannya ditolak sampai lengkap. Pesan error menyebut field yang salah.
 
 ## 2. Stok dan roasting (INV)
 
