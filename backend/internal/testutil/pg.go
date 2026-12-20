@@ -13,6 +13,8 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	tcpg "github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
+
+	"smallroastery/db"
 )
 
 var (
@@ -74,5 +76,15 @@ func NewDB(t testing.TB) *pgxpool.Pool {
 		_, _ = admin.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)")
 		admin.Close()
 	})
+	return pool
+}
+
+// NewMigratedDB is NewDB with every migration applied.
+func NewMigratedDB(t testing.TB) *pgxpool.Pool {
+	t.Helper()
+	pool := NewDB(t)
+	if err := db.Migrate(context.Background(), pool); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
 	return pool
 }
