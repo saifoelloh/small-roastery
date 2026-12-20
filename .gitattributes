@@ -1,0 +1,6 @@
+# Generated files: collapsed in diffs and ignored by language stats.
+backend/internal/api/api.gen.go linguist-generated=true
+backend/internal/dbgen/*.go linguist-generated=true
+frontend/lib/api/schema.d.ts linguist-generated=true
+frontend/package-lock.json linguist-generated=true
+* text=auto eol=lf

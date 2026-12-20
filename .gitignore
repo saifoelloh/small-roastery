@@ -10,3 +10,6 @@ coverage/
 frontend/test-results/
 frontend/playwright-report/
 frontend/e2e/.auth/
+
+# Raw research material, not part of the repo
+Blueprint*.pdf
