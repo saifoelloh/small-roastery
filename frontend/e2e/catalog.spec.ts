@@ -16,6 +16,8 @@ test.describe.serial("[ADM-04][CAT-01][CAT-02][CAT-05][CAT-06][CAT-08] catalog",
     await page.getByLabel("Name", { exact: true }).fill(name);
     await expect(page.getByLabel("Slug")).toHaveValue(slug);
     await page.getByLabel("Origin").fill("Guji");
+    await page.getByLabel("Process", { exact: true }).fill("Washed");
+    await page.getByLabel("Roast level").fill("Light");
     await page.getByLabel("Tasting notes", { exact: true }).fill("Jasmine, peach");
     await page.getByLabel("100 g (Rp)").fill("65000");
     await page.getByLabel("200 g (Rp)").fill("120000");
@@ -29,6 +31,10 @@ test.describe.serial("[ADM-04][CAT-01][CAT-02][CAT-05][CAT-06][CAT-08] catalog",
     await login(page);
     await page.goto("/admin/products/new");
     await page.getByLabel("Name", { exact: true }).fill(name);
+    await page.getByLabel("Origin").fill("Guji");
+    await page.getByLabel("Process", { exact: true }).fill("Washed");
+    await page.getByLabel("Roast level").fill("Light");
+    await page.getByLabel("Tasting notes", { exact: true }).fill("Jasmine");
     await page.getByLabel("100 g (Rp)").fill("1000");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.locator("p[role=alert]")).toHaveText("That slug or size weight is already in use.");

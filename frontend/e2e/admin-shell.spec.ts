@@ -110,7 +110,7 @@ test.describe("[ADM-02][ADM-03] admin navigation and dashboard", () => {
     const { csrf_token } = await (await request.get("/api/admin/me")).json();
     const res = await request.post("/api/admin/products", {
       headers: { "X-CSRF-Token": csrf_token },
-      data: { slug: "dash-no-photo", name: "Dash No Photo", type: "FILTER", series: "DAILY", variants: [{ weight_g: 100, price_idr: 1000 }] },
+      data: { slug: "dash-no-photo", name: "Dash No Photo", type: "FILTER", series: "DAILY", origin: "Guji", process: "Washed", roast_level: "Light", tasting_notes: "Jasmine", variants: [{ weight_g: 100, price_idr: 1000 }] },
     });
     expect([201, 409]).toContain(res.status());
     await page.goto("/admin");

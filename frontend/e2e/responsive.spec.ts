@@ -21,7 +21,7 @@ async function seed(request: APIRequestContext) {
     headers: { "X-CSRF-Token": csrf_token },
     data: {
       slug, name: "Responsive Check Blend with a Rather Long Name to Test Wrapping", type: "FILTER", series: "LIMITED",
-      origin: "Somewhere Very Far Away, Indonesia", tasting_notes: "A long list of tasting notes, caramel, citrus, jasmine, dark chocolate",
+      origin: "Somewhere Very Far Away, Indonesia", process: "Washed", roast_level: "Light", tasting_notes: "A long list of tasting notes, caramel, citrus, jasmine, dark chocolate",
       image_paths: [path], variants: [{ weight_g: 100, price_idr: 85000 }, { weight_g: 200, price_idr: 160000 }],
     },
   });

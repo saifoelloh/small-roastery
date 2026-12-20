@@ -247,9 +247,13 @@ export interface components {
             description?: string;
             type: components["schemas"]["ProductType"];
             series: components["schemas"]["ProductSeries"];
+            /** @description Required (non-blank) while is_active is true */
             origin?: string;
+            /** @description Required (non-blank) while is_active is true */
             process?: string;
+            /** @description Required (non-blank) while is_active is true */
             roast_level?: string;
+            /** @description Required (non-blank) while is_active is true */
             tasting_notes?: string;
             brew_recipe?: string;
             /** @description Recommended days after roasting before brewing (display only) */

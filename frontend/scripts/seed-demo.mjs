@@ -50,7 +50,10 @@ const products = rows.map(([name, origin, process, roast_level, tasting_notes, t
   const sizes = flags.archived ? [200] : [100, 200, ...extra];
   return {
     slug: slugify(name), name, type, series, origin, process, roast_level, tasting_notes,
-    description: `${name} from ${origin.split(",")[0]}. ${process} process, ${roast_level.toLowerCase()} roast. Tastes of ${tasting_notes.toLowerCase()}.`,
+    description: [
+      `${name} from **${origin.split(",")[0]}**. ${process} process, ${roast_level.toLowerCase()} roast.`,
+      `- **Tastes of:** ${tasting_notes.toLowerCase()}\n- **Best brewed:** ${type === "ESPRESSO" ? "as espresso or milk drinks" : "as pour-over or filter"}\n- **Rest:** ${type === "ESPRESSO" ? 7 : 5} days after roasting`,
+    ].join("\n\n"),
     brew_recipe: type === "ESPRESSO" ? "Espresso: 18 g in, 36 g out, 28 seconds." : "V60: 15 g coffee, 250 ml water at 92°C, 2:30 minutes.",
     rest_days_hint: type === "ESPRESSO" ? 7 : 5,
     is_archived: !!flags.archived,
@@ -111,13 +114,20 @@ async function allProducts() {
   }
 }
 
-const existing = new Set((await allProducts()).map((p) => p.slug));
+const existing = new Map((await allProducts()).map((p) => [p.slug, p]));
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 1200 } });
 for (const p of products) {
-  if (existing.has(p.slug)) {
-    console.log("skip (exists):", p.slug);
+  const current = existing.get(p.slug);
+  if (current) {
+    // Re-running updates the text fields (descriptions are Markdown now); photos, sizes, and the active flag stay as they are.
+    const fields = { ...p };
+    delete fields.art;
+    delete fields.variants;
+    const res = await call("PUT", `/api/admin/products/${current.id}`, { cookie, csrf, body: { ...fields, image_paths: current.image_paths ?? [], is_active: current.is_active } });
+    if (!res.ok) throw new Error(`update ${p.slug}: ${res.status} ${await res.text()}`);
+    console.log("updated:", p.slug);
     continue;
   }
   await page.setContent(`<body style="margin:0">${svg(p)}</body>`);
@@ -160,4 +170,11 @@ if (bulk > 0) {
     made++;
   }
   console.log("bulk created:", made);
+}
+
+// Active products need origin, process, roast level, and tasting notes (CAT-13); older rows may not have them.
+const incomplete = (await allProducts()).filter((p) => p.is_active && ["origin", "process", "roast_level", "tasting_notes"].some((k) => !String(p[k] ?? "").trim()));
+if (incomplete.length > 0) {
+  console.warn(`WARNING: ${incomplete.length} active product(s) are missing origin, process, roast level, or tasting notes; edit them in the admin before saving:`);
+  for (const p of incomplete) console.warn(`  - ${p.slug}`);
 }

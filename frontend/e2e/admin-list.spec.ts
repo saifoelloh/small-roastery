@@ -9,7 +9,7 @@ async function seed(request: APIRequestContext) {
     const n = String(i).padStart(2, "0");
     const res = await request.post("/api/admin/products", {
       headers: { "X-CSRF-Token": csrf_token },
-      data: { slug: `bulk-${n}`, name: `Bulk ${n}`, type: "FILTER", series: "DAILY", origin: "Bulkland", variants: [{ weight_g: 100, price_idr: 1000 + i }] },
+      data: { slug: `bulk-${n}`, name: `Bulk ${n}`, type: "FILTER", series: "DAILY", origin: "Bulkland", process: "Washed", roast_level: "Light", tasting_notes: "Sweet", variants: [{ weight_g: 100, price_idr: 1000 + i }] },
     });
     expect([201, 409]).toContain(res.status());
   }

@@ -19,6 +19,7 @@ import { MarkdownEditor } from "@/components/markdown-editor";
 import { formatRupiah, slugify } from "@/lib/format";
 import { type Dict } from "@/lib/i18n/dict";
 import { fmt } from "@/lib/i18n";
+import { limits } from "@/lib/product-limits";
 import { useT } from "../../i18n";
 import { useAdminSession } from "../../session-context";
 
@@ -51,6 +52,7 @@ export function ProductEditor({ id }: { id?: string }) {
   const [slugTouched, setSlugTouched] = useState(false);
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [active, setActive] = useState(true);
 
   useEffect(() => {
     if (id) {
@@ -58,6 +60,7 @@ export function ProductEditor({ id }: { id?: string }) {
         setProduct(p);
         setSlug(p.slug);
         setImages(p.image_paths ?? []);
+        setActive(p.is_active ?? true);
       }, () => setError(e.errNotFound));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,6 +94,8 @@ export function ProductEditor({ id }: { id?: string }) {
     const data = new FormData(ev.currentTarget);
     setError(null);
     setSaved(false);
+    if ([...str(data, "description")].length > limits.description) return setError(e.errDescriptionLong);
+    if (!id && str(data, "price_100") === "" && str(data, "price_200") === "") return setError(e.errNeedPrice);
     try {
       if (id) {
         setProduct(await adminUpdateProduct(csrf, id, fieldsFrom(data)));
@@ -166,11 +171,11 @@ export function ProductEditor({ id }: { id?: string }) {
         <section className={section} aria-labelledby="sec-basic">
           <h2 id="sec-basic" className={heading}>{e.basic}</h2>
           <label className={label}>{e.name}
-            <input name="name" required defaultValue={p?.name} className={input}
+            <input name="name" required maxLength={limits.name} defaultValue={p?.name} className={input}
               onChange={(ev) => { if (!id && !slugTouched) setSlug(slugify(ev.target.value)); }} />
           </label>
           <label className={label}>{e.slug}
-            <input name="slug" required value={slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" className={input}
+            <input name="slug" required maxLength={limits.slug} value={slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" className={input}
               onChange={(ev) => { setSlug(ev.target.value); setSlugTouched(true); }} />
             <span className="mt-1 block text-xs text-muted">{fmt(e.slugHint, { slug: slug || "…" })}</span>
           </label>
@@ -197,9 +202,10 @@ export function ProductEditor({ id }: { id?: string }) {
           <h2 id="sec-photo" className={heading}>{e.photos}</h2>
           <label className={label}>
             <span className="inline-flex items-center gap-1.5"><ImagePlus aria-hidden size={16} /> {e.photoField}</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={onPickImage} disabled={uploading} className={input} />
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={onPickImage} disabled={uploading || images.length >= limits.images} className={input} />
           </label>
           {uploading && <p className="text-sm text-muted">{e.uploading}</p>}
+          {images.length >= limits.images && <p className="text-sm text-muted">{fmt(e.photosFull, { max: limits.images })}</p>}
           <ul className="flex flex-wrap gap-3" aria-label={e.uploaded}>
             {images.map((src) => (
               <li key={src} className="space-y-1 text-center">
@@ -215,16 +221,17 @@ export function ProductEditor({ id }: { id?: string }) {
 
         <section className={section} aria-labelledby="sec-coffee">
           <h2 id="sec-coffee" className={heading}>{e.details}</h2>
+          <p className="text-xs text-muted">{e.requiredHint}</p>
           <div className="grid grid-cols-2 gap-3">
-            <label className={label}>{e.origin}<input name="origin" defaultValue={p?.origin} className={input} /></label>
-            <label className={label}>{e.process}<input name="process" defaultValue={p?.process} className={input} /></label>
-            <label className={label}>{e.roast}<input name="roast_level" defaultValue={p?.roast_level} className={input} /></label>
+            <label className={label}>{e.origin}<input name="origin" required={active} maxLength={limits.fact} defaultValue={p?.origin} className={input} /></label>
+            <label className={label}>{e.process}<input name="process" required={active} maxLength={limits.fact} defaultValue={p?.process} className={input} /></label>
+            <label className={label}>{e.roast}<input name="roast_level" required={active} maxLength={limits.fact} defaultValue={p?.roast_level} className={input} /></label>
             <label className={label}>{e.restDays}
-              <input name="rest_days_hint" type="number" inputMode="numeric" min={0} defaultValue={p?.rest_days_hint ?? ""} className={input} />
+              <input name="rest_days_hint" type="number" inputMode="numeric" min={0} max={limits.restDays} step={1} defaultValue={p?.rest_days_hint ?? ""} className={input} />
             </label>
           </div>
-          <label className={label}>{e.notes}<input name="tasting_notes" defaultValue={p?.tasting_notes} className={input} /></label>
-          <label className={label}>{e.recipe}<textarea name="brew_recipe" defaultValue={p?.brew_recipe} rows={2} className={input} /></label>
+          <label className={label}>{e.notes}<input name="tasting_notes" required={active} maxLength={limits.notes} defaultValue={p?.tasting_notes} className={input} /></label>
+          <label className={label}>{e.recipe}<textarea name="brew_recipe" maxLength={limits.recipe} defaultValue={p?.brew_recipe} rows={2} className={input} /></label>
         </section>
 
         {!id && (
@@ -234,7 +241,7 @@ export function ProductEditor({ id }: { id?: string }) {
             <div className="grid grid-cols-2 gap-3">
               {[100, 200].map((w) => (
                 <label key={w} className={label}>{fmt(e.priceLabel, { weight: w })}
-                  <input name={`price_${w}`} type="number" inputMode="numeric" min={1} className={input} />
+                  <input name={`price_${w}`} type="number" inputMode="numeric" min={1} max={limits.priceIdr} step={1} className={input} />
                 </label>
               ))}
             </div>
@@ -244,7 +251,7 @@ export function ProductEditor({ id }: { id?: string }) {
         <section className={section} aria-labelledby="sec-status">
           <h2 id="sec-status" className={heading}>{e.status}</h2>
           <div className="space-y-1 text-sm text-bean">
-            <label className="flex min-h-11 items-center gap-3"><input name="is_active" type="checkbox" className="h-6 w-6 accent-bean" defaultChecked={p?.is_active ?? true} /> {e.active} <span className="text-xs text-muted">{e.activeHint}</span></label>
+            <label className="flex min-h-11 items-center gap-3"><input name="is_active" type="checkbox" className="h-6 w-6 accent-bean" checked={active} onChange={(ev) => setActive(ev.target.checked)} /> {e.active} <span className="text-xs text-muted">{e.activeHint}</span></label>
             <label className="flex min-h-11 items-center gap-3"><input name="is_archived" type="checkbox" className="h-6 w-6 accent-bean" defaultChecked={p?.is_archived ?? false} /> {e.archived} <span className="text-xs text-muted">{e.archivedHint}</span></label>
           </div>
         </section>
@@ -269,7 +276,7 @@ export function ProductEditor({ id }: { id?: string }) {
                   ev.preventDefault();
                   changeVariant(v.id, { price_idr: Number(new FormData(ev.currentTarget).get("price")) });
                 }}>
-                  <input name="price" type="number" inputMode="numeric" min={1} aria-label={fmt(e.newPrice, { weight: v.weight_g })} className="min-h-11 w-28 rounded-lg border border-sand bg-white px-2" />
+                  <input name="price" type="number" inputMode="numeric" min={1} max={limits.priceIdr} step={1} required aria-label={fmt(e.newPrice, { weight: v.weight_g })} className="min-h-11 w-28 rounded-lg border border-sand bg-white px-2" />
                   <button className="min-h-11 px-2 underline">{e.changePrice}</button>
                 </form>
                 <button className="ml-auto min-h-11 px-2 underline" onClick={() => changeVariant(v.id, { is_active: !v.is_active })}>
@@ -279,8 +286,8 @@ export function ProductEditor({ id }: { id?: string }) {
             ))}
           </ul>
           <form onSubmit={addVariant} className="flex flex-wrap items-end gap-3 border-t border-sand pt-4 text-sm">
-            <label className={label}>{e.weight}<input name="weight_g" type="number" inputMode="numeric" min={1} required className={`${input} w-32`} /></label>
-            <label className={label}>{e.priceRp}<input name="price_idr" type="number" inputMode="numeric" min={1} required className={`${input} w-40`} /></label>
+            <label className={label}>{e.weight}<input name="weight_g" type="number" inputMode="numeric" min={1} max={limits.weightG} step={1} required className={`${input} w-32`} /></label>
+            <label className={label}>{e.priceRp}<input name="price_idr" type="number" inputMode="numeric" min={1} max={limits.priceIdr} step={1} required className={`${input} w-40`} /></label>
             <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-bean px-4 text-cream"><Plus aria-hidden size={16} /> {e.addSize}</button>
           </form>
         </section>

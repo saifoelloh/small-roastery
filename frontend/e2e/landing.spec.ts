@@ -7,7 +7,7 @@ test("[CAT-06] the landing hero shows a featured product at a real size on deskt
     const { csrf_token } = await (await request.get("/api/admin/me")).json();
     const res = await request.post("/api/admin/products", {
       headers: { "X-CSRF-Token": csrf_token },
-      data: { slug: "landing-hero-check", name: "Landing Hero Check", type: "FILTER", series: "DAILY", variants: [{ weight_g: 100, price_idr: 1000 }] },
+      data: { slug: "landing-hero-check", name: "Landing Hero Check", type: "FILTER", series: "DAILY", origin: "Guji", process: "Washed", roast_level: "Light", tasting_notes: "Jasmine", variants: [{ weight_g: 100, price_idr: 1000 }] },
     });
     expect([201, 409]).toContain(res.status());
   }

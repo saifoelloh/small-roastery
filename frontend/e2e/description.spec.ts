@@ -7,7 +7,7 @@ async function createViaApi(request: APIRequestContext, name: string, descriptio
   const { csrf_token } = await (await request.get("/api/admin/me")).json();
   return request.post("/api/admin/products", {
     headers: { "X-CSRF-Token": csrf_token },
-    data: { slug: slugOf(name), name, type: "FILTER", series: "DAILY", description, variants: [{ weight_g: 100, price_idr: 50000 }] },
+    data: { slug: slugOf(name), name, type: "FILTER", series: "DAILY", origin: "Guji", process: "Washed", roast_level: "Light", tasting_notes: "Jasmine", description, variants: [{ weight_g: 100, price_idr: 50000 }] },
   });
 }
 
@@ -19,6 +19,10 @@ test.describe.serial("[CAT-12] product description is Markdown, written in a WYS
     await page.goto("/admin/products/new");
     await page.getByLabel("Name", { exact: true }).fill(name);
     await page.getByLabel("100 g (Rp)").fill("65000");
+    await page.getByLabel("Origin").fill("Guji");
+    await page.getByLabel("Process", { exact: true }).fill("Washed");
+    await page.getByLabel("Roast level").fill("Light");
+    await page.getByLabel("Tasting notes", { exact: true }).fill("Jasmine");
     const editor = page.getByRole("textbox", { name: "Description" });
     await editor.click();
     await page.keyboard.type("Notes of ");
