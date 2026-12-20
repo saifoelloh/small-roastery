@@ -1,0 +1,8 @@
+.env
+.env.*
+bin/
+node_modules/
+.next/
+coverage/
+*.log
+.DS_Store

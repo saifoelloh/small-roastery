@@ -1,0 +1,14 @@
+# Local development database only. Full production compose comes in M6.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: roastery
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: roastery
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+volumes:
+  dbdata:

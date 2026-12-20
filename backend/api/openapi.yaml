@@ -1,0 +1,21 @@
+openapi: 3.0.3
+info:
+  title: Small Roastery API
+  version: 0.1.0
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Liveness probe (used by uptime monitoring, NFR-03)
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
