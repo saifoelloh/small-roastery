@@ -37,6 +37,8 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - CAT-07 [MVP] Produk punya atribut tipe (FILTER/ESPRESSO), seri (DAILY/LIMITED), dan flag arsip. Produk arsip (past release) masih bisa dilihat tetapi tidak bisa dibeli.
 - CAT-08 [MVP] Katalog dapat difilter berdasarkan tipe dan ketersediaan. Produk habis tetap tampil dengan badge "Habis", tidak disembunyikan.
 - CAT-09 [MVP] Halaman produk menampilkan "roasted N hari lalu", rekomendasi mulai seduh (hari, field per produk), dan resep seduh (teks bebas).
+- CAT-10 [MVP] Katalog publik (`/{lang}/coffee`) punya pencarian teks (semua kata harus cocok di nama, origin, proses, roast level, rasa, deskripsi), filter jenis/seri/proses/roast level/tersedia, urutan (rekomendasi, terbaru, harga, nama), dan paging (12 per halaman, maksimal 48). Semua state ada di URL. Halaman pencarian dan halaman >1 bernilai noindex dan berkanonik ke `/kopi`.
+- CAT-11 [MVP] Keterbacaan mesin: setiap halaman produk memuat JSON-LD `ProductGroup` dengan `Offer` per ukuran aktif (harga IDR, ketersediaan) yang cocok dengan isi halaman; situs menyediakan `sitemap.xml`, `robots.txt` (memblokir `/admin` dan `/api/`), dan `llms.txt`.
 
 ## 2. Stok dan roasting (INV)
 
@@ -166,6 +168,8 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - ADM-06 [MVP] Aksi yang mengubah uang atau stok dicatat di audit log.
 - ADM-07 [MVP] Akun admin dibuat lewat perintah CLI `server admin-create --email <email>`: email dinormalisasi (huruf kecil, trim) dan divalidasi, akun disimpan di database, dan password acak dibangkitkan (crypto/rand, minimal 20 karakter, tanpa karakter ambigu) lalu dicetak sekali ke terminal. Hanya hash argon2id yang disimpan; password tidak masuk log. Email yang sudah ada ditolak.
 - ADM-08 [MVP] Perintah CLI `server admin-reset-password --email <email>` membangkitkan password baru dengan aturan yang sama dan mencabut semua sesi akun itu; email yang tidak ada ditolak.
+- ADM-09 [MVP] Daftar di back-office memakai paging, pencarian, filter status, dan urutan di sisi server (database), bukan memuat semua baris. State ada di URL (bisa dibagikan, tahan reload dan tombol back). Ukuran halaman 10/20/50/100 (bawaan 20). Navigasi halaman memakai jendela angka (pertama, terakhir, tetangga halaman aktif) dan kotak "ke halaman" untuk daftar panjang. Halaman di luar jangkauan menawarkan halaman terakhir. Daftar yang bisa mencapai puluhan ribu baris (order, ledger stok) beralih ke keyset (cursor) bila offset mulai lambat.
+- ADM-10 [MVP] Sidebar admin bisa dilipat menjadi ikon; pilihan tersimpan di browser; label tetap tersedia untuk pembaca layar dan tooltip; blok akun (bahasa, lihat toko, keluar) tetap terlihat di layar pendek; di HP memakai menu buka-tutup.
 
 ## 11. Non-fungsional
 
@@ -177,6 +181,12 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - NFR-06 [MVP] Halaman kebijakan: pengembalian, syarat dan ketentuan, privasi, kontak.
 - NFR-07 [MVP] Tombol WhatsApp (nomor dari setting) tersedia di semua halaman publik.
 - NFR-08 [MVP] Halaman produk dan email order menampilkan berat bersih, roast date, instruksi penyimpanan, dan nomor PIRT/izin edar bila diisi. Kewajiban hukumnya perlu dicek owner ke instansi terkait.
+
+## Bahasa (I18N)
+
+- I18N-01 [MVP] Seluruh antarmuka (toko dan admin) tersedia dalam dua bahasa: Inggris (bawaan) dan Indonesia. Kamus bertipe, sehingga kunci kedua bahasa selalu sama dan tiap teks punya placeholder yang sama. Konten produk (nama, deskripsi, resep) satu bahasa sampai ada keputusan terjemahan konten.
+- I18N-02 [MVP] Toko memakai awalan URL bahasa (`/en`, `/id`). URL tanpa awalan diarahkan ke bahasa yang diingat (cookie `lang`) atau Inggris. Pengalih bahasa menjaga halaman dan filter. Admin memakai cookie yang sama dan berganti seketika. Format angka dan harga mengikuti bahasa.
+- I18N-03 [MVP] SEO multibahasa: canonical per bahasa, hreflang antar terjemahan dengan `x-default` Inggris, sitemap dengan alternates, `inLanguage` di JSON-LD, dan `og:locale`.
 
 ## 12. Kasus tepi yang wajib diuji (ringkas)
 
