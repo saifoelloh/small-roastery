@@ -12,7 +12,7 @@ import (
 func TestHealth(t *testing.T) {
 	t.Run("[NFR-03] GET /api/health returns 200 and status ok", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		httpserver.New().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/health", nil))
+		httpserver.New(httpserver.Deps{}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/health", nil))
 
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", rec.Code)
@@ -24,7 +24,7 @@ func TestHealth(t *testing.T) {
 
 	t.Run("[NFR-03] POST /api/health is rejected", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		httpserver.New().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/health", nil))
+		httpserver.New(httpserver.Deps{}).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/health", nil))
 
 		if rec.Code != http.StatusMethodNotAllowed {
 			t.Fatalf("status = %d, want 405", rec.Code)
