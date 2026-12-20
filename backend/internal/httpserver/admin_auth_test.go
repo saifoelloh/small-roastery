@@ -11,6 +11,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"smallroastery/internal/auth"
+	"smallroastery/internal/catalog"
 	"smallroastery/internal/clock"
 	"smallroastery/internal/httpserver"
 	"smallroastery/internal/testutil"
@@ -23,12 +24,14 @@ type env struct {
 
 func newEnv(t *testing.T, secure bool) env {
 	t.Helper()
-	svc := auth.NewService(testutil.NewMigratedDB(t), clock.System{})
+	pool := testutil.NewMigratedDB(t)
+	svc := auth.NewService(pool, clock.System{})
 	pw, err := svc.CreateAdmin(t.Context(), "owner@roastery.id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return env{h: httpserver.New(httpserver.Deps{Auth: svc, CookieSecure: secure}), password: pw}
+	cat := catalog.NewService(pool, clock.System{}, catalog.NoStock{})
+	return env{h: httpserver.New(httpserver.Deps{Auth: svc, Catalog: cat, CookieSecure: secure}), password: pw}
 }
 
 func (e env) do(method, path, body string, hdr map[string]string, cookie *http.Cookie) *httptest.ResponseRecorder {
@@ -233,8 +236,12 @@ func TestEveryOperationHonoursItsSecurityDeclaration(t *testing.T) {
 			if op.method != "GET" && op.id != "adminLogout" {
 				t.Run("[ADM-01] "+op.id+" with session and CSRF reaches the handler", func(t *testing.T) {
 					rec := e.do(op.method, op.path, "{}", map[string]string{"X-CSRF-Token": csrf}, cookie)
-					if rec.Code == 401 || rec.Code == 403 || rec.Code == 404 || rec.Code == 405 {
+					if rec.Code == 401 || rec.Code == 403 || rec.Code == 405 {
 						t.Fatalf("%s %s = %d, want to pass authentication", op.method, op.path, rec.Code)
+					}
+					// A 404 is fine only when a handler produced it (JSON error object); a bare mux 404 means no route.
+					if rec.Code == 404 && !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+						t.Fatalf("%s %s: route not registered", op.method, op.path)
 					}
 				})
 			}

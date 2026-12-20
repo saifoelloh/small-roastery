@@ -85,22 +85,65 @@ paths:
   /api/admin/products:
     get:
       operationId: adminListProducts
-      summary: List all products including archived and inactive
+      summary: List products including archived and inactive, with status filter, search, sort, and paging (ADM-04)
       security:
         - sessionAuth: []
+      parameters:
+        - name: q
+          in: query
+          description: Case-insensitive text matched against name, slug, and origin
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, active, archived, inactive]
+            default: all
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [newest, name]
+            default: newest
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
       responses:
         "200":
-          description: Products
+          description: One page of products
           content:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, total, page, page_size, summary]
                 properties:
                   items:
                     type: array
                     items:
                       $ref: "#/components/schemas/AdminProduct"
+                  total:
+                    type: integer
+                    description: Matches across all pages
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  summary:
+                    $ref: "#/components/schemas/AdminSummary"
+        "400":
+          $ref: "#/components/responses/Error"
         "401":
           $ref: "#/components/responses/Error"
     post:
@@ -302,8 +345,14 @@ paths:
   /api/products:
     get:
       operationId: listProducts
-      summary: Public catalog (CAT-07, CAT-08)
+      summary: Public catalog with search, filters, sorting, and paging (CAT-07, CAT-08, CAT-10)
       parameters:
+        - name: q
+          in: query
+          description: Search text; every word must match name, origin, process, roast level, tasting notes, or description
+          schema:
+            type: string
+            maxLength: 100
         - name: type
           in: query
           schema:
@@ -312,24 +361,67 @@ paths:
           in: query
           schema:
             $ref: "#/components/schemas/ProductSeries"
+        - name: process
+          in: query
+          description: Exact process name (case-insensitive), see facets
+          schema:
+            type: string
+            maxLength: 60
+        - name: roast_level
+          in: query
+          description: Exact roast level (case-insensitive), see facets
+          schema:
+            type: string
+            maxLength: 60
         - name: available
           in: query
           description: When true, only products that can be bought now
           schema:
             type: boolean
+        - name: sort
+          in: query
+          description: recommended puts buyable products first (or best matches first when q is set)
+          schema:
+            type: string
+            enum: [recommended, newest, price_asc, price_desc, name]
+            default: recommended
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 48
+            default: 12
       responses:
         "200":
-          description: Active products, archived ones included but flagged
+          description: One page of active products, archived ones included but flagged
           content:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, total, page, page_size, facets]
                 properties:
                   items:
                     type: array
                     items:
                       $ref: "#/components/schemas/PublicProduct"
+                  total:
+                    type: integer
+                    description: Products matching the filters, across all pages
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  facets:
+                    $ref: "#/components/schemas/Facets"
+        "400":
+          $ref: "#/components/responses/Error"
   /api/products/{slug}:
     get:
       operationId: getProduct
@@ -522,6 +614,38 @@ components:
             roasted_days_ago:
               type: integer
               nullable: true
+    FacetValue:
+      type: object
+      required: [value, count]
+      properties:
+        value:
+          type: string
+        count:
+          type: integer
+    AdminSummary:
+      type: object
+      description: Counts over the whole catalog, independent of the query
+      required: [all, active, archived, inactive, without_photo, without_active_variant]
+      properties:
+        all: {type: integer}
+        active: {type: integer, description: Visible and not archived}
+        archived: {type: integer}
+        inactive: {type: integer}
+        without_photo: {type: integer, description: Active products with no photo}
+        without_active_variant: {type: integer, description: Active products that cannot be bought}
+    Facets:
+      type: object
+      description: Filter options over the whole active catalog, independent of the current filters
+      required: [process, roast_level]
+      properties:
+        process:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetValue"
+        roast_level:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetValue"
     Settings:
       type: object
       description: |

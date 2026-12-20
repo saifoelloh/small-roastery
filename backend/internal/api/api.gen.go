@@ -53,6 +53,48 @@ func (e ProductType) Valid() bool {
 	}
 }
 
+// Defines values for AdminListProductsParamsStatus.
+const (
+	Active   AdminListProductsParamsStatus = "active"
+	All      AdminListProductsParamsStatus = "all"
+	Archived AdminListProductsParamsStatus = "archived"
+	Inactive AdminListProductsParamsStatus = "inactive"
+)
+
+// Valid indicates whether the value is a known member of the AdminListProductsParamsStatus enum.
+func (e AdminListProductsParamsStatus) Valid() bool {
+	switch e {
+	case Active:
+		return true
+	case All:
+		return true
+	case Archived:
+		return true
+	case Inactive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminListProductsParamsSort.
+const (
+	AdminListProductsParamsSortName   AdminListProductsParamsSort = "name"
+	AdminListProductsParamsSortNewest AdminListProductsParamsSort = "newest"
+)
+
+// Valid indicates whether the value is a known member of the AdminListProductsParamsSort enum.
+func (e AdminListProductsParamsSort) Valid() bool {
+	switch e {
+	case AdminListProductsParamsSortName:
+		return true
+	case AdminListProductsParamsSortNewest:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetHealth200JSONResponseBodyStatus.
 const (
 	Ok GetHealth200JSONResponseBodyStatus = "ok"
@@ -62,6 +104,33 @@ const (
 func (e GetHealth200JSONResponseBodyStatus) Valid() bool {
 	switch e {
 	case Ok:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListProductsParamsSort.
+const (
+	ListProductsParamsSortName        ListProductsParamsSort = "name"
+	ListProductsParamsSortNewest      ListProductsParamsSort = "newest"
+	ListProductsParamsSortPriceAsc    ListProductsParamsSort = "price_asc"
+	ListProductsParamsSortPriceDesc   ListProductsParamsSort = "price_desc"
+	ListProductsParamsSortRecommended ListProductsParamsSort = "recommended"
+)
+
+// Valid indicates whether the value is a known member of the ListProductsParamsSort enum.
+func (e ListProductsParamsSort) Valid() bool {
+	switch e {
+	case ListProductsParamsSortName:
+		return true
+	case ListProductsParamsSortNewest:
+		return true
+	case ListProductsParamsSortPriceAsc:
+		return true
+	case ListProductsParamsSortPriceDesc:
+		return true
+	case ListProductsParamsSortRecommended:
 		return true
 	default:
 		return false
@@ -90,11 +159,38 @@ type AdminProduct struct {
 	Variants     []Variant     `json:"variants"`
 }
 
+// AdminSummary Counts over the whole catalog, independent of the query
+type AdminSummary struct {
+	// Active Visible and not archived
+	Active   int `json:"active"`
+	All      int `json:"all"`
+	Archived int `json:"archived"`
+	Inactive int `json:"inactive"`
+
+	// WithoutActiveVariant Active products that cannot be bought
+	WithoutActiveVariant int `json:"without_active_variant"`
+
+	// WithoutPhoto Active products with no photo
+	WithoutPhoto int `json:"without_photo"`
+}
+
 // Error defines model for Error.
 type Error struct {
 	// Code Stable machine-readable code
 	Code    string `json:"code"`
 	Message string `json:"message"`
+}
+
+// FacetValue defines model for FacetValue.
+type FacetValue struct {
+	Count int    `json:"count"`
+	Value string `json:"value"`
+}
+
+// Facets Filter options over the whole active catalog, independent of the current filters
+type Facets struct {
+	Process    []FacetValue `json:"process"`
+	RoastLevel []FacetValue `json:"roast_level"`
 }
 
 // LoginRequest defines model for LoginRequest.
@@ -214,6 +310,22 @@ type VariantUpdate struct {
 // Id defines model for Id.
 type Id = openapi_types.UUID
 
+// AdminListProductsParams defines parameters for AdminListProducts.
+type AdminListProductsParams struct {
+	// Q Case-insensitive text matched against name, slug, and origin
+	Q        *string                        `form:"q,omitempty" json:"q,omitempty"`
+	Status   *AdminListProductsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+	Sort     *AdminListProductsParamsSort   `form:"sort,omitempty" json:"sort,omitempty"`
+	Page     *int                           `form:"page,omitempty" json:"page,omitempty"`
+	PageSize *int                           `form:"page_size,omitempty" json:"page_size,omitempty"`
+}
+
+// AdminListProductsParamsStatus defines parameters for AdminListProducts.
+type AdminListProductsParamsStatus string
+
+// AdminListProductsParamsSort defines parameters for AdminListProducts.
+type AdminListProductsParamsSort string
+
 // AdminUploadImageMultipartBody defines body for AdminUploadImage for multipart/form-data ContentType.
 type AdminUploadImageMultipartBody struct {
 	File openapi_types.File `json:"file"`
@@ -224,12 +336,28 @@ type GetHealth200JSONResponseBodyStatus string
 
 // ListProductsParams defines parameters for ListProducts.
 type ListProductsParams struct {
+	// Q Search text; every word must match name, origin, process, roast level, tasting notes, or description
+	Q      *string        `form:"q,omitempty" json:"q,omitempty"`
 	Type   *ProductType   `form:"type,omitempty" json:"type,omitempty"`
 	Series *ProductSeries `form:"series,omitempty" json:"series,omitempty"`
 
+	// Process Exact process name (case-insensitive), see facets
+	Process *string `form:"process,omitempty" json:"process,omitempty"`
+
+	// RoastLevel Exact roast level (case-insensitive), see facets
+	RoastLevel *string `form:"roast_level,omitempty" json:"roast_level,omitempty"`
+
 	// Available When true, only products that can be bought now
 	Available *bool `form:"available,omitempty" json:"available,omitempty"`
+
+	// Sort recommended puts buyable products first (or best matches first when q is set)
+	Sort     *ListProductsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+	Page     *int                    `form:"page,omitempty" json:"page,omitempty"`
+	PageSize *int                    `form:"page_size,omitempty" json:"page_size,omitempty"`
 }
+
+// ListProductsParamsSort defines parameters for ListProducts.
+type ListProductsParamsSort string
 
 // AdminLoginJSONRequestBody defines body for AdminLogin for application/json ContentType.
 type AdminLoginJSONRequestBody = LoginRequest
@@ -263,9 +391,9 @@ type ServerInterface interface {
 	// AdminMe Current admin and CSRF token
 	// (GET /api/admin/me)
 	AdminMe(w http.ResponseWriter, r *http.Request)
-	// AdminListProducts List all products including archived and inactive
+	// AdminListProducts List products including archived and inactive, with status filter, search, sort, and paging (ADM-04)
 	// (GET /api/admin/products)
-	AdminListProducts(w http.ResponseWriter, r *http.Request)
+	AdminListProducts(w http.ResponseWriter, r *http.Request, params AdminListProductsParams)
 	// AdminCreateProduct Create a product with its variants (CAT-01, CAT-02)
 	// (POST /api/admin/products)
 	AdminCreateProduct(w http.ResponseWriter, r *http.Request)
@@ -293,7 +421,7 @@ type ServerInterface interface {
 	// GetHealth Liveness probe (used by uptime monitoring, NFR-03)
 	// (GET /api/health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
-	// ListProducts Public catalog (CAT-07, CAT-08)
+	// ListProducts Public catalog with search, filters, sorting, and paging (CAT-07, CAT-08, CAT-10)
 	// (GET /api/products)
 	ListProducts(w http.ResponseWriter, r *http.Request, params ListProductsParams)
 
@@ -355,8 +483,79 @@ func (siw *ServerInterfaceWrapper) AdminMe(w http.ResponseWriter, r *http.Reques
 // AdminListProducts operation middleware
 func (siw *ServerInterfaceWrapper) AdminListProducts(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminListProductsParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page_size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_size", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.AdminListProducts(w, r)
+		siw.Handler.AdminListProducts(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -549,6 +748,19 @@ func (siw *ServerInterfaceWrapper) ListProducts(w http.ResponseWriter, r *http.R
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListProductsParams
 
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "type" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", r.URL.Query(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -575,6 +787,32 @@ func (siw *ServerInterfaceWrapper) ListProducts(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	// ------------- Optional query parameter "process" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "process", r.URL.Query(), &params.Process, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "process"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "process", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "roast_level" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "roast_level", r.URL.Query(), &params.RoastLevel, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "roast_level"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "roast_level", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "available" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "available", r.URL.Query(), &params.Available, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
@@ -584,6 +822,45 @@ func (siw *ServerInterfaceWrapper) ListProducts(w http.ResponseWriter, r *http.R
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "available"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "available", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page_size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_size", Err: err})
 		}
 		return
 	}
@@ -911,6 +1188,7 @@ func (response AdminMe401JSONResponse) VisitAdminMeResponse(w http.ResponseWrite
 }
 
 type AdminListProductsRequestObject struct {
+	Params AdminListProductsParams
 }
 
 type AdminListProductsResponseObject interface {
@@ -918,7 +1196,15 @@ type AdminListProductsResponseObject interface {
 }
 
 type AdminListProducts200JSONResponse struct {
-	Items []AdminProduct `json:"items"`
+	Items    []AdminProduct `json:"items"`
+	Page     int            `json:"page"`
+	PageSize int            `json:"page_size"`
+
+	// Summary Counts over the whole catalog, independent of the query
+	Summary AdminSummary `json:"summary"`
+
+	// Total Matches across all pages
+	Total int `json:"total"`
 }
 
 func (response AdminListProducts200JSONResponse) VisitAdminListProductsResponse(w http.ResponseWriter) error {
@@ -933,12 +1219,26 @@ func (response AdminListProducts200JSONResponse) VisitAdminListProductsResponse(
 	return err
 }
 
-type AdminListProducts401JSONResponse struct{ ErrorJSONResponse }
+type AdminListProducts400JSONResponse struct{ ErrorJSONResponse }
+
+func (response AdminListProducts400JSONResponse) VisitAdminListProductsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListProducts401JSONResponse Error
 
 func (response AdminListProducts401JSONResponse) VisitAdminListProductsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -1467,7 +1767,14 @@ type ListProductsResponseObject interface {
 }
 
 type ListProducts200JSONResponse struct {
-	Items []PublicProduct `json:"items"`
+	// Facets Filter options over the whole active catalog, independent of the current filters
+	Facets   Facets          `json:"facets"`
+	Items    []PublicProduct `json:"items"`
+	Page     int             `json:"page"`
+	PageSize int             `json:"page_size"`
+
+	// Total Products matching the filters, across all pages
+	Total int `json:"total"`
 }
 
 func (response ListProducts200JSONResponse) VisitListProductsResponse(w http.ResponseWriter) error {
@@ -1478,6 +1785,20 @@ func (response ListProducts200JSONResponse) VisitListProductsResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProducts400JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListProducts400JSONResponse) VisitListProductsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1529,7 +1850,7 @@ type StrictServerInterface interface {
 	// AdminMe Current admin and CSRF token
 	// (GET /api/admin/me)
 	AdminMe(ctx context.Context, request AdminMeRequestObject) (AdminMeResponseObject, error)
-	// AdminListProducts List all products including archived and inactive
+	// AdminListProducts List products including archived and inactive, with status filter, search, sort, and paging (ADM-04)
 	// (GET /api/admin/products)
 	AdminListProducts(ctx context.Context, request AdminListProductsRequestObject) (AdminListProductsResponseObject, error)
 	// AdminCreateProduct Create a product with its variants (CAT-01, CAT-02)
@@ -1559,7 +1880,7 @@ type StrictServerInterface interface {
 	// GetHealth Liveness probe (used by uptime monitoring, NFR-03)
 	// (GET /api/health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
-	// ListProducts Public catalog (CAT-07, CAT-08)
+	// ListProducts Public catalog with search, filters, sorting, and paging (CAT-07, CAT-08, CAT-10)
 	// (GET /api/products)
 	ListProducts(ctx context.Context, request ListProductsRequestObject) (ListProductsResponseObject, error)
 
@@ -1689,8 +2010,10 @@ func (sh *strictHandler) AdminMe(w http.ResponseWriter, r *http.Request) {
 }
 
 // AdminListProducts operation middleware
-func (sh *strictHandler) AdminListProducts(w http.ResponseWriter, r *http.Request) {
+func (sh *strictHandler) AdminListProducts(w http.ResponseWriter, r *http.Request, params AdminListProductsParams) {
 	var request AdminListProductsRequestObject
+
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.AdminListProducts(ctx, request.(AdminListProductsRequestObject))

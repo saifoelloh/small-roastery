@@ -13,6 +13,8 @@ import (
 
 	"smallroastery/internal/api"
 	"smallroastery/internal/auth"
+	"smallroastery/internal/catalog"
+	"smallroastery/internal/media"
 )
 
 const (
@@ -23,6 +25,8 @@ const (
 // Deps are the collaborators handlers need. Zero values are valid for routes that do not use them.
 type Deps struct {
 	Auth         *auth.Service
+	Catalog      *catalog.Service
+	Media        *media.Store
 	CookieSecure bool // Secure flag on the session cookie; off only for plain-http local development
 	TrustProxy   bool // read the client IP from the rightmost X-Forwarded-For entry (behind Caddy)
 }
@@ -68,8 +72,10 @@ func New(d Deps) http.Handler {
 		},
 		ResponseErrorHandlerFunc: handleError,
 	})
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /uploads/{name}", s.serveUpload) // outside the generated routes, so public and unguarded
 	return api.HandlerWithOptions(strict, api.StdHTTPServerOptions{
-		BaseRouter:  http.NewServeMux(),
+		BaseRouter:  mux,
 		Middlewares: []api.MiddlewareFunc{s.guard},
 		ErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
 			writeError(w, http.StatusBadRequest, "bad_request", err.Error())
@@ -85,6 +91,7 @@ func (s *server) GetHealth(context.Context, api.GetHealthRequestObject) (api.Get
 // then authenticates protected routes and enforces the CSRF header on unsafe methods.
 func (s *server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxRequestBody)
 		ctx := context.WithValue(r.Context(), ctxRequest, r)
 		if publicRoutes[r.Pattern] {
 			next.ServeHTTP(w, r.WithContext(ctx))

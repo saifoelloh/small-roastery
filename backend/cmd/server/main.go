@@ -15,8 +15,10 @@ import (
 
 	"smallroastery/db"
 	"smallroastery/internal/auth"
+	"smallroastery/internal/catalog"
 	"smallroastery/internal/clock"
 	"smallroastery/internal/httpserver"
+	"smallroastery/internal/media"
 )
 
 const usage = "usage: server api | worker | migrate | admin-create --email <email> | admin-reset-password --email <email>"
@@ -83,8 +85,15 @@ func runAPI(ctx context.Context) error {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
+	var stock catalog.Availability = catalog.NoStock{} // inventory replaces this in BE-21
+	if os.Getenv("DEMO_STOCK") == "true" {
+		stock = catalog.NewDemoStock(clock.System{})
+		slog.Warn("DEMO_STOCK is on: product availability is simulated")
+	}
 	handler := httpserver.New(httpserver.Deps{
 		Auth:         auth.NewService(pool, clock.System{}),
+		Media:        media.NewStore(uploadDir()),
+		Catalog:      catalog.NewService(pool, clock.System{}, stock),
 		CookieSecure: os.Getenv("COOKIE_SECURE") != "false", // set COOKIE_SECURE=false only for plain-http local development
 		TrustProxy:   os.Getenv("TRUST_PROXY") == "true",
 	})
@@ -102,4 +111,11 @@ func runAPI(ctx context.Context) error {
 		defer cancel()
 		return srv.Shutdown(shutdownCtx)
 	}
+}
+
+func uploadDir() string {
+	if d := os.Getenv("UPLOAD_DIR"); d != "" {
+		return d
+	}
+	return "./uploads"
 }
