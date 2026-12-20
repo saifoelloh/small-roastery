@@ -68,3 +68,7 @@ backend/    Go API, migrations, sqlc queries, OpenAPI contract
 frontend/   Next.js shop (/en, /id) and admin console (/admin)
 docs/       BRD, PRD, TRD, UX notes, implementation plan
 ```
+
+## License
+
+[MIT](LICENSE)
