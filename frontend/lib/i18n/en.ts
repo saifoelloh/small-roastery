@@ -244,6 +244,8 @@ export const en = {
       type: "Type",
       series: "Series",
       description: "Description",
+      descriptionHint: "Use Bold, lists, headings and links. Raw HTML is not allowed.",
+      toolbar: { toolbar: "Formatting", bold: "Bold", italic: "Italic", heading: "Heading", bulletList: "Bulleted list", orderedList: "Numbered list", link: "Link", linkPrompt: "Link address (https://...)" },
       photos: "Photos",
       photoField: "Product photo (JPEG, PNG, WebP; max 5 MB)",
       uploading: "Uploading...",

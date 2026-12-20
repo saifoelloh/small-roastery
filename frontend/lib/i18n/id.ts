@@ -246,6 +246,8 @@ export const id: Dict = {
       type: "Jenis",
       series: "Seri",
       description: "Deskripsi",
+      descriptionHint: "Pakai tebal, daftar, judul, dan tautan. HTML mentah tidak diizinkan.",
+      toolbar: { toolbar: "Format teks", bold: "Tebal", italic: "Miring", heading: "Judul", bulletList: "Daftar poin", orderedList: "Daftar bernomor", link: "Tautan", linkPrompt: "Alamat tautan (https://...)" },
       photos: "Foto",
       photoField: "Foto produk (JPEG, PNG, WebP; maks. 5 MB)",
       uploading: "Mengunggah...",

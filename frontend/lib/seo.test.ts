@@ -67,6 +67,20 @@ describe("[CAT-11] productJsonLd", () => {
   });
 });
 
+describe("[CAT-12] product description in structured data", () => {
+  const ld = (over: Partial<PublicProduct>) => productJsonLd(product(over), base, "en") as Record<string, any>;
+
+  it("uses the server's plain text, never the Markdown source", () => {
+    const got = ld({ description: "**Manis** dan [floral](/en/coffee)", description_text: "Manis dan floral" });
+    expect(got.description).toBe("Manis dan floral");
+  });
+
+  it("falls back to origin, process, and notes when the description is empty", () => {
+    const got = ld({ description: "", description_text: "" });
+    expect(got.description).toBe("Guji, Ethiopia · Natural · Blueberry, jasmine");
+  });
+});
+
 describe("jsonLdString", () => {
   it("[CAT-06] cannot be used to break out of the script tag", () => {
     const out = jsonLdString({ name: "</script><script>alert(1)</script>" });

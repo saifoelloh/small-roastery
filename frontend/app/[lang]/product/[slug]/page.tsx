@@ -89,7 +89,7 @@ async function Product({ params }: { params: Params }) {
               {product.is_archived ? t.product.archivedNote : t.product.soldOut}
             </p>
           )}
-          {product.description && <p className="leading-relaxed text-bean/80">{product.description}</p>}
+          {product.description_html && <div className="md-body leading-relaxed text-bean/80" dangerouslySetInnerHTML={{ __html: product.description_html }} />}
           <dl className="grid grid-cols-[7.5rem_1fr] gap-x-3 gap-y-2 border-y border-sand py-4 text-sm">
             {details.map(([k, v]) => (
               <div key={k} className="contents">

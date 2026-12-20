@@ -243,6 +243,7 @@ export interface components {
         ProductFields: {
             slug: string;
             name: string;
+            /** @description Markdown (CommonMark and tables). Raw HTML is rejected with a validation error. */
             description?: string;
             type: components["schemas"]["ProductType"];
             series: components["schemas"]["ProductSeries"];
@@ -285,6 +286,10 @@ export interface components {
             variants: components["schemas"]["Variant"][];
         };
         PublicProduct: components["schemas"]["AdminProduct"] & {
+            /** @description The description rendered to HTML by the server; safe to insert as is */
+            description_html: string;
+            /** @description The description without markup, for meta tags and search */
+            description_text: string;
             /** @description True when the product is active, not archived, and has sellable stock */
             available: boolean;
             /**

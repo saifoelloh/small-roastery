@@ -15,6 +15,7 @@ import {
   adminUpdateVariant,
   adminUploadImage,
 } from "@/lib/api/admin";
+import { MarkdownEditor } from "@/components/markdown-editor";
 import { formatRupiah, slugify } from "@/lib/format";
 import { type Dict } from "@/lib/i18n/dict";
 import { fmt } from "@/lib/i18n";
@@ -185,7 +186,11 @@ export function ProductEditor({ id }: { id?: string }) {
               </select>
             </label>
           </div>
-          <label className={label}>{e.description}<textarea name="description" defaultValue={p?.description} rows={3} className={input} /></label>
+          <div className={label}>
+            <span>{e.description}</span>
+            <MarkdownEditor name="description" label={e.description} defaultValue={p?.description} labels={e.toolbar} />
+            <p className="mt-1 text-xs text-muted">{e.descriptionHint}</p>
+          </div>
         </section>
 
         <section className={section} aria-labelledby="sec-photo">

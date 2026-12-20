@@ -27,7 +27,7 @@ export function productJsonLd(p: PublicProduct, base: string, lang: Locale): obj
   ]
     .filter(([, v]) => v)
     .map(([name, value]) => ({ "@type": "PropertyValue", name, value }));
-  const description = p.description || [p.origin, p.process, p.tasting_notes].filter(Boolean).join(" · ");
+  const description = p.description_text || [p.origin, p.process, p.tasting_notes].filter(Boolean).join(" · ");
   const variants = p.variants
     .filter((v) => v.is_active)
     .map((v) => ({
