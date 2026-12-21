@@ -1,0 +1,21 @@
+# 2026/12/20 17:45:29.097235 [TestProperties/[PAY-01]_transfer_identity] [rapid] draw lines: []pricing.Line{}
+# 2026/12/20 17:45:29.097242 [TestProperties/[PAY-01]_transfer_identity] [rapid] draw kind: 0
+# 2026/12/20 17:45:29.097244 [TestProperties/[PAY-01]_transfer_identity] [rapid] draw pct: 100
+# 2026/12/20 17:45:29.097246 [TestProperties/[PAY-01]_transfer_identity] [rapid] draw cap: 0
+# 2026/12/20 17:45:29.097247 [TestProperties/[PAY-01]_transfer_identity] [rapid] draw ship: 0
+# 2026/12/20 17:45:29.097252 [TestProperties/[PAY-01]_transfer_identity] pricing: invalid input: percent 100 outside 1..100
+# 
+v0.4.8#9118006853034654323
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1f2b5a0e61c3a6
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

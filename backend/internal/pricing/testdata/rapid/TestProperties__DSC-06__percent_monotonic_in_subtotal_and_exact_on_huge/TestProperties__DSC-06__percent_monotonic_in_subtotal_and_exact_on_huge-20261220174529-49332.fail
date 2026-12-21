@@ -1,0 +1,15 @@
+# 2026/12/20 17:45:29.042524 [TestProperties/[DSC-06]_percent_monotonic_in_subtotal_and_exact_on_huge] [rapid] draw pct: 100
+# 2026/12/20 17:45:29.042531 [TestProperties/[DSC-06]_percent_monotonic_in_subtotal_and_exact_on_huge] [rapid] draw a: 0
+# 2026/12/20 17:45:29.042533 [TestProperties/[DSC-06]_percent_monotonic_in_subtotal_and_exact_on_huge] [rapid] draw b: 0
+# 2026/12/20 17:45:29.042538 [TestProperties/[DSC-06]_percent_monotonic_in_subtotal_and_exact_on_huge] pricing: invalid input: percent 100 outside 1..100 pricing: invalid input: percent 100 outside 1..100
+# 
+v0.4.8#15483871440408553718
+0x0
+0x1f2b5a0e61c3a6
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

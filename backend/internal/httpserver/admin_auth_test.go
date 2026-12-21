@@ -14,6 +14,8 @@ import (
 	"smallroastery/internal/catalog"
 	"smallroastery/internal/clock"
 	"smallroastery/internal/httpserver"
+	"smallroastery/internal/inventory"
+	"smallroastery/internal/settings"
 	"smallroastery/internal/testutil"
 )
 
@@ -31,7 +33,8 @@ func newEnv(t *testing.T, secure bool) env {
 		t.Fatal(err)
 	}
 	cat := catalog.NewService(pool, clock.System{}, catalog.NoStock{})
-	return env{h: httpserver.New(httpserver.Deps{Auth: svc, Catalog: cat, CookieSecure: secure}), password: pw}
+	inv := inventory.New(pool, clock.System{}, inventory.Config{})
+	return env{h: httpserver.New(httpserver.Deps{Auth: svc, Catalog: cat, Inventory: inv, Settings: settings.NewService(pool, clock.System{}), CookieSecure: secure}), password: pw}
 }
 
 func (e env) do(method, path, body string, hdr map[string]string, cookie *http.Cookie) *httptest.ResponseRecorder {

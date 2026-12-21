@@ -1,0 +1,46 @@
+# 2026/12/20 17:50:08.920514 [TestEstShipDateProperties_SHP16] [rapid] draw idays: []int{0}
+# 2026/12/20 17:50:08.920533 [TestEstShipDateProperties_SHP16] [rapid] draw ia: 0
+# 2026/12/20 17:50:08.920534 [TestEstShipDateProperties_SHP16] [rapid] draw ib: 0
+# 2026/12/20 17:50:08.920535 [TestEstShipDateProperties_SHP16] [rapid] draw rdays: []int{6}
+# 2026/12/20 17:50:08.920536 [TestEstShipDateProperties_SHP16] [rapid] draw ra: 0
+# 2026/12/20 17:50:08.920537 [TestEstShipDateProperties_SHP16] [rapid] draw rb: 0
+# 2026/12/20 17:50:08.920538 [TestEstShipDateProperties_SHP16] [rapid] draw nClosed: 0
+# 2026/12/20 17:50:08.920539 [TestEstShipDateProperties_SHP16] [rapid] draw class: "REGULAR"
+# 2026/12/20 17:50:08.920544 [TestEstShipDateProperties_SHP16] [rapid] draw zoneH: 0
+# 2026/12/20 17:50:08.920546 [TestEstShipDateProperties_SHP16] [rapid] draw secs: 234001
+# 2026/12/20 17:50:08.920549 [TestEstShipDateProperties_SHP16] result 2025-01-04 00:00:00 +0700 WIB before first candidate 2025-01-05 00:00:00 +0700 WIB (paid after cutoff)
+# 
+v0.4.8#7062389940434807138
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x6
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x18d82295b7bdf8
+0x39211

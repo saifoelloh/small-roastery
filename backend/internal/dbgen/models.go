@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AdminSession struct {
@@ -37,6 +38,101 @@ type AuditLog struct {
 	Before    []byte
 	After     []byte
 	CreatedAt time.Time
+}
+
+type DailyOrderCounter struct {
+	CapDate pgtype.Date
+	Count   int32
+}
+
+type GreenLot struct {
+	ID            uuid.UUID
+	Supplier      string
+	WeightG       int32
+	PricePerKgIdr int64
+	ReceivedAt    pgtype.Date
+	Note          string
+	CreatedAt     time.Time
+}
+
+type NotificationOutbox struct {
+	ID        int64
+	Kind      string
+	Ref       string
+	Recipient string
+	Subject   string
+	BodyText  string
+	BodyHtml  string
+	Status    string
+	Attempts  int32
+	Error     string
+	CreatedAt time.Time
+	SentAt    pgtype.Timestamptz
+}
+
+type Order struct {
+	ID                uuid.UUID
+	OrderNumber       string
+	TrackingToken     string
+	Status            string
+	CustomerName      string
+	Email             string
+	EmailNormalized   string
+	PhoneE164         string
+	Address           string
+	DestinationAreaID string
+	PostalCode        string
+	SubtotalIdr       int64
+	DiscountIdr       int64
+	ShippingCostIdr   int64
+	UniqueCode        int32
+	TransferAmountIdr int64
+	TotalWeightG      int32
+	ShippingSnapshot  []byte
+	CapDate           pgtype.Date
+	CapReleasedAt     pgtype.Timestamptz
+	ExpiresAt         time.Time
+	PaidAt            pgtype.Timestamptz
+	IdempotencyKey    string
+	CourierClass      string
+	DestLat           pgtype.Numeric
+	DestLng           pgtype.Numeric
+	EstShipDate       pgtype.Date
+	PaymentClaimedAt  pgtype.Timestamptz
+	ClaimCount        int32
+	ClaimSenderName   *string
+	ClaimedTransferAt pgtype.Timestamptz
+	ClaimExtendedAt   pgtype.Timestamptz
+	ClaimUndoneAt     pgtype.Timestamptz
+	ClaimAlertSentAt  pgtype.Timestamptz
+	CreatedAt         time.Time
+}
+
+type OrderItem struct {
+	ID              uuid.UUID
+	OrderID         uuid.UUID
+	VariantID       uuid.UUID
+	NameSnapshot    string
+	WeightGSnapshot int32
+	UnitPriceIdr    int64
+	Quantity        int32
+	LineTotalIdr    int64
+}
+
+type OrderItemAllocation struct {
+	OrderItemID uuid.UUID
+	BatchID     uuid.UUID
+	Grams       int32
+}
+
+type OrderStatusLog struct {
+	ID         int64
+	OrderID    uuid.UUID
+	FromStatus *string
+	ToStatus   string
+	Actor      string
+	Note       string
+	CreatedAt  time.Time
 }
 
 type Product struct {
@@ -69,8 +165,76 @@ type ProductVariant struct {
 	CreatedAt time.Time
 }
 
+type RoastBatch struct {
+	ID               uuid.UUID
+	GreenLotID       uuid.UUID
+	ProductID        uuid.UUID
+	Status           string
+	GreenG           int32
+	ExpectedRoastedG int32
+	RoastedG         *int32
+	ShrinkPctActual  pgtype.Numeric
+	RoastDate        pgtype.Date
+	Profile          string
+	PlannedFor       pgtype.Date
+	CreatedAt        time.Time
+}
+
 type Setting struct {
 	Key       string
 	Value     []byte
 	UpdatedAt time.Time
+}
+
+type Shipment struct {
+	OrderID        uuid.UUID
+	Provider       string
+	Courier        string
+	Service        string
+	TrackingNumber string
+	ShippedAt      pgtype.Timestamptz
+}
+
+type ShippingRateCache struct {
+	Key       string
+	Payload   []byte
+	ExpiresAt time.Time
+}
+
+type StockLedger struct {
+	ID              int64
+	BatchID         uuid.UUID
+	OrderID         pgtype.UUID
+	Kind            string
+	AvailableDeltaG int32
+	OnHandDeltaG    int32
+	Note            string
+	CreatedAt       time.Time
+}
+
+type Voucher struct {
+	ID             uuid.UUID
+	Code           string
+	Kind           string
+	Percent        *int32
+	MaxDiscountIdr *int64
+	ValueIdr       *int64
+	MinSpendIdr    int64
+	StartsAt       pgtype.Timestamptz
+	EndsAt         pgtype.Timestamptz
+	MaxTotalUses   *int32
+	MaxPerBuyer    *int32
+	UsedCount      int32
+	IsActive       bool
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type VoucherUsage struct {
+	ID              uuid.UUID
+	VoucherID       uuid.UUID
+	OrderID         uuid.UUID
+	EmailNormalized *string
+	PhoneE164       *string
+	CreatedAt       time.Time
 }

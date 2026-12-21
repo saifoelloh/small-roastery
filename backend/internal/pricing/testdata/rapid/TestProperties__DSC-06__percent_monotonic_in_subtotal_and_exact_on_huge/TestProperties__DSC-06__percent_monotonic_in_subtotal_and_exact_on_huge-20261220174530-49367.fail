@@ -1,0 +1,15 @@
+# 2026/12/20 17:45:30.446774 [TestProperties/[DSC-06]_percent_monotonic_in_subtotal_and_exact_on_huge] [rapid] draw pct: 2
+# 2026/12/20 17:45:30.446785 [TestProperties/[DSC-06]_percent_monotonic_in_subtotal_and_exact_on_huge] [rapid] draw a: 9223372036854775806
+# 2026/12/20 17:45:30.446791 [TestProperties/[DSC-06]_percent_monotonic_in_subtotal_and_exact_on_huge] [rapid] draw b: 9223372036854775806
+# 2026/12/20 17:45:30.446801 [TestProperties/[DSC-06]_percent_monotonic_in_subtotal_and_exact_on_huge] da mismatch
+# 
+v0.4.8#6070767441628986043
+0x0
+0x0
+0x1
+0x0
+0x1f47302087cf35
+0x0
+0x0
+0x0
+0x0

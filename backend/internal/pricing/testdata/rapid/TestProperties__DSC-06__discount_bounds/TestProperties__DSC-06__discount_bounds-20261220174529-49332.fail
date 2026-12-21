@@ -1,0 +1,23 @@
+# 2026/12/20 17:45:29.033003 [TestProperties/[DSC-06]_discount_bounds] [rapid] draw kind: 0
+# 2026/12/20 17:45:29.033011 [TestProperties/[DSC-06]_discount_bounds] [rapid] draw pct: 100
+# 2026/12/20 17:45:29.033012 [TestProperties/[DSC-06]_discount_bounds] [rapid] draw cap: 0
+# 2026/12/20 17:45:29.033013 [TestProperties/[DSC-06]_discount_bounds] [rapid] draw sub: 0
+# 2026/12/20 17:45:29.033014 [TestProperties/[DSC-06]_discount_bounds] [rapid] draw ship: 0
+# 2026/12/20 17:45:29.033016 [TestProperties/[DSC-06]_discount_bounds] pricing: invalid input: percent 100 outside 1..100
+# 
+v0.4.8#109253501844479045
+0x0
+0x0
+0x0
+0x0
+0x1f2b5a0e61c3a6
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

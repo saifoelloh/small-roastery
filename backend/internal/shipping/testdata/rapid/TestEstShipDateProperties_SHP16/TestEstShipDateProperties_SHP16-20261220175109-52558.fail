@@ -1,0 +1,46 @@
+# 2026/12/20 17:51:09.140447 [TestEstShipDateProperties_SHP16] [rapid] draw idays: []int{0}
+# 2026/12/20 17:51:09.140462 [TestEstShipDateProperties_SHP16] [rapid] draw ia: 0
+# 2026/12/20 17:51:09.140464 [TestEstShipDateProperties_SHP16] [rapid] draw ib: 0
+# 2026/12/20 17:51:09.140465 [TestEstShipDateProperties_SHP16] [rapid] draw rdays: []int{4}
+# 2026/12/20 17:51:09.140466 [TestEstShipDateProperties_SHP16] [rapid] draw ra: 0
+# 2026/12/20 17:51:09.140467 [TestEstShipDateProperties_SHP16] [rapid] draw rb: 0
+# 2026/12/20 17:51:09.140468 [TestEstShipDateProperties_SHP16] [rapid] draw nClosed: 0
+# 2026/12/20 17:51:09.140469 [TestEstShipDateProperties_SHP16] [rapid] draw class: "REGULAR"
+# 2026/12/20 17:51:09.140470 [TestEstShipDateProperties_SHP16] [rapid] draw zoneH: 0
+# 2026/12/20 17:51:09.140471 [TestEstShipDateProperties_SHP16] [rapid] draw secs: 0
+# 2026/12/20 17:51:09.140475 [TestEstShipDateProperties_SHP16] earlier valid day 2025-01-02 00:00:00 +0700 WIB exists before result 2025-01-09 00:00:00 +0700 WIB
+# 
+v0.4.8#3010885208787120266
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x4
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

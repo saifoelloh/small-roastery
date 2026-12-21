@@ -1,0 +1,21 @@
+# 2026/12/20 17:45:44.548083 [TestProperties/[PAY-01]_transfer_identity] [rapid] draw lines: []pricing.Line{}
+# 2026/12/20 17:45:44.548092 [TestProperties/[PAY-01]_transfer_identity] [rapid] draw kind: 2
+# 2026/12/20 17:45:44.548094 [TestProperties/[PAY-01]_transfer_identity] [rapid] draw subsidy: 1
+# 2026/12/20 17:45:44.548096 [TestProperties/[PAY-01]_transfer_identity] [rapid] draw ship: 0
+# 2026/12/20 17:45:44.548097 [TestProperties/[PAY-01]_transfer_identity] [rapid] draw code: 101
+# 2026/12/20 17:45:44.548101 [TestProperties/[PAY-01]_transfer_identity] pricing: invalid input: discount exceeds subtotal plus shipping
+# 
+v0.4.8#11751364436600950256
+0x0
+0x0
+0x38e38e38e38e4
+0x2
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

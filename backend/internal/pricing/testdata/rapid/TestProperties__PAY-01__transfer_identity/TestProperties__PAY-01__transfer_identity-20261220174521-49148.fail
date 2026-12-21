@@ -1,0 +1,12 @@
+# 2026/12/20 17:45:21.829260 [TestProperties/[PAY-01]_transfer_identity] [rapid] draw lines: []pricing.Line{pricing.Line{UnitPriceIDR:0, Qty:1}}
+# 2026/12/20 17:45:21.829359 [TestProperties/[PAY-01]_transfer_identity] pricing: invalid input: line 0 negative price
+# 
+v0.4.8#13077040055065368029
+0x5555555555555
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

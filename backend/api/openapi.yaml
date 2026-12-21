@@ -304,44 +304,946 @@ paths:
           $ref: "#/components/responses/Error"
         "413":
           $ref: "#/components/responses/Error"
-  /api/admin/settings:
+  /api/admin/green-lots:
     get:
-      operationId: adminGetSettings
-      summary: All settings with defaults applied (ADM-05)
+      operationId: adminListGreenLots
+      summary: List green lots (INV-01)
       security:
-        - sessionAuth: []
+      - sessionAuth: []
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 100
+        description: Matches supplier
+      - &id004
+        $ref: '#/components/parameters/PageParam'
+      - &id005
+        $ref: '#/components/parameters/PageSizeParam'
       responses:
-        "200":
-          description: Settings
+        '200':
+          description: One page
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Settings"
-        "401":
-          $ref: "#/components/responses/Error"
-    put:
-      operationId: adminUpdateSettings
-      summary: Update the given settings keys; unknown keys and invalid values are rejected
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/GreenLot'
+                  total:
+                    type: integer
+                    minimum: 0
+                  page:
+                    type: integer
+                    minimum: 1
+                  page_size:
+                    type: integer
+                    minimum: 1
+                required:
+                - items
+                - total
+                - page
+                - page_size
+        '400': &id001
+          $ref: '#/components/responses/Error'
+        '401': *id001
+    post:
+      operationId: adminCreateGreenLot
+      summary: Record a green lot (INV-01)
       security:
-        - sessionAuth: []
+      - sessionAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Settings"
+              $ref: '#/components/schemas/GreenLotInput'
       responses:
-        "200":
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GreenLot'
+        '400': *id001
+        '401': *id001
+  /api/admin/green-lots/{id}:
+    get:
+      operationId: adminGetGreenLot
+      summary: Get a green lot
+      security:
+      - sessionAuth: []
+      parameters:
+      - &id002
+        $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Lot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GreenLot'
+        '401': *id001
+        '404': *id001
+    put:
+      operationId: adminUpdateGreenLot
+      summary: Replace a lot; weight cannot drop below committed_g
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GreenLotInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GreenLot'
+        '400': *id001
+        '401': *id001
+        '404': *id001
+        '409': *id001
+    delete:
+      operationId: adminDeleteGreenLot
+      summary: Delete a lot that has no batches (409 conflict otherwise)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      responses:
+        '204':
+          description: Deleted
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/batches:
+    get:
+      operationId: adminListBatches
+      summary: List roast batches
+      security:
+      - sessionAuth: []
+      parameters:
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/BatchStatus'
+      - name: green_lot_id
+        in: query
+        schema: &id003
+          type: string
+          format: uuid
+      - name: product_id
+        in: query
+        schema: *id003
+      - *id004
+      - *id005
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Batch'
+                  total:
+                    type: integer
+                    minimum: 0
+                  page:
+                    type: integer
+                    minimum: 1
+                  page_size:
+                    type: integer
+                    minimum: 1
+                required:
+                - items
+                - total
+                - page
+                - page_size
+        '400': *id001
+        '401': *id001
+    post:
+      operationId: adminPlanBatch
+      summary: Plan a roast batch; does not add sellable stock (INV-02, INV-03). 409 when the lot lacks green (INV-06, INV-15)
+      security:
+      - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchPlanInput'
+      responses:
+        '201':
+          description: Planned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+        '400': *id001
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/batches/{id}/complete:
+    post:
+      operationId: adminCompleteBatch
+      summary: Complete a PLANNED batch atomically (INV-04, INV-05); roasted_g above green_g is a validation error (E-09)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchCompleteInput'
+      responses:
+        '200':
+          description: Completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+        '400': *id001
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/batches/{id}/cancel:
+    post:
+      operationId: adminCancelBatch
+      summary: Cancel a PLANNED batch (ROASTED batches use stock adjustment)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/stock/adjust:
+    post:
+      operationId: adminAdjustStock
+      summary: Append an adjustment ledger entry with a mandatory reason (INV-08)
+      security:
+      - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockAdjustInput'
+      responses:
+        '200':
+          description: Stock after adjustment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchStock'
+        '400': *id001
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/inventory/report:
+    get:
+      operationId: adminInventoryReport
+      summary: Green remaining per lot, roasted stock per batch, actual shrink (INV-13)
+      security:
+      - sessionAuth: []
+      parameters:
+      - name: include_empty
+        in: query
+        schema:
+          type: boolean
+        description: Include batches with on_hand_g = 0 (default false)
+      responses:
+        '200':
+          description: Report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryReport'
+        '401': *id001
+  /api/admin/vouchers:
+    get:
+      operationId: adminListVouchers
+      summary: List vouchers
+      security:
+      - sessionAuth: []
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 100
+        description: Matches code
+      - name: is_active
+        in: query
+        schema:
+          type: boolean
+      - *id004
+      - *id005
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Voucher'
+                  total:
+                    type: integer
+                    minimum: 0
+                  page:
+                    type: integer
+                    minimum: 1
+                  page_size:
+                    type: integer
+                    minimum: 1
+                required:
+                - items
+                - total
+                - page
+                - page_size
+        '400': *id001
+        '401': *id001
+    post:
+      operationId: adminCreateVoucher
+      summary: Create a voucher; duplicate code is 409
+      security:
+      - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voucher'
+        '400': *id001
+        '401': *id001
+        '409': *id001
+  /api/admin/vouchers/{id}:
+    get:
+      operationId: adminGetVoucher
+      summary: Get a voucher
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: Voucher
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voucher'
+        '401': *id001
+        '404': *id001
+    put:
+      operationId: adminUpdateVoucher
+      summary: Replace a voucher; code and type are immutable once used_count > 0 (409)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Voucher'
+        '400': *id001
+        '401': *id001
+        '404': *id001
+        '409': *id001
+    delete:
+      operationId: adminDeleteVoucher
+      summary: Delete an unused voucher; used ones can only be deactivated (409)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      responses:
+        '204':
+          description: Deleted
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/shipping/areas:
+    get:
+      operationId: searchShippingAreas
+      summary: Search destination areas, proxied through the server (SHP-02)
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 100
+      responses:
+        '200':
+          description: Matching areas (max 20)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ShippingArea'
+                    maxItems: 20
+                required:
+                - items
+        '400': *id001
+        '429': *id001
+  /api/shipping/rates:
+    post:
+      operationId: getShippingRates
+      summary: Rates for a cart; INSTANT rates need dest_lat and dest_lng and are never cached (SHP-10)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShippingRatesRequest'
+      responses:
+        '200':
+          description: Rates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShippingRates'
+        '400': *id001
+        '429': *id001
+  /api/vouchers/validate:
+    post:
+      operationId: validateVoucher
+      summary: Preview a discount using the same function as order creation (DSC-07); an invalid code is 200 with valid=false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherValidateRequest'
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherValidateResponse'
+        '400': *id001
+        '429': *id001
+  /api/store:
+    get:
+      operationId: getStore
+      summary: Public store info; never includes bank accounts
+      responses:
+        '200':
+          description: Store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicStore'
+  /api/orders:
+    post:
+      operationId: createOrder
+      summary: Create an order (CHK-04..08, CAP, PAY-01). Same Idempotency-Key and body returns the same order with 200
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedOrder'
+        '200':
+          description: Idempotent replay of an existing order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedOrder'
+        '400': &id006
+          $ref: '#/components/responses/OrderError'
+        '403': *id006
+        '409': *id006
+        '422': *id006
+        '429': *id006
+        '503': *id006
+  /api/orders/track/{token}:
+    get:
+      operationId: trackOrder
+      summary: Order page by 256-bit tracking token; address and phone are masked (ORD-05, ORD-11)
+      parameters:
+      - &id007
+        name: token
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 32
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_-]+$
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderView'
+        '404': *id001
+        '429': *id001
+  /api/orders/lookup:
+    post:
+      operationId: lookupOrder
+      summary: 'Cek Pesanan: wrong number or wrong email/phone both give the same 404 (ORD-10)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderLookupRequest'
+      responses:
+        '200':
+          description: Match
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tracking_token:
+                    type: string
+                required:
+                - tracking_token
+        '400': *id001
+        '404': *id001
+        '429': *id001
+  /api/orders/track/{token}/claim-payment:
+    post:
+      operationId: claimPayment
+      summary: '"Saya sudah bayar" (PAY-13..15). 409 codes: claim_not_allowed (wrong state), claim_limit, claim_too_soon'
+      parameters:
+      - *id007
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimPaymentRequest'
+      responses:
+        '200':
+          description: Order after the claim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderView'
+        '400': *id001
+        '404': *id001
+        '409': *id001
+        '429': *id001
+  /api/orders/track/{token}/claim-payment/undo:
+    post:
+      operationId: undoClaimPayment
+      summary: 'Undo the claim within claim_undo_seconds, once (PAY-17). 409 code: undo_not_allowed'
+      parameters:
+      - *id007
+      responses:
+        '200':
+          description: Order after the undo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderView'
+        '404': *id001
+        '409': *id001
+        '429': *id001
+  /api/admin/orders:
+    get:
+      operationId: adminListOrders
+      summary: Order queue; PAYMENT_REVIEW first, then newest (PAY-07, ADM-09)
+      security:
+      - sessionAuth: []
+      parameters:
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/OrderStatus'
+      - name: amount
+        in: query
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000
+        description: Exact transfer amount
+      - name: q
+        in: query
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 100
+        description: Order number, buyer name, email, or phone
+      - *id004
+      - *id005
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminOrderSummary'
+                  total:
+                    type: integer
+                    minimum: 0
+                  page:
+                    type: integer
+                    minimum: 1
+                  page_size:
+                    type: integer
+                    minimum: 1
+                required:
+                - items
+                - total
+                - page
+                - page_size
+        '400': *id001
+        '401': *id001
+  /api/admin/orders/{id}/approve:
+    post:
+      operationId: adminApproveOrder
+      summary: Mark paid from AWAITING_PAYMENT or PAYMENT_REVIEW (PAY-08)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptionalNote'
+      responses:
+        '200':
+          description: Order after the transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/orders/{id}/return-to-pending:
+    post:
+      operationId: adminReturnOrderToPending
+      summary: PAYMENT_REVIEW -> AWAITING_PAYMENT; note is required and shown to the buyer (PAY-18)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Note'
+      responses:
+        '200':
+          description: Order after the transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+        '400': *id001
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/orders/{id}/recover:
+    post:
+      operationId: adminRecoverOrder
+      summary: EXPIRED -> PAID when stock remains; 409 out_of_stock otherwise (PAY-10, CAP-06, DSC-08)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptionalNote'
+      responses:
+        '200':
+          description: Order after the transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/orders/{id}/process:
+    post:
+      operationId: adminProcessOrder
+      summary: PAID -> PROCESSING
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptionalNote'
+      responses:
+        '200':
+          description: Order after the transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/orders/{id}/refund-required:
+    post:
+      operationId: adminMarkRefundRequired
+      summary: EXPIRED -> REFUND_REQUIRED (PAY-10)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptionalNote'
+      responses:
+        '200':
+          description: Order after the transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/orders/{id}/refunded:
+    post:
+      operationId: adminMarkRefunded
+      summary: REFUND_REQUIRED -> REFUNDED; note is required (PAY-11)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Note'
+      responses:
+        '200':
+          description: Order after the transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+        '400': *id001
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/orders/{id}/complete:
+    post:
+      operationId: adminCompleteOrder
+      summary: SHIPPED -> COMPLETED (ORD-07)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptionalNote'
+      responses:
+        '200':
+          description: Order after the transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/orders/{id}:
+    get:
+      operationId: adminGetOrder
+      summary: Full order without masking, with log and duplicate-amount warning
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+        '401': *id001
+        '404': *id001
+  /api/admin/orders/{id}/shipment:
+    patch:
+      operationId: adminUpdateShipment
+      summary: From PROCESSING sets the shipment and moves to SHIPPED (SHP-08, SHP-15); on SHIPPED or COMPLETED only edits it
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShipmentInput'
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+        '400': *id001
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/orders/{id}/address:
+    patch:
+      operationId: adminUpdateOrderAddress
+      summary: Edit the address text only, before SHIPPED; audit-logged (ORD-12)
+      security:
+      - sessionAuth: []
+      parameters:
+      - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressTextInput'
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+        '400': *id001
+        '401': *id001
+        '404': *id001
+        '409': *id001
+  /api/admin/dashboard:
+    get:
+      operationId: adminDashboard
+      summary: Dashboard (ADM-03, SHP-12)
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+        '401': *id001
+  /api/admin/settings:
+    get:
+      operationId: adminGetSettings
+      summary: All settings with defaults applied (ADM-05)
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '401': *id001
+    put:
+      operationId: adminUpdateSettings
+      summary: Update the given settings keys; unknown keys and invalid values are rejected
+      security:
+      - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsUpdate'
+      responses:
+        '200':
           description: Settings after the update
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Settings"
-        "400":
-          $ref: "#/components/responses/Error"
-        "401":
-          $ref: "#/components/responses/Error"
-
+                $ref: '#/components/schemas/Settings'
+        '400': *id001
+        '401': *id001
   /api/products:
     get:
       operationId: listProducts
@@ -455,6 +1357,29 @@ components:
       schema:
         type: string
         format: uuid
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSizeParam:
+      name: page_size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated key per checkout attempt; retries with the same key return the same order (CHK-05)
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9_-]{16,128}$"
   responses:
     Error:
       description: Error
@@ -462,6 +1387,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    OrderError:
+      description: Order creation error; code and detail fields are listed on the OrderError schema
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/OrderError"
   schemas:
     Error:
       type: object
@@ -675,8 +1606,1660 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FacetValue"
+    OrderStatus:
+      type: string
+      enum:
+      - AWAITING_PAYMENT
+      - PAYMENT_REVIEW
+      - PAID
+      - PROCESSING
+      - SHIPPED
+      - COMPLETED
+      - EXPIRED
+      - REFUND_REQUIRED
+      - REFUNDED
+      description: ORD-01
+    CourierClass:
+      type: string
+      enum:
+      - INSTANT
+      - REGULAR
+    BatchStatus:
+      type: string
+      enum:
+      - PLANNED
+      - ROASTED
+      - CANCELLED
+    VoucherType:
+      type: string
+      enum:
+      - PERCENT
+      - FIXED
+      - SHIPPING
+    VoucherInvalidReason:
+      type: string
+      description: Specific rejection reason (DSC-03)
+      enum:
+      - not_found
+      - inactive
+      - not_started
+      - expired
+      - min_spend
+      - quota_exhausted
+      - per_buyer_limit
+    OrderAction:
+      type: string
+      enum:
+      - approve
+      - return_to_pending
+      - recover
+      - process
+      - ship
+      - refund_required
+      - refunded
+      - complete
+      description: Actions the admin may take now (state machine, docs/trd.md section 5)
+    Actor:
+      type: string
+      enum:
+      - SYSTEM
+      - BUYER
+      - ADMIN
+    CartItem:
+      type: object
+      properties:
+        variant_id: &id001
+          type: string
+          format: uuid
+        qty:
+          type: integer
+          minimum: 1
+          maximum: 20
+      required:
+      - variant_id
+      - qty
+    BankAccount:
+      type: object
+      properties:
+        bank:
+          type: string
+          minLength: 1
+          maxLength: 40
+        account_number:
+          type: string
+          minLength: 5
+          maxLength: 30
+          pattern: ^[0-9][0-9 .-]*[0-9]$
+        account_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - bank
+      - account_number
+      - account_name
+    Note:
+      type: object
+      properties:
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - note
+      description: Required note
+    OptionalNote:
+      type: object
+      properties:
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+      description: Optional note
+    OrderError:
+      allOf:
+      - $ref: '#/components/schemas/Error'
+      - type: object
+        properties:
+          shortages:
+            description: Present on out_of_stock
+            type: array
+            items:
+              $ref: '#/components/schemas/StockShortage'
+          voucher_reason:
+            $ref: '#/components/schemas/VoucherInvalidReason'
+          retry_after_seconds:
+            type: integer
+            minimum: 0
+      description: 'Error with optional detail for order creation. Codes: validation, captcha_failed, store_closed, daily_cap_full, out_of_stock, idempotency_conflict, voucher_invalid, shipping_unavailable, rate_limited, unique_code_exhausted.'
+    StockShortage:
+      type: object
+      properties:
+        product_id: *id001
+        variant_id: *id001
+        product_name:
+          type: string
+        weight_g:
+          type: integer
+          minimum: 1
+        requested_qty:
+          type: integer
+          minimum: 1
+        available_qty:
+          type: integer
+          minimum: 0
+      required:
+      - product_id
+      - variant_id
+      - product_name
+      - weight_g
+      - requested_qty
+      - available_qty
+    GreenLotInput:
+      type: object
+      properties:
+        supplier:
+          type: string
+          minLength: 1
+          maxLength: 120
+        weight_g:
+          type: integer
+          minimum: 1
+          maximum: 10000000
+          description: Lot weight in grams
+        price_per_kg_idr:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100000000
+        received_at:
+          type: string
+          format: date
+        note:
+          type: string
+          minLength: 0
+          maxLength: 500
+      required:
+      - supplier
+      - weight_g
+      - price_per_kg_idr
+      - received_at
+    GreenLot:
+      allOf:
+      - $ref: '#/components/schemas/GreenLotInput'
+      - type: object
+        properties:
+          id: *id001
+          committed_g:
+            type: integer
+            minimum: 0
+            description: Green grams in PLANNED and ROASTED batches (INV-15)
+          remaining_g:
+            type: integer
+            minimum: 0
+            description: weight_g - committed_g
+          created_at:
+            type: string
+            format: date-time
+        required:
+        - id
+        - committed_g
+        - remaining_g
+        - created_at
+    BatchPlanInput:
+      type: object
+      properties:
+        green_lot_id: *id001
+        product_id: *id001
+        green_g:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        profile:
+          type: string
+          minLength: 0
+          maxLength: 120
+        planned_for:
+          type: string
+          format: date
+      required:
+      - green_lot_id
+      - product_id
+      - green_g
+      - planned_for
+    Batch:
+      type: object
+      properties:
+        id: *id001
+        green_lot_id: *id001
+        product_id: *id001
+        product_name:
+          type: string
+        status:
+          $ref: '#/components/schemas/BatchStatus'
+        green_g:
+          type: integer
+          minimum: 1
+        expected_roasted_g:
+          type: integer
+          minimum: 0
+          description: green_g x (1 - shrink default of the product type), INV-02
+        roasted_g:
+          type: integer
+          minimum: 0
+          nullable: true
+        shrink_pct_actual:
+          type: number
+          minimum: 0
+          maximum: 100
+          nullable: true
+        roast_date:
+          type: string
+          format: date
+          nullable: true
+        profile:
+          type: string
+        planned_for:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - green_lot_id
+      - product_id
+      - product_name
+      - status
+      - green_g
+      - expected_roasted_g
+      - roasted_g
+      - shrink_pct_actual
+      - roast_date
+      - profile
+      - planned_for
+      - created_at
+    BatchCompleteInput:
+      type: object
+      properties:
+        roasted_g:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        roast_date:
+          type: string
+          format: date
+      required:
+      - roasted_g
+      - roast_date
+    StockAdjustInput:
+      type: object
+      properties:
+        batch_id: *id001
+        grams:
+          type: integer
+          minimum: -1000000
+          maximum: 1000000
+          description: Non-zero; positive adds, negative removes. Result may not make on_hand or available negative.
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 300
+      required:
+      - batch_id
+      - grams
+      - reason
+    BatchStock:
+      type: object
+      properties:
+        batch_id: *id001
+        on_hand_g:
+          type: integer
+          minimum: 0
+        reserved_g:
+          type: integer
+          minimum: 0
+        available_g:
+          type: integer
+          minimum: 0
+      required:
+      - batch_id
+      - on_hand_g
+      - reserved_g
+      - available_g
+    InventoryLotLine:
+      type: object
+      properties:
+        lot_id: *id001
+        supplier:
+          type: string
+        received_at:
+          type: string
+          format: date
+        weight_g:
+          type: integer
+          minimum: 0
+        committed_g:
+          type: integer
+          minimum: 0
+        remaining_g:
+          type: integer
+          minimum: 0
+      required:
+      - lot_id
+      - supplier
+      - received_at
+      - weight_g
+      - committed_g
+      - remaining_g
+    InventoryBatchLine:
+      type: object
+      properties:
+        batch_id: *id001
+        product_id: *id001
+        product_name:
+          type: string
+        roast_date:
+          type: string
+          format: date
+        roasted_g:
+          type: integer
+          minimum: 0
+        on_hand_g:
+          type: integer
+          minimum: 0
+        reserved_g:
+          type: integer
+          minimum: 0
+        available_g:
+          type: integer
+          minimum: 0
+        shrink_pct_actual:
+          type: number
+          minimum: 0
+          maximum: 100
+          nullable: true
+        green_g:
+          type: integer
+          minimum: 0
+      required:
+      - batch_id
+      - product_id
+      - product_name
+      - roast_date
+      - roasted_g
+      - on_hand_g
+      - reserved_g
+      - available_g
+      - shrink_pct_actual
+      - green_g
+    InventoryReport:
+      type: object
+      properties:
+        lots:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryLotLine'
+        batches:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryBatchLine'
+      required:
+      - lots
+      - batches
+      description: INV-13; batches are ROASTED only
+    VoucherInput:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: ^[A-Z0-9_-]+$
+          description: Stored upper-case; lookups are case-insensitive
+        type:
+          $ref: '#/components/schemas/VoucherType'
+        percent:
+          type: integer
+          minimum: 1
+          maximum: 100
+          nullable: true
+          description: Required for PERCENT
+        amount_idr:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100000000
+          nullable: true
+          description: Required for FIXED
+        max_discount_idr:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100000000
+          nullable: true
+          description: Cap for PERCENT and SHIPPING; null on SHIPPING means subsidy up to the full shipping cost
+        min_spend_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        max_total_uses:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          nullable: true
+        max_per_buyer:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          nullable: true
+        is_active:
+          type: boolean
+      required:
+      - code
+      - type
+      - min_spend_idr
+      - is_active
+    Voucher:
+      allOf:
+      - $ref: '#/components/schemas/VoucherInput'
+      - type: object
+        properties:
+          id: *id001
+          used_count:
+            type: integer
+            minimum: 0
+          created_at:
+            type: string
+            format: date-time
+        required:
+        - id
+        - used_count
+        - created_at
+    ShippingArea:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name:
+          type: string
+        city:
+          type: string
+        province:
+          type: string
+        postal_code:
+          type: string
+          nullable: true
+      required:
+      - id
+      - name
+      - city
+      - province
+      - postal_code
+    ShippingRatesRequest:
+      type: object
+      properties:
+        destination_area_id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        dest_lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        dest_lng:
+          type: number
+          minimum: -180
+          maximum: 180
+        items: &id002
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+          minItems: 1
+          maxItems: 20
+      required:
+      - destination_area_id
+      - items
+    ShippingRate:
+      type: object
+      properties:
+        courier:
+          type: string
+          minLength: 1
+          maxLength: 60
+        service:
+          type: string
+          minLength: 1
+          maxLength: 60
+        class:
+          $ref: '#/components/schemas/CourierClass'
+        cost_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 100000000
+        etd_text:
+          type: string
+        est_ship_date:
+          type: string
+          format: date
+        is_fallback:
+          type: boolean
+      required:
+      - courier
+      - service
+      - class
+      - cost_idr
+      - etd_text
+      - est_ship_date
+      - is_fallback
+    ShippingRates:
+      type: object
+      properties:
+        rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShippingRate'
+        need_manual_confirmation:
+          type: boolean
+          description: True when no usable rate exists (SHP-06); the buyer is offered WhatsApp confirmation
+        total_weight_g:
+          type: integer
+          minimum: 0
+          description: Coffee grams + packaging tare
+      required:
+      - rates
+      - need_manual_confirmation
+      - total_weight_g
+    VoucherValidateRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+        items: *id002
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+          pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 20
+          pattern: ^(\+?62|0)8[1-9][0-9]{7,11}$
+        shipping_cost_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 100000000
+      required:
+      - code
+      - items
+    VoucherValidateResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        reason:
+          $ref: '#/components/schemas/VoucherInvalidReason'
+        discount_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+      required:
+      - valid
+      - discount_idr
+    PublicStore:
+      type: object
+      properties:
+        store_open:
+          type: boolean
+        daily_cap_full:
+          type: boolean
+          description: True when today's order quota is used up (CAP-03)
+        announcement:
+          type: string
+          minLength: 0
+          maxLength: 500
+        whatsapp_number:
+          type: string
+        pirt_number:
+          type: string
+        packaging_tare_g:
+          type: integer
+          minimum: 0
+          description: Shown as the packaging note (SHP-13); the frontend composes the localized sentence
+        shipping_promise:
+          type: object
+          properties:
+            instant:
+              type: object
+              properties:
+                window_start:
+                  type: string
+                  pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+                window_end:
+                  type: string
+                  pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+                ship_days:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                    maximum: 7
+                  minItems: 1
+                  maxItems: 7
+                  uniqueItems: true
+                text:
+                  type: string
+              required:
+              - window_start
+              - window_end
+              - ship_days
+              - text
+            regular:
+              type: object
+              properties:
+                cutoff:
+                  type: string
+                  pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+                ship_days:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                    maximum: 7
+                  minItems: 1
+                  maxItems: 7
+                  uniqueItems: true
+                text:
+                  type: string
+              required:
+              - cutoff
+              - ship_days
+              - text
+          required:
+          - instant
+          - regular
+      required:
+      - store_open
+      - daily_cap_full
+      - announcement
+      - whatsapp_number
+      - pirt_number
+      - packaging_tare_g
+      - shipping_promise
+    OrderCustomer:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 20
+          pattern: ^(\+?62|0)8[1-9][0-9]{7,11}$
+          description: Normalized to 62xxx by the server (CHK-03)
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+          pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+      required:
+      - name
+      - phone
+      - email
+    OrderAddress:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 10
+          maxLength: 500
+        postal_code:
+          type: string
+          pattern: ^[0-9]{5}$
+        destination_area_id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        dest_lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        dest_lng:
+          type: number
+          minimum: -180
+          maximum: 180
+      required:
+      - text
+      - postal_code
+      - destination_area_id
+    ShippingChoice:
+      type: object
+      properties:
+        courier:
+          type: string
+          minLength: 1
+          maxLength: 60
+        service:
+          type: string
+          minLength: 1
+          maxLength: 60
+        class:
+          $ref: '#/components/schemas/CourierClass'
+      required:
+      - courier
+      - service
+      - class
+    CreateOrderRequest:
+      type: object
+      properties:
+        items: *id002
+        customer:
+          $ref: '#/components/schemas/OrderCustomer'
+        address:
+          $ref: '#/components/schemas/OrderAddress'
+        shipping:
+          $ref: '#/components/schemas/ShippingChoice'
+        voucher_code:
+          type: string
+          minLength: 1
+          maxLength: 32
+        note:
+          type: string
+          minLength: 0
+          maxLength: 500
+        captcha_token:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      required:
+      - items
+      - customer
+      - address
+      - shipping
+      - captcha_token
+      description: Prices, shipping cost, and discount sent by a client are ignored; the server recomputes them.
+    CreatedOrder:
+      type: object
+      properties:
+        tracking_token:
+          type: string
+        order_number:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        subtotal_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        discount_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        shipping_cost_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        unique_code:
+          type: integer
+          minimum: 0
+        transfer_amount_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        bank_accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankAccount'
+        expires_at:
+          type: string
+          format: date-time
+        est_ship_date:
+          type: string
+          format: date
+      required:
+      - tracking_token
+      - order_number
+      - status
+      - subtotal_idr
+      - discount_idr
+      - shipping_cost_idr
+      - unique_code
+      - transfer_amount_idr
+      - bank_accounts
+      - expires_at
+      - est_ship_date
+    OrderItemView:
+      type: object
+      properties:
+        name:
+          type: string
+        weight_g:
+          type: integer
+          minimum: 1
+        unit_price_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        quantity:
+          type: integer
+          minimum: 1
+        line_total_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+      required:
+      - name
+      - weight_g
+      - unit_price_idr
+      - quantity
+      - line_total_idr
+    TimelineEntry:
+      type: object
+      properties:
+        from_status:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/OrderStatus'
+        to_status:
+          $ref: '#/components/schemas/OrderStatus'
+        actor:
+          $ref: '#/components/schemas/Actor'
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - from_status
+      - to_status
+      - actor
+      - created_at
+    ShipmentView:
+      type: object
+      properties:
+        courier:
+          type: string
+        service:
+          type: string
+        tracking_number:
+          type: string
+        shipped_at:
+          type: string
+          format: date-time
+      required:
+      - courier
+      - service
+      - tracking_number
+      - shipped_at
+    ShippingSnapshotView:
+      type: object
+      properties:
+        courier:
+          type: string
+        service:
+          type: string
+        class:
+          $ref: '#/components/schemas/CourierClass'
+        cost_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        etd_text:
+          type: string
+      required:
+      - courier
+      - service
+      - class
+      - cost_idr
+      - etd_text
+    ClaimState:
+      type: object
+      properties:
+        can_claim:
+          type: boolean
+        can_undo:
+          type: boolean
+        undo_deadline:
+          type: string
+          format: date-time
+          nullable: true
+        claim_count:
+          type: integer
+          minimum: 0
+          maximum: 3
+        next_claim_at:
+          type: string
+          format: date-time
+          nullable: true
+        admin_note:
+          type: string
+          nullable: true
+          description: Note from the last return-to-pending (PAY-18)
+      required:
+      - can_claim
+      - can_undo
+      - undo_deadline
+      - claim_count
+      - next_claim_at
+      - admin_note
+    OrderView:
+      type: object
+      properties:
+        order_number:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        est_ship_date:
+          type: string
+          format: date
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemView'
+        subtotal_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        discount_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        shipping_cost_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        unique_code:
+          type: integer
+          minimum: 0
+        transfer_amount_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        bank_accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankAccount'
+        shipping:
+          $ref: '#/components/schemas/ShippingSnapshotView'
+        shipment:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/ShipmentView'
+        customer_name:
+          type: string
+        phone_masked:
+          type: string
+        email_masked:
+          type: string
+        address_masked:
+          type: string
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEntry'
+        claim:
+          $ref: '#/components/schemas/ClaimState'
+      required:
+      - order_number
+      - status
+      - created_at
+      - expires_at
+      - paid_at
+      - est_ship_date
+      - items
+      - subtotal_idr
+      - discount_idr
+      - shipping_cost_idr
+      - unique_code
+      - transfer_amount_idr
+      - bank_accounts
+      - shipping
+      - shipment
+      - customer_name
+      - phone_masked
+      - email_masked
+      - address_masked
+      - timeline
+      - claim
+    OrderLookupRequest:
+      type: object
+      properties:
+        order_number:
+          type: string
+          minLength: 5
+          maxLength: 40
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+          pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+        phone_last4:
+          type: string
+          pattern: ^[0-9]{4}$
+      required:
+      - order_number
+      description: Exactly one of email or phone_last4 is required (validation error otherwise)
+    ClaimPaymentRequest:
+      type: object
+      properties:
+        sender_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        transferred_at:
+          type: string
+          format: date-time
+    DuplicateOrderRef:
+      type: object
+      properties:
+        id: *id001
+        order_number:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - order_number
+      - status
+      - created_at
+    AdminOrderSummary:
+      type: object
+      properties:
+        id: *id001
+        order_number:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        customer_name:
+          type: string
+        transfer_amount_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        item_count:
+          type: integer
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        payment_claimed_at:
+          type: string
+          format: date-time
+          nullable: true
+        amount_duplicates:
+          description: Other orders with the same transfer amount, active or expired within the last 30 days (PAY-09); empty when none
+          type: array
+          items:
+            $ref: '#/components/schemas/DuplicateOrderRef'
+      required:
+      - id
+      - order_number
+      - status
+      - customer_name
+      - transfer_amount_idr
+      - item_count
+      - created_at
+      - expires_at
+      - payment_claimed_at
+      - amount_duplicates
+    AdminOrderCustomer:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+      required:
+      - name
+      - phone
+      - email
+    AdminOrderAddress:
+      type: object
+      properties:
+        text:
+          type: string
+        postal_code:
+          type: string
+        destination_area_id:
+          type: string
+        dest_lat:
+          type: number
+          nullable: true
+        dest_lng:
+          type: number
+          nullable: true
+      required:
+      - text
+      - postal_code
+      - destination_area_id
+      - dest_lat
+      - dest_lng
+    AdminTimelineEntry:
+      allOf:
+      - $ref: '#/components/schemas/TimelineEntry'
+      - type: object
+        properties:
+          note:
+            type: string
+            nullable: true
+        required:
+        - note
+    AdminOrder:
+      type: object
+      properties:
+        id: *id001
+        order_number:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        customer:
+          $ref: '#/components/schemas/AdminOrderCustomer'
+        address:
+          $ref: '#/components/schemas/AdminOrderAddress'
+        note:
+          type: string
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemView'
+        total_weight_g:
+          type: integer
+          minimum: 0
+        subtotal_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        discount_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        shipping_cost_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        unique_code:
+          type: integer
+          minimum: 0
+        transfer_amount_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        voucher_code:
+          type: string
+          nullable: true
+        shipping:
+          $ref: '#/components/schemas/ShippingSnapshotView'
+        shipment:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/ShipmentView'
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        est_ship_date:
+          type: string
+          format: date
+          nullable: true
+        payment_claimed_at:
+          type: string
+          format: date-time
+          nullable: true
+        claim_count:
+          type: integer
+          minimum: 0
+        claim_sender_name:
+          type: string
+          nullable: true
+        claimed_transfer_at:
+          type: string
+          format: date-time
+          nullable: true
+        amount_duplicates:
+          type: array
+          items:
+            $ref: '#/components/schemas/DuplicateOrderRef'
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminTimelineEntry'
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderAction'
+      required:
+      - id
+      - order_number
+      - status
+      - customer
+      - address
+      - note
+      - items
+      - total_weight_g
+      - subtotal_idr
+      - discount_idr
+      - shipping_cost_idr
+      - unique_code
+      - transfer_amount_idr
+      - voucher_code
+      - shipping
+      - shipment
+      - created_at
+      - expires_at
+      - paid_at
+      - est_ship_date
+      - payment_claimed_at
+      - claim_count
+      - claim_sender_name
+      - claimed_transfer_at
+      - amount_duplicates
+      - timeline
+      - allowed_actions
+    ShipmentInput:
+      type: object
+      properties:
+        courier:
+          type: string
+          minLength: 1
+          maxLength: 60
+        service:
+          type: string
+          minLength: 1
+          maxLength: 60
+        tracking_number:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - courier
+      - service
+      - tracking_number
+    AddressTextInput:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 10
+          maxLength: 500
+      required:
+      - text
+    DashboardOrderRef:
+      type: object
+      properties:
+        id: *id001
+        order_number:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        promised_ship_date:
+          type: string
+          format: date
+      required:
+      - id
+      - order_number
+      - status
+      - paid_at
+      - promised_ship_date
+    Dashboard:
+      type: object
+      properties:
+        awaiting_payment_count:
+          type: integer
+          minimum: 0
+        payment_review_count:
+          type: integer
+          minimum: 0
+        to_process_count:
+          type: integer
+          minimum: 0
+          description: PAID orders not yet in PROCESSING
+        late_shipping_count:
+          type: integer
+          minimum: 0
+        late_shipping:
+          description: 'SHP-12: paid orders past the shipping promise (max 50, oldest first)'
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardOrderRef'
+          maxItems: 50
+        roasted_stock:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id: *id001
+              product_name:
+                type: string
+              on_hand_g:
+                type: integer
+                minimum: 0
+              reserved_g:
+                type: integer
+                minimum: 0
+              available_g:
+                type: integer
+                minimum: 0
+            required:
+            - product_id
+            - product_name
+            - on_hand_g
+            - reserved_g
+            - available_g
+        today_quota:
+          type: object
+          properties:
+            date:
+              type: string
+              format: date
+            used:
+              type: integer
+              minimum: 0
+            cap:
+              type: integer
+              minimum: 0
+          required:
+          - date
+          - used
+          - cap
+      required:
+      - awaiting_payment_count
+      - payment_review_count
+      - to_process_count
+      - late_shipping_count
+      - late_shipping
+      - roasted_stock
+      - today_quota
     Settings:
       type: object
-      description: |
-        Keys are the setting names in docs/trd.md section 10. On PUT only provided keys change.
-      additionalProperties: true
+      properties: &id003
+        bank_accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankAccount'
+          minItems: 1
+          maxItems: 5
+        origin:
+          type: object
+          properties:
+            area_id:
+              type: string
+              minLength: 1
+              maxLength: 100
+            address:
+              type: string
+              minLength: 1
+              maxLength: 300
+            postal_code:
+              type: string
+              pattern: ^[0-9]{5}$
+          required:
+          - area_id
+          - address
+        packaging_tare_g:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        box_dims:
+          type: object
+          properties:
+            length_cm:
+              type: integer
+              minimum: 1
+              maximum: 200
+            width_cm:
+              type: integer
+              minimum: 1
+              maximum: 200
+            height_cm:
+              type: integer
+              minimum: 1
+              maximum: 200
+          required:
+          - length_cm
+          - width_cm
+          - height_cm
+        payment_ttl_hours:
+          type: integer
+          minimum: 1
+          maximum: 168
+        daily_order_cap:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        shrink_default_pct:
+          type: object
+          properties:
+            filter:
+              type: number
+              minimum: 0
+              maximum: 50
+            espresso:
+              type: number
+              minimum: 0
+              maximum: 50
+          required:
+          - filter
+          - espresso
+        rest_days:
+          type: integer
+          minimum: 0
+          maximum: 30
+        store_open:
+          type: boolean
+        announcement:
+          type: string
+          minLength: 0
+          maxLength: 500
+        flat_rate_fallback:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+            cost_idr:
+              type: integer
+              format: int64
+              minimum: 0
+              maximum: 1000000
+            label:
+              type: string
+              minLength: 1
+              maxLength: 60
+          required:
+          - enabled
+          - cost_idr
+          - label
+        shipping_promise:
+          type: object
+          properties:
+            instant:
+              type: object
+              properties:
+                window_start:
+                  type: string
+                  pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+                window_end:
+                  type: string
+                  pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+                ship_days:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                    maximum: 7
+                  minItems: 1
+                  maxItems: 7
+                  uniqueItems: true
+                  description: ISO weekdays, 1 = Monday
+              required:
+              - window_start
+              - window_end
+              - ship_days
+            regular:
+              type: object
+              properties:
+                cutoff:
+                  type: string
+                  pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+                ship_days:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                    maximum: 7
+                  minItems: 1
+                  maxItems: 7
+                  uniqueItems: true
+                  description: ISO weekdays, 1 = Monday
+              required:
+              - cutoff
+              - ship_days
+          required:
+          - instant
+          - regular
+        instant_rounding:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100000
+        claim_extension_hours:
+          type: integer
+          minimum: 0
+          maximum: 48
+        claim_undo_seconds:
+          type: integer
+          minimum: 0
+          maximum: 3600
+        order_prefix:
+          type: string
+          pattern: ^[A-Z]{2,6}$
+        whatsapp_number:
+          type: string
+          minLength: 8
+          maxLength: 20
+          pattern: ^(\+?62|0)8[1-9][0-9]{7,11}$
+        pirt_number:
+          type: string
+          minLength: 0
+          maxLength: 60
+        completed_after_days:
+          type: integer
+          minimum: 1
+          maximum: 60
+        rate_cache_ttl_h:
+          type: integer
+          minimum: 1
+          maximum: 168
+        unique_code_range:
+          type: object
+          properties:
+            min:
+              type: integer
+              minimum: 1
+              maximum: 9999
+            max:
+              type: integer
+              minimum: 1
+              maximum: 9999
+            extended_min:
+              type: integer
+              minimum: 1
+              maximum: 99999
+            extended_max:
+              type: integer
+              minimum: 1
+              maximum: 99999
+          required:
+          - min
+          - max
+          - extended_min
+          - extended_max
+      required:
+      - bank_accounts
+      - origin
+      - packaging_tare_g
+      - box_dims
+      - payment_ttl_hours
+      - daily_order_cap
+      - shrink_default_pct
+      - rest_days
+      - store_open
+      - announcement
+      - flat_rate_fallback
+      - shipping_promise
+      - instant_rounding
+      - claim_extension_hours
+      - claim_undo_seconds
+      - order_prefix
+      - whatsapp_number
+      - pirt_number
+      - completed_after_days
+      - rate_cache_ttl_h
+      - unique_code_range
+      description: All keys of docs/trd.md section 10 with defaults applied. Bank accounts appear here and in order responses only.
+    SettingsUpdate:
+      type: object
+      properties: *id003
+      description: Only provided keys change. Nested objects and arrays are replaced whole. Unknown keys are rejected (400).

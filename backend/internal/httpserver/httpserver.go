@@ -10,11 +10,19 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"time"
 
 	"smallroastery/internal/api"
 	"smallroastery/internal/auth"
+	"smallroastery/internal/captcha"
 	"smallroastery/internal/catalog"
+	"smallroastery/internal/clock"
+	"smallroastery/internal/inventory"
 	"smallroastery/internal/media"
+	"smallroastery/internal/notify"
+	"smallroastery/internal/ratelimit"
+	"smallroastery/internal/settings"
+	"smallroastery/internal/shipping"
 )
 
 const (
@@ -26,13 +34,30 @@ const (
 type Deps struct {
 	Auth         *auth.Service
 	Catalog      *catalog.Service
+	Inventory    *inventory.Service
+	Settings     *settings.Service
 	Media        *media.Store
 	CookieSecure bool // Secure flag on the session cookie; off only for plain-http local development
 	TrustProxy   bool // read the client IP from the rightmost X-Forwarded-For entry (behind Caddy)
+
+	ShippingProvider shipping.Provider
+	RateCache        shipping.RateCache                      // nil disables rate caching
+	Clock            clock.Clock                             // nil means the system clock
+	DailyCapFull     func(ctx context.Context) (bool, error) // nil means the quota is never full; the order module supplies it
+
+	Captcha      captcha.Verifier // checkout captcha (CHK-08); used by the order handler
+	Notifier     *notify.Notifier // transactional email and admin alerts (NTF-05)
+	OrderLimits  *OrderLimits     // per-IP limits for order create, lookup and claim; nil disables
+	ProviderMode string           // "fake" or "live"; dev routes need "fake"
+	DevRoutes    bool             // DEV_ROUTES=1; with ProviderMode "fake" enables /dev/outbox
+	OutboxList   func(ctx context.Context, limit int) ([]notify.OutboxEntry, error)
 }
 
 type server struct {
-	deps Deps
+	deps      Deps
+	clk       clock.Clock
+	areaLimit *ratelimit.Limiter
+	rateLimit *ratelimit.Limiter
 }
 
 var errNotImplemented = errors.New("not implemented")
@@ -61,11 +86,25 @@ var publicRoutes = map[string]bool{
 	"POST /api/admin/login":    true,
 	"GET /api/products":        true,
 	"GET /api/products/{slug}": true,
+
+	"GET /api/store":                                    true,
+	"GET /api/shipping/areas":                           true,
+	"POST /api/shipping/rates":                          true,
+	"POST /api/vouchers/validate":                       true,
+	"POST /api/orders":                                  true,
+	"GET /api/orders/track/{token}":                     true,
+	"POST /api/orders/lookup":                           true,
+	"POST /api/orders/track/{token}/claim-payment":      true,
+	"POST /api/orders/track/{token}/claim-payment/undo": true,
 }
 
 // New returns the HTTP handler serving every route declared in api/openapi.yaml.
 func New(d Deps) http.Handler {
-	s := &server{deps: d}
+	clk := d.Clock
+	if clk == nil {
+		clk = clock.System{}
+	}
+	s := &server{deps: d, clk: clk, areaLimit: ratelimit.New(clk, 30, time.Minute), rateLimit: ratelimit.New(clk, 60, time.Minute)}
 	strict := api.NewStrictHandlerWithOptions(s, nil, api.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
 			writeError(w, http.StatusBadRequest, "bad_request", "malformed request: "+err.Error())
@@ -74,13 +113,15 @@ func New(d Deps) http.Handler {
 	})
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /uploads/{name}", s.serveUpload) // outside the generated routes, so public and unguarded
-	return api.HandlerWithOptions(strict, api.StdHTTPServerOptions{
+	mux.HandleFunc("GET /dev/outbox", s.devOutboxHTML)
+	mux.HandleFunc("GET /dev/outbox.json", s.devOutboxJSON)
+	return withSecurityHeaders(api.HandlerWithOptions(strict, api.StdHTTPServerOptions{
 		BaseRouter:  mux,
 		Middlewares: []api.MiddlewareFunc{s.guard},
 		ErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
 			writeError(w, http.StatusBadRequest, "bad_request", err.Error())
 		},
-	})
+	}))
 }
 
 func (s *server) GetHealth(context.Context, api.GetHealthRequestObject) (api.GetHealthResponseObject, error) {
@@ -94,6 +135,12 @@ func (s *server) guard(next http.Handler) http.Handler {
 		r.Body = http.MaxBytesReader(w, r.Body, maxRequestBody)
 		ctx := context.WithValue(r.Context(), ctxRequest, r)
 		if publicRoutes[r.Pattern] {
+			if s.deps.OrderLimits != nil {
+				if ok, retry := s.deps.OrderLimits.allow(r.Pattern, clientIP(r, s.deps.TrustProxy)); !ok {
+					writeRateLimited(w, retry)
+					return
+				}
+			}
 			next.ServeHTTP(w, r.WithContext(ctx))
 			return
 		}
@@ -123,6 +170,9 @@ func (s *server) guard(next http.Handler) http.Handler {
 				writeError(w, http.StatusForbidden, "csrf_invalid", "missing or invalid CSRF token")
 				return
 			}
+		}
+		if r.Pattern == "PUT /api/admin/settings" && !precheckSettingsBody(w, r) {
+			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(ctx, ctxSession, sess)))
 	})

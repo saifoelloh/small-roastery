@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"os"
 	"os/signal"
@@ -15,10 +16,15 @@ import (
 
 	"smallroastery/db"
 	"smallroastery/internal/auth"
+	"smallroastery/internal/captcha"
 	"smallroastery/internal/catalog"
 	"smallroastery/internal/clock"
 	"smallroastery/internal/httpserver"
+	"smallroastery/internal/inventory"
 	"smallroastery/internal/media"
+	"smallroastery/internal/notify"
+	"smallroastery/internal/settings"
+	"smallroastery/internal/shipping"
 )
 
 const usage = "usage: server api | worker | migrate | admin-create --email <email> | admin-reset-password --email <email>"
@@ -85,17 +91,46 @@ func runAPI(ctx context.Context) error {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	var stock catalog.Availability = catalog.NoStock{} // inventory replaces this in BE-21
+	settingsSvc := settings.NewService(pool, clock.System{})
+	invSvc := inventory.New(pool, clock.System{}, inventoryConfig(settingsSvc))
+	var stock catalog.Availability = invSvc
 	if os.Getenv("DEMO_STOCK") == "true" {
 		stock = catalog.NewDemoStock(clock.System{})
 		slog.Warn("DEMO_STOCK is on: product availability is simulated")
 	}
+	mode, err := providerMode()
+	if err != nil {
+		return err
+	}
+	provider, err := shippingProvider(mode)
+	if err != nil {
+		return err
+	}
+	verifier, err := captcha.New(mode)
+	if err != nil {
+		return err
+	}
+	mailer, alerter, err := notify.NewProviders(mode)
+	if err != nil {
+		return err
+	}
+	outbox := notify.NewPostgresOutbox(pool)
 	handler := httpserver.New(httpserver.Deps{
-		Auth:         auth.NewService(pool, clock.System{}),
-		Media:        media.NewStore(uploadDir()),
-		Catalog:      catalog.NewService(pool, clock.System{}, stock),
-		CookieSecure: os.Getenv("COOKIE_SECURE") != "false", // set COOKIE_SECURE=false only for plain-http local development
-		TrustProxy:   os.Getenv("TRUST_PROXY") == "true",
+		Auth:             auth.NewService(pool, clock.System{}),
+		Media:            media.NewStore(uploadDir()),
+		Catalog:          catalog.NewService(pool, clock.System{}, stock),
+		Inventory:        invSvc,
+		Settings:         settingsSvc,
+		ShippingProvider: provider,
+		RateCache:        shipping.NewPostgresRateCache(pool, clock.System{}),
+		Captcha:          verifier,
+		Notifier:         notify.NewNotifier(mailer, alerter, outbox, os.Getenv("ADMIN_EMAIL")),
+		OrderLimits:      httpserver.NewOrderLimits(clock.System{}, httpserver.DefaultOrderLimits()),
+		ProviderMode:     mode,
+		DevRoutes:        devRoutesEnabled(),
+		OutboxList:       outbox.List,
+		CookieSecure:     os.Getenv("COOKIE_SECURE") != "false", // set COOKIE_SECURE=false only for plain-http local development
+		TrustProxy:       os.Getenv("TRUST_PROXY") == "true",
 	})
 	srv := &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 
@@ -110,6 +145,30 @@ func runAPI(ctx context.Context) error {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		return srv.Shutdown(shutdownCtx)
+	}
+}
+
+// inventoryConfig feeds inventory the shrink and rest-day settings owned by the settings module.
+func inventoryConfig(s *settings.Service) inventory.Config {
+	return inventory.Config{
+		ShrinkBP: func(ctx context.Context, productType string) (int, error) {
+			snap, err := s.Get(ctx)
+			if err != nil {
+				return 0, fmt.Errorf("load shrink setting: %w", err)
+			}
+			pct := snap.ShrinkDefaultPct.Filter
+			if productType == "ESPRESSO" {
+				pct = snap.ShrinkDefaultPct.Espresso
+			}
+			return int(math.Round(pct * 100)), nil
+		},
+		RestDays: func(ctx context.Context) (int, error) {
+			snap, err := s.Get(ctx)
+			if err != nil {
+				return 0, fmt.Errorf("load rest days setting: %w", err)
+			}
+			return snap.RestDays, nil
+		},
 	}
 }
 

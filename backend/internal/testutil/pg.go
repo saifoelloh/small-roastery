@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"os"
 	"sync"
 	"testing"
 	"time"
@@ -24,6 +25,10 @@ var (
 )
 
 func startContainer() {
+	if d := os.Getenv("TESTPG_DSN"); d != "" {
+		baseDSN = d
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	c, err := tcpg.Run(ctx, "postgres:16",

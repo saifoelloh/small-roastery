@@ -122,8 +122,8 @@ func TestMigrationsCycle(t *testing.T) {
 		return n
 	}
 
-	if got := count(); got != 6 {
-		t.Fatalf("after up: %d tables, want 6", got)
+	if got := count(); got != 19 {
+		t.Fatalf("after up: %d tables, want 19", got)
 	}
 	if err := db.Rollback(ctx, pool); err != nil {
 		t.Fatal(err)
@@ -134,7 +134,7 @@ func TestMigrationsCycle(t *testing.T) {
 	if err := db.Migrate(ctx, pool); err != nil {
 		t.Fatalf("re-apply after down: %v", err)
 	}
-	if got := count(); got != 6 {
-		t.Fatalf("after re-up: %d tables, want 6", got)
+	if got := count(); got != 19 {
+		t.Fatalf("after re-up: %d tables, want 19", got)
 	}
 }

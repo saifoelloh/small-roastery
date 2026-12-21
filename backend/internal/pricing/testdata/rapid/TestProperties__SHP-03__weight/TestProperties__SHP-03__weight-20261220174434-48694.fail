@@ -1,0 +1,9 @@
+# 2026/12/20 17:44:34.368244 [TestProperties/[SHP-03]_weight] [rapid] draw g: []int64{}
+# 2026/12/20 17:44:34.368248 [TestProperties/[SHP-03]_weight] [rapid] draw tare: 1
+# 2026/12/20 17:44:34.368248 [TestProperties/[SHP-03]_weight] got 0, <nil> want 1
+# 
+v0.4.8#2501308758271772522
+0x0
+0x0
+0x0
+0x1

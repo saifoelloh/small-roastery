@@ -1,0 +1,12 @@
+{
+  "note": "Fake tariff table (not Biteship data). Regular: (base + per_kg*ceil(kg)) * (300+km)/300 rounded up to 100. Instant: base + per_km*ceil(km) rounded up to 100, only within 40 km and up to 20 kg.",
+  "regular": [
+    {"courier_name": "JNE", "courier_code": "jne", "courier_service_name": "Reguler", "courier_service_code": "reg", "duration": "2 - 3 days", "service_type": "standard", "type": "reg", "base": 7000, "per_kg": 7000},
+    {"courier_name": "SiCepat", "courier_code": "sicepat", "courier_service_name": "REG", "courier_service_code": "reg", "duration": "2 - 3 days", "service_type": "standard", "type": "reg", "base": 6000, "per_kg": 7500},
+    {"courier_name": "J&T", "courier_code": "jnt", "courier_service_name": "EZ", "courier_service_code": "ez", "duration": "2 - 4 days", "service_type": "standard", "type": "ez", "base": 6500, "per_kg": 7200}
+  ],
+  "instant": [
+    {"courier_name": "Gojek", "courier_code": "gojek", "courier_service_name": "Instant", "courier_service_code": "instant", "duration": "1 - 3 Hours", "service_type": "same_day", "type": "instant", "base": 8000, "per_km": 2500},
+    {"courier_name": "Grab", "courier_code": "grab", "courier_service_name": "Instant", "courier_service_code": "instant", "duration": "1 - 3 Hours", "service_type": "same_day", "type": "instant", "base": 7500, "per_km": 2700}
+  ]
+}

@@ -1,0 +1,50 @@
+# 2026/12/20 17:50:28.953536 [TestEstShipDateProperties_SHP16] [rapid] draw idays: []int{4}
+# 2026/12/20 17:50:28.953551 [TestEstShipDateProperties_SHP16] [rapid] draw ia: 0
+# 2026/12/20 17:50:28.953552 [TestEstShipDateProperties_SHP16] [rapid] draw ib: 0
+# 2026/12/20 17:50:28.953554 [TestEstShipDateProperties_SHP16] [rapid] draw rdays: []int{0}
+# 2026/12/20 17:50:28.953555 [TestEstShipDateProperties_SHP16] [rapid] draw ra: 0
+# 2026/12/20 17:50:28.953556 [TestEstShipDateProperties_SHP16] [rapid] draw rb: 0
+# 2026/12/20 17:50:28.953556 [TestEstShipDateProperties_SHP16] [rapid] draw nClosed: 1
+# 2026/12/20 17:50:28.953557 [TestEstShipDateProperties_SHP16] [rapid] draw closedOff: 1
+# 2026/12/20 17:50:28.953559 [TestEstShipDateProperties_SHP16] [rapid] draw class: "INSTANT"
+# 2026/12/20 17:50:28.953560 [TestEstShipDateProperties_SHP16] [rapid] draw zoneH: 0
+# 2026/12/20 17:50:28.953562 [TestEstShipDateProperties_SHP16] [rapid] draw secs: 0
+# 2026/12/20 17:50:28.953564 [TestEstShipDateProperties_SHP16] result 2025-01-02 00:00:00 +0700 WIB is not a valid ship day (weekday Thursday)
+# 
+v0.4.8#9321092219285143178
+0x0
+0x0
+0x6b74f03291620
+0x4
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
