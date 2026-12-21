@@ -27,7 +27,7 @@ export const navGroups: NavGroup[] = [
       { key: "discounts", icon: Tag },
     ],
   },
-  { key: "store", items: [{ key: "settings", icon: Settings }] },
+  { key: "store", items: [{ key: "settings", icon: Settings, href: "/admin/settings" }] },
 ];
 
 /** The item that matches the path best; "/admin" only matches exactly so it is not always active. */

@@ -1,0 +1,47 @@
+import type { PublicProduct } from "./api/public";
+import type { CartItem } from "./cart";
+
+export type CheckedProduct = Pick<PublicProduct, "name" | "available" | "is_archived"> & {
+  variants: Pick<PublicProduct["variants"][number], "id" | "weight_g" | "price_idr" | "is_active">[];
+};
+
+/** variant: size no longer sold; soldout/archived: product state; gone: product no longer public. */
+export type CartIssue = "variant" | "soldout" | "archived" | "gone";
+export type PriceChange = { variantId: string; name: string; weight_g: number; from: number; to: number };
+
+/**
+ * Compares cart lines with fresh public product data. `lookup[slug]`: product, null (404), or undefined (request failed).
+ * Unavailable lines are only flagged; the rest adopt the current price and name.
+ */
+export function reconcile(items: CartItem[], lookup: Record<string, CheckedProduct | null | undefined>) {
+  const issues: Record<string, CartIssue> = {};
+  const priceChanges: PriceChange[] = [];
+  let unverified = false;
+  const next = items.map((item) => {
+    const p = lookup[item.productSlug];
+    if (p === undefined) {
+      unverified = true;
+      return item;
+    }
+    if (p === null) {
+      issues[item.variantId] = "gone";
+      return item;
+    }
+    const v = p.variants.find((x) => x.id === item.variantId);
+    if (!v || !v.is_active) {
+      issues[item.variantId] = "variant";
+      return item;
+    }
+    if (!p.available) {
+      issues[item.variantId] = p.is_archived ? "archived" : "soldout";
+      return item;
+    }
+    if (v.price_idr !== item.unit_price_idr) {
+      priceChanges.push({ variantId: item.variantId, name: p.name, weight_g: v.weight_g, from: item.unit_price_idr, to: v.price_idr });
+    }
+    const fresh = { ...item, name: p.name, weight_g: v.weight_g, unit_price_idr: v.price_idr };
+    // Keep the same object when nothing changed so callers can tell whether a write is needed.
+    return fresh.name === item.name && fresh.weight_g === item.weight_g && fresh.unit_price_idr === item.unit_price_idr ? item : fresh;
+  });
+  return { items: next, issues, priceChanges, unverified };
+}

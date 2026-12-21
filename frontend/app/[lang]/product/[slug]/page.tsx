@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
+import { AddToCart } from "@/components/add-to-cart";
 import { ProductImage } from "@/components/product-image";
 import { fetchProduct } from "@/lib/api/public";
 import { formatRupiah, roastedLabel } from "@/lib/format";
@@ -40,6 +41,7 @@ async function Product({ params }: { params: Params }) {
   if (!product) notFound();
   const roasted = roastedLabel(product.roasted_days_ago, lang);
   const variants = product.variants.filter((v) => v.is_active);
+  const blocked = product.is_archived ? "archived" : !product.available ? "soldOut" : variants.length === 0 ? "noSize" : null;
   const details = [
     [t.product.origin, product.origin],
     [t.product.process, product.process],
@@ -98,14 +100,26 @@ async function Product({ params }: { params: Params }) {
               </div>
             ))}
           </dl>
-          <ul className="space-y-2" aria-label={t.product.sizes}>
-            {variants.map((v) => (
-              <li key={v.id} className="flex items-center justify-between rounded-xl border border-sand bg-white px-4 py-3">
-                <span className="font-medium">{v.weight_g} g</span>
-                <span>{formatRupiah(v.price_idr, lang)}</span>
-              </li>
-            ))}
-          </ul>
+          {blocked && variants.length > 0 && (
+            <ul className="space-y-2" aria-label={t.product.sizes}>
+              {variants.map((v) => (
+                <li key={v.id} className="flex items-center justify-between rounded-xl border border-sand bg-white px-4 py-3">
+                  <span className="font-medium">{v.weight_g} g</span>
+                  <span>{formatRupiah(v.price_idr, lang)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <AddToCart
+            lang={lang}
+            t={t.cart}
+            slug={product.slug}
+            name={product.name}
+            image={product.image_paths?.[0]}
+            variants={variants.map(({ id, weight_g, price_idr }) => ({ id, weight_g, price_idr }))}
+            blocked={blocked}
+            sizesLabel={t.product.sizes}
+          />
           <Link href={localePath(lang, "/coffee")} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted underline hover:text-bean">
             <ArrowLeft aria-hidden size={16} /> {t.product.back}
           </Link>

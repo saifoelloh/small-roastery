@@ -1,5 +1,6 @@
 import type { AdminListParams } from "../admin-list-query";
 import type { components } from "./schema";
+import type { Settings, SettingsUpdate } from "../settings-form";
 
 export type Session = components["schemas"]["Session"];
 export type AdminProduct = components["schemas"]["AdminProduct"];
@@ -101,6 +102,18 @@ export const adminCreateVariant = (csrf: string, productId: string, input: Varia
 
 export const adminUpdateVariant = (csrf: string, id: string, update: VariantUpdate) =>
   send<Variant>("PUT", `/api/admin/variants/${id}`, csrf, update);
+
+export const adminGetSettings = () => send<Settings>("GET", "/api/admin/settings", null);
+
+export const adminUpdateSettings = (csrf: string, update: SettingsUpdate) => send<Settings>("PUT", "/api/admin/settings", csrf, update);
+
+export type ShippingArea = components["schemas"]["ShippingArea"];
+
+/** Public endpoint (proxied by the server); the query needs at least 3 characters. */
+export async function searchShippingAreas(q: string): Promise<ShippingArea[]> {
+  const res = await send<{ items: ShippingArea[] }>("GET", `/api/shipping/areas?q=${encodeURIComponent(q)}`, null);
+  return res.items;
+}
 
 /** Uploads one image; returns the stored /uploads/ path to put in image_paths. */
 export async function adminUploadImage(csrfToken: string, file: File): Promise<string> {

@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CartLink } from "./cart-link";
 import { getDict } from "@/lib/i18n/dict";
 import { type Locale, localePath } from "@/lib/i18n";
 import { site } from "@/lib/site";
@@ -29,12 +30,13 @@ export function SiteHeader({ lang }: { lang: Locale }) {
           <Suspense fallback={<span className="hidden h-11 w-44 md:block" aria-hidden />}>
             <HeaderSearch action={localePath(lang, "/coffee")} label={t.nav.search} placeholder={t.nav.searchPlaceholder} />
           </Suspense>
-          <Link href={localePath(lang, "/coffee")} aria-label={t.nav.search} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted hover:text-bean md:hidden">
+          <Link href={localePath(lang, "/coffee")} aria-label={t.nav.search} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted hover:text-bean max-[359px]:hidden md:hidden">
             <Search aria-hidden size={20} />
           </Link>
           <Suspense fallback={<span className="inline-flex h-12 w-[6.25rem]" aria-hidden />}>
             <LanguageSwitcher lang={lang} label={t.common.language} />
           </Suspense>
+          <CartLink href={localePath(lang, "/cart")} label={t.cart.linkLabel} lang={lang} />
         </div>
       </div>
     </header>
