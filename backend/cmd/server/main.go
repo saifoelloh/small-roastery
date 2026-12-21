@@ -121,8 +121,9 @@ func runAPI(ctx context.Context) error {
 	outbox := notify.NewPostgresOutbox(pool)
 	notifier := notify.NewNotifier(mailer, alerter, outbox, os.Getenv("ADMIN_EMAIL"))
 	rateCache := shipping.NewPostgresRateCache(pool, clock.System{})
+	discountSvc := discount.NewService(pool, clock.System{})
 	checkoutSvc, err := checkout.New(checkout.Deps{
-		Pool: pool, Clock: clock.System{}, Settings: settingsSvc, Inventory: invSvc, Discount: discount.NewService(pool, clock.System{}),
+		Pool: pool, Clock: clock.System{}, Settings: settingsSvc, Inventory: invSvc, Discount: discountSvc,
 		Orders: orders.NewService(clock.System{}), Provider: provider, RateCache: rateCache, Captcha: verifier, Notifier: notifier,
 		PublicBaseURL: os.Getenv("PUBLIC_BASE_URL"),
 	})
@@ -130,7 +131,7 @@ func runAPI(ctx context.Context) error {
 		return err
 	}
 	flowSvc, err := orderflow.New(orderflow.Deps{
-		Pool: pool, Clock: clock.System{}, Settings: settingsSvc, Inventory: invSvc, Discount: discount.NewService(pool, clock.System{}),
+		Pool: pool, Clock: clock.System{}, Settings: settingsSvc, Inventory: invSvc, Discount: discountSvc,
 		Orders: orders.NewService(clock.System{}), Notifier: notifier, PublicBaseURL: os.Getenv("PUBLIC_BASE_URL"),
 	})
 	if err != nil {
@@ -141,6 +142,7 @@ func runAPI(ctx context.Context) error {
 		Media:            media.NewStore(uploadDir()),
 		Catalog:          catalog.NewService(pool, clock.System{}, stock),
 		Inventory:        invSvc,
+		Discount:         discountSvc,
 		Settings:         settingsSvc,
 		ShippingProvider: provider,
 		RateCache:        rateCache,

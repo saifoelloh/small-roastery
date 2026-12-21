@@ -26,14 +26,18 @@ type fenv struct {
 
 func newFlowEnv(t *testing.T, limits *httpserver.OrderLimits) *fenv {
 	t.Helper()
-	e := orderflowtest.NewStocked(t)
+	return newFlowEnvOn(t, orderflowtest.NewStocked(t), limits)
+}
+
+func newFlowEnvOn(t *testing.T, e *orderflowtest.Env, limits *httpserver.OrderLimits) *fenv {
+	t.Helper()
 	authSvc := auth.NewService(e.Pool, e.Clk)
 	pw, err := authSvc.CreateAdmin(e.Ctx, "owner@roastery.id")
 	if err != nil {
 		t.Fatal(err)
 	}
 	h := httpserver.New(httpserver.Deps{
-		Auth: authSvc, Checkout: e.Checkout, Flow: e.Flow, Settings: e.Settings, Clock: e.Clk,
+		Auth: authSvc, Checkout: e.Checkout, Flow: e.Flow, Discount: e.Disc, Settings: e.Settings, Clock: e.Clk,
 		Captcha: captcha.NewFakeVerifier(), OrderLimits: limits, CookieSecure: true, TrustProxy: true,
 	})
 	f := &fenv{Env: e, h: h}

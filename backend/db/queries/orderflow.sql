@@ -140,3 +140,15 @@ WHERE s.id = ANY(@ids::uuid[])
        OR (d.status = 'EXPIRED' AND EXISTS (
             SELECT 1 FROM order_status_logs l WHERE l.order_id = d.id AND l.to_status = 'EXPIRED' AND l.created_at >= @since::timestamptz)))
 ORDER BY s.id, d.created_at, d.id;
+
+-- name: DashboardStatusCounts :many
+SELECT status, count(*)::int AS n FROM orders
+WHERE status IN ('AWAITING_PAYMENT', 'PAYMENT_REVIEW', 'PAID') GROUP BY status;
+
+-- name: DashboardLateOrders :many
+-- SHP-12: unshipped paid orders whose promised ship day (Jakarta) is over; total is the uncapped count.
+SELECT id, order_number, status, paid_at, est_ship_date, (count(*) OVER ())::int AS total
+FROM orders
+WHERE status IN ('PAID', 'PROCESSING') AND est_ship_date < @today::date
+ORDER BY est_ship_date, paid_at, id
+LIMIT @lim::int;

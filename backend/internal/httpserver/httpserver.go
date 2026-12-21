@@ -18,6 +18,7 @@ import (
 	"smallroastery/internal/catalog"
 	"smallroastery/internal/checkout"
 	"smallroastery/internal/clock"
+	"smallroastery/internal/discount"
 	"smallroastery/internal/inventory"
 	"smallroastery/internal/media"
 	"smallroastery/internal/notify"
@@ -38,6 +39,7 @@ type Deps struct {
 	Catalog      *catalog.Service
 	Checkout     *checkout.Service  // POST /api/orders; nil answers 501
 	Flow         *orderflow.Service // tracking, claims and admin order operations; nil answers 501
+	Discount     *discount.Service  // admin voucher CRUD; nil answers 501
 	Inventory    *inventory.Service
 	Settings     *settings.Service
 	Media        *media.Store

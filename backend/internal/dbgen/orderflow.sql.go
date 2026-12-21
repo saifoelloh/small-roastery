@@ -166,6 +166,86 @@ func (q *Queries) AdminLockOrder(ctx context.Context, id uuid.UUID) (Order, erro
 	return i, err
 }
 
+const dashboardLateOrders = `-- name: DashboardLateOrders :many
+SELECT id, order_number, status, paid_at, est_ship_date, (count(*) OVER ())::int AS total
+FROM orders
+WHERE status IN ('PAID', 'PROCESSING') AND est_ship_date < $1::date
+ORDER BY est_ship_date, paid_at, id
+LIMIT $2::int
+`
+
+type DashboardLateOrdersParams struct {
+	Today pgtype.Date
+	Lim   int32
+}
+
+type DashboardLateOrdersRow struct {
+	ID          uuid.UUID
+	OrderNumber string
+	Status      string
+	PaidAt      pgtype.Timestamptz
+	EstShipDate pgtype.Date
+	Total       int32
+}
+
+// SHP-12: unshipped paid orders whose promised ship day (Jakarta) is over; total is the uncapped count.
+func (q *Queries) DashboardLateOrders(ctx context.Context, arg DashboardLateOrdersParams) ([]DashboardLateOrdersRow, error) {
+	rows, err := q.db.Query(ctx, dashboardLateOrders, arg.Today, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DashboardLateOrdersRow
+	for rows.Next() {
+		var i DashboardLateOrdersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderNumber,
+			&i.Status,
+			&i.PaidAt,
+			&i.EstShipDate,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const dashboardStatusCounts = `-- name: DashboardStatusCounts :many
+SELECT status, count(*)::int AS n FROM orders
+WHERE status IN ('AWAITING_PAYMENT', 'PAYMENT_REVIEW', 'PAID') GROUP BY status
+`
+
+type DashboardStatusCountsRow struct {
+	Status string
+	N      int32
+}
+
+func (q *Queries) DashboardStatusCounts(ctx context.Context) ([]DashboardStatusCountsRow, error) {
+	rows, err := q.db.Query(ctx, dashboardStatusCounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DashboardStatusCountsRow
+	for rows.Next() {
+		var i DashboardStatusCountsRow
+		if err := rows.Scan(&i.Status, &i.N); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const decrementDailyCounter = `-- name: DecrementDailyCounter :execrows
 UPDATE daily_order_counter SET count = count - 1 WHERE cap_date = $1 AND count > 0
 `
