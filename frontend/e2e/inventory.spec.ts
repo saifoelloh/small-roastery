@@ -207,7 +207,7 @@ test.describe("[INV-02] roast batches", () => {
 });
 
 test.describe("[INV-13] roasted stock report and [INV-08] adjustments", () => {
-  test("the report shows grams per product, shrink and cost per batch, and green left per lot", async ({ page }) => {
+  test("the report shows grams per product, shrink per batch, and green left per lot, with no cost estimate (CR-06)", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/admin/stock");
     await expect(page.getByRole("heading", { level: 1, name: "Roasted stock" })).toBeVisible();
@@ -216,8 +216,10 @@ test.describe("[INV-13] roasted stock report and [INV-08] adjustments", () => {
     const batch = page.getByRole("table", { name: "Batches, oldest first" }).getByRole("row").filter({ hasText: PRODUCT });
     await expect(batch).toContainText("5,000");
     await expect(batch).toContainText("15%");
-    await expect(batch).toContainText("Rp 600,000"); // 5,000 g of green at Rp 120,000 per kg
-    await expect(batch).toContainText("Rp 141,176"); // per kg of roasted coffee
+    await expect(batch).not.toContainText("Rp");
+    const batches = page.getByRole("table", { name: "Batches, oldest first" });
+    await expect(batches.getByRole("columnheader", { name: /cost/i })).toHaveCount(0);
+    await expect(page.getByText(/display estimate|accounting figure/i)).toHaveCount(0);
     const lots = page.getByRole("table", { name: "Green left per lot" }).getByRole("row").filter({ hasText: SUPPLIER });
     await expect(lots).toContainText("55 kg");
     await page.screenshot({ path: test.info().outputPath("stock-desktop.png"), fullPage: true });
@@ -293,7 +295,8 @@ test.describe("[INV-13] roasted stock report and [INV-08] adjustments", () => {
     await expect(batch).toHaveCount(0);
     await page.getByLabel("Show empty batches").check();
     await expect(batch).toHaveCount(1);
-    await expect(batch).toContainText("Rp 141,176");
+    await expect(batch).toContainText("15%");
+    await expect(batch).not.toContainText("Rp");
   });
 });
 

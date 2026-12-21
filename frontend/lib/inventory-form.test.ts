@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  batchCostIdr,
   buildAdjustInput,
   buildCompleteInput,
   buildGreenLotInput,
   buildPlanInput,
-  costPerKgRoastedIdr,
   kgToGrams,
   shrinkPercent,
   totalsByProduct,
@@ -133,15 +131,6 @@ describe("display math", () => {
     expect(shrinkPercent(0, 10)).toBeNull();
     expect(shrinkPercent(5000, Number.NaN)).toBeNull();
     expect(shrinkPercent(5000, 5001)).toBeNull();
-  });
-  it("[INV-14] batch green cost is whole rupiah from grams and price per kg", () => {
-    expect(batchCostIdr(5000, 120000)).toBe(600000);
-    expect(batchCostIdr(333, 100001)).toBe(33300);
-    expect(batchCostIdr(1, 1)).toBe(0);
-  });
-  it("[INV-14] cost per kg of roasted coffee reflects shrink", () => {
-    expect(costPerKgRoastedIdr(600000, 4250)).toBe(141176);
-    expect(costPerKgRoastedIdr(600000, 0)).toBeNull();
   });
   it("[INV-13] totals per product add batches of the same product only", () => {
     const rows = [

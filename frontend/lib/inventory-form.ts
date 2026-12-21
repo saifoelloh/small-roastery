@@ -118,11 +118,6 @@ export function shrinkPercent(greenG: number, roastedG: number): number | null {
   return Math.round(((greenG - roastedG) * 1000) / greenG) / 10;
 }
 
-/** Display-only estimate: green weight of the batch at the lot price, whole rupiah. */
-export const batchCostIdr = (greenG: number, pricePerKgIdr: number): number => Math.round((greenG * pricePerKgIdr) / 1000);
-
-export const costPerKgRoastedIdr = (costIdr: number, roastedG: number): number | null => (roastedG > 0 ? Math.round((costIdr * 1000) / roastedG) : null);
-
 type Line = { product_id: string; product_name: string; green_g: number; roasted_g: number; on_hand_g: number; reserved_g: number; available_g: number };
 export type ProductTotals = Line & { batches: number };
 

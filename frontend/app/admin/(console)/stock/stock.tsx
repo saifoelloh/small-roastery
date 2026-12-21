@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { type GreenLot, type InventoryReport, adminAdjustStock, adminInventoryReport, adminListBatches, adminListGreenLots, fetchAll } from "@/lib/api/admin";
-import { formatKg, formatNumber, formatRupiah } from "@/lib/format";
+import { type InventoryReport, adminAdjustStock, adminInventoryReport } from "@/lib/api/admin";
+import { formatKg, formatNumber } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
-import { batchCostIdr, buildAdjustInput, costPerKgRoastedIdr, totalsByProduct } from "@/lib/inventory-form";
+import { buildAdjustInput, totalsByProduct } from "@/lib/inventory-form";
 import { useT } from "../../i18n";
 import { Field } from "../settings/fields";
 import { Done, Select, Summary, TextArea, messagesFor, panel, primaryBtn, useInvForm } from "../inventory-ui";
@@ -56,7 +56,7 @@ export function Stock() {
   const s = i.stock;
   const [includeEmpty, setIncludeEmpty] = useState(false);
   const [reload, setReload] = useState(0);
-  const [data, setData] = useState<{ report: InventoryReport; lots: GreenLot[]; lotOfBatch: Map<string, string> } | null>(null);
+  const [data, setData] = useState<{ report: InventoryReport } | null>(null);
   const [failed, setFailed] = useState(false);
   const [batchId, setBatchId] = useState("");
   const form = useInvForm(i);
@@ -64,11 +64,11 @@ export function Stock() {
 
   useEffect(() => {
     let current = true;
-    Promise.all([adminInventoryReport(includeEmpty), fetchAll((n) => adminListGreenLots(undefined, n, 100)), fetchAll((n) => adminListBatches("ROASTED", n, 100))]).then(
-      ([report, lots, batches]) => {
+    adminInventoryReport(includeEmpty).then(
+      (report) => {
         if (!current) return;
         setFailed(false);
-        setData({ report, lots, lotOfBatch: new Map(batches.map((b) => [b.id, b.green_lot_id])) });
+        setData({ report });
       },
       () => current && setFailed(true),
     );
@@ -79,14 +79,8 @@ export function Stock() {
 
   const view = useMemo(() => {
     if (!data) return null;
-    const price = new Map(data.lots.map((l) => [l.id, l.price_per_kg_idr]));
     const batches = [...data.report.batches].sort((a, b) => a.roast_date.localeCompare(b.roast_date));
-    const rows = batches.map((b) => {
-      const p = price.get(data.lotOfBatch.get(b.batch_id) ?? "");
-      const cost = p === undefined ? null : batchCostIdr(b.green_g, p);
-      return { b, cost, perKg: cost === null ? null : costPerKgRoastedIdr(cost, b.roasted_g) };
-    });
-    return { rows, products: totalsByProduct(batches) };
+    return { rows: batches.map((b) => ({ b })), products: totalsByProduct(batches) };
   }, [data]);
 
   const n = (v: number) => formatNumber(v, lang);
@@ -167,11 +161,8 @@ export function Stock() {
                   { label: s.onHand, num: true, cell: (r) => `${n(r.b.on_hand_g)} g` },
                   { label: s.reserved, num: true, cell: (r) => `${n(r.b.reserved_g)} g` },
                   { label: s.available, num: true, cell: (r) => `${n(r.b.available_g)} g` },
-                  { label: s.cost, num: true, cell: (r) => (r.cost === null ? none : formatRupiah(r.cost, lang)) },
-                  { label: s.costKg, num: true, cell: (r) => (r.perKg === null ? none : formatRupiah(r.perKg, lang)) },
                 ]}
               />
-              <p className="text-xs text-muted">{s.costNote}</p>
             </>
           )}
 

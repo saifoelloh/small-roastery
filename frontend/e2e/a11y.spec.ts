@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedStocked } from "./seed";
 
 // Findings of the design audit (taste-skill + ui-ux-pro-max checklist), pinned as tests.
 
@@ -100,8 +101,14 @@ test.describe("[NFR-05] readable and touchable", () => {
 });
 
 test.describe("[CAT-06] landing structure", () => {
+  // The featured section only renders when coffee exists; seed it here instead of relying on another spec having run first.
+  test.beforeAll(async ({ request }) => {
+    await seedStocked(request, "a11y-e2e", 2, "A11y E2E");
+  });
+
   test("a product photo is not shown twice, and card titles sit one level under their section", async ({ page }) => {
     await page.goto("/en");
+    await expect(page.locator("section[aria-labelledby=featured] li h3").first()).toBeVisible(); // streamed in after the shell
     const srcs = await page.locator("main img").evaluateAll((imgs) => imgs.map((i) => new URL((i as HTMLImageElement).currentSrc || (i as HTMLImageElement).src).searchParams.get("url") ?? (i as HTMLImageElement).src));
     expect(new Set(srcs).size, `repeated photo in ${srcs.join(" , ")}`).toBe(srcs.length);
     expect(await page.locator("section[aria-labelledby=featured] li h3").count()).toBeGreaterThan(0);
