@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRupiah, roastedLabel, slugify, startingPrice } from "./format";
+import { formatKg, formatNumber, formatRupiah, roastedLabel, slugify, startingPrice } from "./format";
 
 describe("formatRupiah", () => {
   it("[CAT-02] formats integer rupiah with the separators of the language", () => {
@@ -53,5 +53,15 @@ describe("slugify", () => {
       expect(slugify(input)).toMatch(/^([a-z0-9]+(-[a-z0-9]+)*)?$/);
     }
     expect(slugify("!!!")).toBe("");
+  });
+});
+
+describe("formatNumber and formatKg", () => {
+  it("[INV-01] group digits by language and show kilograms with up to 3 decimals", () => {
+    expect(formatNumber(4250, "en")).toBe("4,250");
+    expect(formatNumber(4250, "id")).toBe("4.250");
+    expect(formatKg(60000, "en")).toBe("60 kg");
+    expect(formatKg(12500, "id")).toBe("12,5 kg");
+    expect(formatKg(1005, "en")).toBe("1.005 kg");
   });
 });

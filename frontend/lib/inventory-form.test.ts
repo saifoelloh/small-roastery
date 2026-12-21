@@ -1,0 +1,157 @@
+import { describe, expect, it } from "vitest";
+import {
+  batchCostIdr,
+  buildAdjustInput,
+  buildCompleteInput,
+  buildGreenLotInput,
+  buildPlanInput,
+  costPerKgRoastedIdr,
+  kgToGrams,
+  shrinkPercent,
+  totalsByProduct,
+} from "./inventory-form";
+
+const fd = (o: Record<string, string>) => {
+  const d = new FormData();
+  for (const [k, v] of Object.entries(o)) d.set(k, v);
+  return d;
+};
+
+describe("kgToGrams", () => {
+  it("[INV-01] converts decimal kilograms to whole grams without floating point drift", () => {
+    expect(kgToGrams("60")).toBe(60000);
+    expect(kgToGrams("12.5")).toBe(12500);
+    expect(kgToGrams("0,25")).toBe(250);
+    expect(kgToGrams("1.005")).toBe(1005);
+    expect(kgToGrams("0.1")).toBe(100);
+  });
+  it("[INV-01] rejects more than 3 decimals, negatives, text, and empty", () => {
+    for (const bad of ["1.0005", "-1", "abc", "", "1e3", "1.2.3"]) expect(kgToGrams(bad), bad).toBeNull();
+  });
+});
+
+describe("buildGreenLotInput", () => {
+  const ok = { supplier: " Kebun Jaya ", weight_kg: "60", price_per_kg_idr: "120000", received_at: "2026-12-01", note: "" };
+  it("[INV-01] builds the API body: trimmed supplier, grams, integer price, date", () => {
+    expect(buildGreenLotInput(fd(ok))).toEqual({ input: { supplier: "Kebun Jaya", weight_g: 60000, price_per_kg_idr: 120000, received_at: "2026-12-01" } });
+  });
+  it("[INV-01] keeps a note when given", () => {
+    const r = buildGreenLotInput(fd({ ...ok, note: " batch A " }));
+    expect("input" in r && r.input.note).toBe("batch A");
+  });
+  it("[INV-01] flags every bad field at once", () => {
+    const r = buildGreenLotInput(fd({ supplier: " ", weight_kg: "0", price_per_kg_idr: "12.5", received_at: "2026-02-30", note: "" }));
+    expect("errors" in r && r.errors).toEqual({
+      supplier: { code: "required" },
+      weight_kg: { code: "range", min: 0.001, max: 10000 },
+      price_per_kg_idr: { code: "integer" },
+      received_at: { code: "date" },
+    });
+  });
+  it("[INV-01] enforces the upper limits of the contract", () => {
+    const r = buildGreenLotInput(fd({ ...ok, weight_kg: "10000.001", price_per_kg_idr: "100000001", supplier: "x".repeat(121) }));
+    expect("errors" in r && Object.keys(r.errors).sort()).toEqual(["price_per_kg_idr", "supplier", "weight_kg"]);
+  });
+  it("[INV-01] accepts the exact limits", () => {
+    const r = buildGreenLotInput(fd({ ...ok, weight_kg: "10000", price_per_kg_idr: "100000000", supplier: "x".repeat(120) }));
+    expect("input" in r).toBe(true);
+  });
+});
+
+describe("buildPlanInput", () => {
+  const ok = { green_lot_id: "lot-1", product_id: "p-1", green_g: "5000", profile: "", planned_for: "2026-12-24" };
+  it("[INV-02] builds the plan body and omits an empty profile", () => {
+    expect(buildPlanInput(fd(ok), 10000)).toEqual({ input: { green_lot_id: "lot-1", product_id: "p-1", green_g: 5000, planned_for: "2026-12-24" } });
+  });
+  it("[INV-06] refuses green above what the lot has left, and accepts exactly what is left", () => {
+    const over = buildPlanInput(fd({ ...ok, green_g: "10001" }), 10000);
+    expect("errors" in over && over.errors.green_g).toEqual({ code: "exceeds", max: 10000 });
+    expect("input" in buildPlanInput(fd({ ...ok, green_g: "10000" }), 10000)).toBe(true);
+  });
+  it("[INV-02] requires lot, product, whole positive grams and a date", () => {
+    const r = buildPlanInput(fd({ green_lot_id: "", product_id: "", green_g: "0", profile: "", planned_for: "" }), 10000);
+    expect("errors" in r && Object.keys(r.errors).sort()).toEqual(["green_g", "green_lot_id", "planned_for", "product_id"]);
+    const frac = buildPlanInput(fd({ ...ok, green_g: "1.5" }), 10000);
+    expect("errors" in frac && frac.errors.green_g).toEqual({ code: "integer" });
+  });
+});
+
+describe("buildCompleteInput", () => {
+  it("[INV-04] builds the body", () => {
+    expect(buildCompleteInput(fd({ roasted_g: "4250", roast_date: "2026-12-24" }), 5000)).toEqual({ input: { roasted_g: 4250, roast_date: "2026-12-24" } });
+  });
+  it("[INV-04] roasted weight above the green weight is refused, equal is fine", () => {
+    const over = buildCompleteInput(fd({ roasted_g: "5001", roast_date: "2026-12-24" }), 5000);
+    expect("errors" in over && over.errors.roasted_g).toEqual({ code: "exceeds", max: 5000 });
+    expect("input" in buildCompleteInput(fd({ roasted_g: "5000", roast_date: "2026-12-24" }), 5000)).toBe(true);
+  });
+  it("[INV-04] needs a weight and a date", () => {
+    const r = buildCompleteInput(fd({ roasted_g: "", roast_date: "nope" }), 5000);
+    expect("errors" in r && Object.keys(r.errors).sort()).toEqual(["roast_date", "roasted_g"]);
+  });
+});
+
+describe("buildAdjustInput", () => {
+  const ok = { batch_id: "b-1", direction: "remove", grams: "300", reason: "Damaged bag, moisture" };
+  it("[INV-08] removing sends negative grams with the trimmed reason", () => {
+    expect(buildAdjustInput(fd({ ...ok, reason: "  Damaged bag  " }), 1000)).toEqual({ input: { batch_id: "b-1", grams: -300, reason: "Damaged bag" } });
+  });
+  it("[INV-08] adding sends positive grams and is not limited by on-hand", () => {
+    expect(buildAdjustInput(fd({ ...ok, direction: "add", grams: "5000" }), 1000)).toEqual({ input: { batch_id: "b-1", grams: 5000, reason: "Damaged bag, moisture" } });
+  });
+  it("[INV-08] the reason is mandatory: empty, blank and under 3 characters are refused", () => {
+    for (const reason of ["", "   ", "ab"]) {
+      const r = buildAdjustInput(fd({ ...ok, reason }), 1000);
+      expect("errors" in r && r.errors.reason, JSON.stringify(reason)).toEqual(reason.trim() === "" ? { code: "required" } : { code: "range", min: 3, max: 300 });
+    }
+    expect("input" in buildAdjustInput(fd({ ...ok, reason: "abc" }), 1000)).toBe(true);
+    const long = buildAdjustInput(fd({ ...ok, reason: "x".repeat(301) }), 1000);
+    expect("errors" in long && long.errors.reason).toEqual({ code: "range", min: 3, max: 300 });
+  });
+  it("[INV-09] removing more than is on hand is refused, exactly on hand is fine", () => {
+    const over = buildAdjustInput(fd({ ...ok, grams: "1001" }), 1000);
+    expect("errors" in over && over.errors.grams).toEqual({ code: "exceeds", max: 1000 });
+    expect("input" in buildAdjustInput(fd({ ...ok, grams: "1000" }), 1000)).toBe(true);
+  });
+  it("[INV-08] zero, negative, fractional and missing batch are refused", () => {
+    for (const grams of ["0", "-5", "1.5", ""]) {
+      const r = buildAdjustInput(fd({ ...ok, grams }), 1000);
+      expect("errors" in r && r.errors.grams, grams).toBeTruthy();
+    }
+    const nb = buildAdjustInput(fd({ ...ok, batch_id: "" }), 1000);
+    expect("errors" in nb && nb.errors.batch_id).toEqual({ code: "required" });
+  });
+});
+
+describe("display math", () => {
+  it("[INV-04] shrink is 1 - roasted/green, one decimal", () => {
+    expect(shrinkPercent(5000, 4250)).toBe(15);
+    expect(shrinkPercent(3000, 2531)).toBe(15.6);
+    expect(shrinkPercent(5000, 5000)).toBe(0);
+  });
+  it("[INV-04] shrink is null when it cannot be computed", () => {
+    expect(shrinkPercent(0, 10)).toBeNull();
+    expect(shrinkPercent(5000, Number.NaN)).toBeNull();
+    expect(shrinkPercent(5000, 5001)).toBeNull();
+  });
+  it("[INV-14] batch green cost is whole rupiah from grams and price per kg", () => {
+    expect(batchCostIdr(5000, 120000)).toBe(600000);
+    expect(batchCostIdr(333, 100001)).toBe(33300);
+    expect(batchCostIdr(1, 1)).toBe(0);
+  });
+  it("[INV-14] cost per kg of roasted coffee reflects shrink", () => {
+    expect(costPerKgRoastedIdr(600000, 4250)).toBe(141176);
+    expect(costPerKgRoastedIdr(600000, 0)).toBeNull();
+  });
+  it("[INV-13] totals per product add batches of the same product only", () => {
+    const rows = [
+      { product_id: "a", product_name: "A", green_g: 1000, roasted_g: 850, on_hand_g: 500, reserved_g: 100, available_g: 400 },
+      { product_id: "b", product_name: "B", green_g: 2000, roasted_g: 1700, on_hand_g: 0, reserved_g: 0, available_g: 0 },
+      { product_id: "a", product_name: "A", green_g: 1000, roasted_g: 840, on_hand_g: 300, reserved_g: 0, available_g: 300 },
+    ];
+    expect(totalsByProduct(rows)).toEqual([
+      { product_id: "a", product_name: "A", batches: 2, green_g: 2000, roasted_g: 1690, on_hand_g: 800, reserved_g: 100, available_g: 700 },
+      { product_id: "b", product_name: "B", batches: 1, green_g: 2000, roasted_g: 1700, on_hand_g: 0, reserved_g: 0, available_g: 0 },
+    ]);
+  });
+});

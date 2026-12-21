@@ -1,5 +1,6 @@
 import type { AdminListParams } from "../admin-list-query";
 import type { components } from "./schema";
+import type { BatchCompleteInput, BatchPlanInput, GreenLotInput, StockAdjustInput } from "../inventory-form";
 import type { Settings, SettingsUpdate } from "../settings-form";
 
 export type Session = components["schemas"]["Session"];
@@ -128,3 +129,47 @@ export async function adminUploadImage(csrfToken: string, file: File): Promise<s
   if (!res.ok) throw await toError(res);
   return ((await res.json()) as { path: string }).path;
 }
+
+export type GreenLot = components["schemas"]["GreenLot"];
+export type Batch = components["schemas"]["Batch"];
+export type BatchStatus = components["schemas"]["BatchStatus"];
+export type BatchStock = components["schemas"]["BatchStock"];
+export type InventoryReport = components["schemas"]["InventoryReport"];
+
+export type Paged<T> = { items: T[]; total: number; page: number; page_size: number };
+
+/** Walks every page of a paged list (100 per page) for selects and joins that need all rows. */
+export async function fetchAll<T>(get: (page: number) => Promise<Paged<T>>): Promise<T[]> {
+  const out: T[] = [];
+  for (let page = 1; ; page++) {
+    const res = await get(page);
+    out.push(...res.items);
+    if (res.items.length === 0 || out.length >= res.total) return out;
+  }
+}
+
+export const PAGE_SIZE = 20;
+
+export function adminListGreenLots(q: string | undefined, page: number, size = PAGE_SIZE) {
+  const p = new URLSearchParams({ page: String(page), page_size: String(size) });
+  if (q) p.set("q", q);
+  return send<Paged<GreenLot>>("GET", `/api/admin/green-lots?${p}`, null);
+}
+
+export const adminCreateGreenLot = (csrf: string, input: GreenLotInput) => send<GreenLot>("POST", "/api/admin/green-lots", csrf, input);
+
+export function adminListBatches(status: BatchStatus | undefined, page: number, size = PAGE_SIZE) {
+  const p = new URLSearchParams({ page: String(page), page_size: String(size) });
+  if (status) p.set("status", status);
+  return send<Paged<Batch>>("GET", `/api/admin/batches?${p}`, null);
+}
+
+export const adminPlanBatch = (csrf: string, input: BatchPlanInput) => send<Batch>("POST", "/api/admin/batches", csrf, input);
+
+export const adminCompleteBatch = (csrf: string, id: string, input: BatchCompleteInput) => send<Batch>("POST", `/api/admin/batches/${id}/complete`, csrf, input);
+
+export const adminCancelBatch = (csrf: string, id: string) => send<Batch>("POST", `/api/admin/batches/${id}/cancel`, csrf);
+
+export const adminAdjustStock = (csrf: string, input: StockAdjustInput) => send<BatchStock>("POST", "/api/admin/stock/adjust", csrf, input);
+
+export const adminInventoryReport = (includeEmpty: boolean) => send<InventoryReport>("GET", `/api/admin/inventory/report${includeEmpty ? "?include_empty=true" : ""}`, null);

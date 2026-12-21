@@ -42,7 +42,7 @@ type FieldProps = {
   hint?: string;
   messages: Messages;
   defaultValue: string | number | undefined;
-  type?: "text" | "number" | "time" | "tel";
+  type?: "text" | "number" | "time" | "tel" | "date";
   attrs?: React.InputHTMLAttributes<HTMLInputElement>;
   className?: string;
 };
@@ -64,7 +64,7 @@ export function Field({ name, text, hint, messages, defaultValue, type = "text",
         aria-invalid={err ? true : undefined}
         aria-describedby={describedBy}
         inputMode={numeric ? (attrs?.step && attrs.step !== 1 ? "decimal" : "numeric") : undefined}
-        className={`${input} ${numeric || type === "time" ? "font-mono tabular-nums" : ""}`}
+        className={`${input} ${numeric || type === "time" || type === "date" ? "font-mono tabular-nums" : ""}`}
         {...attrs}
       />
       {hint && <p id={`${name}-hint`} className="mt-1 text-xs text-muted">{hint}</p>}

@@ -8,6 +8,11 @@ export function formatRupiah(amount: number, lang: Locale = "en"): string {
   return "Rp " + new Intl.NumberFormat(intlTag[lang]).format(amount);
 }
 
+export const formatNumber = (n: number, lang: Locale = "en"): string => new Intl.NumberFormat(intlTag[lang]).format(n);
+
+/** Grams as kilograms, up to 3 decimals: 60000 -> "60 kg". */
+export const formatKg = (g: number, lang: Locale = "en"): string => `${formatNumber(g / 1000, lang)} kg`;
+
 /** Lowest price among active variants, or null when none is sellable. */
 export function startingPrice(variants: Variant[]): number | null {
   const prices = variants.filter((v) => v.is_active).map((v) => v.price_idr);

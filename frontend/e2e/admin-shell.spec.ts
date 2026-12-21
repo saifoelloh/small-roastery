@@ -13,9 +13,10 @@ test.describe("[ADM-02][ADM-03] admin navigation and dashboard", () => {
       await expect(nav(page).getByText(group, { exact: true })).toBeVisible();
     }
     const planned = nav(page).locator("[aria-disabled=true]");
-    expect(await planned.count()).toBeGreaterThanOrEqual(7);
+    expect(await planned.count()).toBe(4); // orders, payments, shipping, discounts; the stock modules are links now
     await expect(planned.first()).toContainText("Soon");
     await expect(nav(page).getByRole("link", { name: "Orders" })).toHaveCount(0);
+    for (const name of ["Green bean lots", "Roast batches", "Roasted stock"]) await expect(nav(page).getByRole("link", { name })).toBeVisible();
 
     await nav(page).getByRole("link", { name: "Products" }).click();
     await expect(page).toHaveURL(/\/admin\/products$/);

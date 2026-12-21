@@ -13,9 +13,9 @@ export const navGroups: NavGroup[] = [
   {
     key: "stock",
     items: [
-      { key: "greenLots", icon: Sprout },
-      { key: "roastBatches", icon: Flame },
-      { key: "roastedStock", icon: Warehouse },
+      { key: "greenLots", icon: Sprout, href: "/admin/green-lots" },
+      { key: "roastBatches", icon: Flame, href: "/admin/batches" },
+      { key: "roastedStock", icon: Warehouse, href: "/admin/stock" },
     ],
   },
   {

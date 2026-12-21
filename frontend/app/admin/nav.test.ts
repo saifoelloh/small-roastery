@@ -19,6 +19,13 @@ describe("activeHref", () => {
     const planned = navGroups.flatMap((g) => g.items).filter((i) => !i.href);
     expect(planned.length).toBeGreaterThan(0);
   });
+  it("[ADM-04] the stock items link to the inventory pages", () => {
+    const hrefs = Object.fromEntries(navGroups.flatMap((g) => g.items).map((i) => [i.key, i.href]));
+    expect(hrefs.greenLots).toBe("/admin/green-lots");
+    expect(hrefs.roastBatches).toBe("/admin/batches");
+    expect(hrefs.roastedStock).toBe("/admin/stock");
+    expect(activeHref("/admin/batches")).toBe("/admin/batches");
+  });
   it("[ADM-02][I18N-01] every item has an icon, and a label and hint in both languages", () => {
     for (const item of navGroups.flatMap((g) => g.items)) {
       expect(item.icon, item.key).toBeTruthy();
