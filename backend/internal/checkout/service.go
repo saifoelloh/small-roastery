@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"smallroastery/internal/captcha"
@@ -203,6 +204,7 @@ func (s *Service) place(ctx context.Context, p plan) (placed, error) {
 
 	// Step 5: voucher.
 	var disc int64
+	var voucherID pgtype.UUID
 	if p.n.voucher != "" {
 		res, err := s.d.Discount.Apply(ctx, tx, discount.Input{
 			Code: p.n.voucher, Subtotal: subtotal, ShippingCost: p.rate.CostIDR, Email: p.n.email, Phone: p.n.phone, Now: p.now,
@@ -214,7 +216,8 @@ func (s *Service) place(ctx context.Context, p plan) (placed, error) {
 			return placed{}, &Failure{Kind: ErrVoucherInvalid, Message: "kode voucher tidak bisa dipakai", VoucherReason: res.Reason}
 		}
 		// PRD "aturan hitung": a discount never exceeds the subtotal (also an orders CHECK).
-		disc = min(res.DiscountIDR, subtotal)
+		disc = clampDiscount(res, subtotal)
+		voucherID = pgtype.UUID{Bytes: res.VoucherID, Valid: true}
 	}
 
 	// Step 6: price, then insert with the unique code.
@@ -245,7 +248,7 @@ func (s *Service) place(ctx context.Context, p plan) (placed, error) {
 			return fmt.Errorf("transfer amount %d differs from allocated %d", transfer, amount)
 		}
 		number, err = orders.InsertWithUniqueNumber(ctx, sp, gen, func(ctx context.Context, sp pgx.Tx, number string) error {
-			params, err := orderParams(p, orderID, number, token, snapshot, subtotal, disc, code, transfer)
+			params, err := orderParams(p, orderID, number, token, snapshot, subtotal, disc, code, transfer, voucherID)
 			if err != nil {
 				return err
 			}

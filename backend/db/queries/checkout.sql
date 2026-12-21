@@ -29,11 +29,11 @@ INSERT INTO orders (
     id, order_number, tracking_token, status, customer_name, email, email_normalized, phone_e164, address,
     destination_area_id, postal_code, subtotal_idr, discount_idr, shipping_cost_idr, unique_code, transfer_amount_idr,
     total_weight_g, shipping_snapshot, cap_date, expires_at, idempotency_key, courier_class, dest_lat, dest_lng,
-    est_ship_date, request_hash, created_at)
+    est_ship_date, request_hash, created_at, voucher_id, note)
 VALUES (@id, @order_number, @tracking_token, 'AWAITING_PAYMENT', @customer_name, @email, @email_normalized, @phone_e164,
         @address, @destination_area_id, @postal_code, @subtotal_idr, @discount_idr, @shipping_cost_idr, @unique_code,
         @transfer_amount_idr, @total_weight_g, @shipping_snapshot, @cap_date, @expires_at, @idempotency_key,
-        @courier_class, @dest_lat, @dest_lng, @est_ship_date, @request_hash, @created_at)
+        @courier_class, @dest_lat, @dest_lng, @est_ship_date, @request_hash, @created_at, sqlc.narg('voucher_id'), sqlc.narg('note'))
 RETURNING id;
 
 -- name: InsertOrderItem :one

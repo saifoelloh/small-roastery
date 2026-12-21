@@ -94,11 +94,11 @@ INSERT INTO orders (
     id, order_number, tracking_token, status, customer_name, email, email_normalized, phone_e164, address,
     destination_area_id, postal_code, subtotal_idr, discount_idr, shipping_cost_idr, unique_code, transfer_amount_idr,
     total_weight_g, shipping_snapshot, cap_date, expires_at, idempotency_key, courier_class, dest_lat, dest_lng,
-    est_ship_date, request_hash, created_at)
+    est_ship_date, request_hash, created_at, voucher_id, note)
 VALUES ($1, $2, $3, 'AWAITING_PAYMENT', $4, $5, $6, $7,
         $8, $9, $10, $11, $12, $13, $14,
         $15, $16, $17, $18, $19, $20,
-        $21, $22, $23, $24, $25, $26)
+        $21, $22, $23, $24, $25, $26, $27, $28)
 RETURNING id
 `
 
@@ -129,6 +129,8 @@ type CreateCheckoutOrderParams struct {
 	EstShipDate       pgtype.Date
 	RequestHash       string
 	CreatedAt         time.Time
+	VoucherID         pgtype.UUID
+	Note              *string
 }
 
 func (q *Queries) CreateCheckoutOrder(ctx context.Context, arg CreateCheckoutOrderParams) (uuid.UUID, error) {
@@ -159,6 +161,8 @@ func (q *Queries) CreateCheckoutOrder(ctx context.Context, arg CreateCheckoutOrd
 		arg.EstShipDate,
 		arg.RequestHash,
 		arg.CreatedAt,
+		arg.VoucherID,
+		arg.Note,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)

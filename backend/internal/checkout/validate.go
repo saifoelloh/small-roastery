@@ -85,26 +85,10 @@ func validate(in Input) (normalized, error) {
 	if !keyRe.MatchString(in.IdempotencyKey) {
 		return n, invalid("Idempotency-Key harus 16 sampai 128 karakter A-Z a-z 0-9 _ -")
 	}
-	if len(in.Items) < 1 || len(in.Items) > maxLines {
-		return n, invalid("items harus 1 sampai %d baris", maxLines)
-	}
-	qty := map[uuid.UUID]int{}
-	for _, it := range in.Items {
-		if it.Qty < 1 || it.Qty > maxQty {
-			return n, invalid("qty harus 1 sampai %d", maxQty)
-		}
-		if _, seen := qty[it.VariantID]; !seen {
-			n.items = append(n.items, Item{VariantID: it.VariantID})
-		}
-		if qty[it.VariantID] += it.Qty; qty[it.VariantID] > maxQty {
-			return n, invalid("qty per varian maksimal %d", maxQty)
-		}
-	}
-	for i := range n.items {
-		n.items[i].Qty = qty[n.items[i].VariantID]
-	}
-
 	var err error
+	if n.items, err = mergeItems(in.Items); err != nil {
+		return n, err
+	}
 	n.in = in
 	if n.in.CustomerName, err = textField("nama", in.CustomerName, 1, maxNameLen, false); err != nil {
 		return n, err
@@ -187,4 +171,28 @@ func fingerprint(n normalized) string {
 		n.in.DestLat, n.in.DestLng, n.in.Courier, n.in.Service, string(n.in.Class), n.voucher, n.in.Note})
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
+}
+
+// mergeItems validates the cart and merges lines per variant, in first-seen order.
+func mergeItems(in []Item) ([]Item, error) {
+	if len(in) < 1 || len(in) > maxLines {
+		return nil, invalid("items harus 1 sampai %d baris", maxLines)
+	}
+	qty := map[uuid.UUID]int{}
+	var out []Item
+	for _, it := range in {
+		if it.Qty < 1 || it.Qty > maxQty {
+			return nil, invalid("qty harus 1 sampai %d", maxQty)
+		}
+		if _, seen := qty[it.VariantID]; !seen {
+			out = append(out, Item{VariantID: it.VariantID})
+		}
+		if qty[it.VariantID] += it.Qty; qty[it.VariantID] > maxQty {
+			return nil, invalid("qty per varian maksimal %d", maxQty)
+		}
+	}
+	for i := range out {
+		out[i].Qty = qty[out[i].VariantID]
+	}
+	return out, nil
 }

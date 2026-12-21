@@ -127,7 +127,7 @@ func numeric(f *float64) (pgtype.Numeric, error) {
 	return n, nil
 }
 
-func orderParams(p plan, id uuid.UUID, number, token string, snapshot []byte, subtotal, disc int64, code int, transfer int64) (dbgen.CreateCheckoutOrderParams, error) {
+func orderParams(p plan, id uuid.UUID, number, token string, snapshot []byte, subtotal, disc int64, code int, transfer int64, voucherID pgtype.UUID) (dbgen.CreateCheckoutOrderParams, error) {
 	lat, err := numeric(p.n.in.DestLat)
 	if err != nil {
 		return dbgen.CreateCheckoutOrderParams{}, err
@@ -142,6 +142,14 @@ func orderParams(p plan, id uuid.UUID, number, token string, snapshot []byte, su
 		PostalCode: p.n.in.PostalCode, SubtotalIdr: subtotal, DiscountIdr: disc, ShippingCostIdr: p.rate.CostIDR,
 		UniqueCode: int32(code), TransferAmountIdr: transfer, TotalWeightG: int32(p.weight), ShippingSnapshot: snapshot,
 		CapDate: pgDate(p.capDate), ExpiresAt: p.expiresAt, IdempotencyKey: p.n.in.IdempotencyKey, CourierClass: string(p.rate.Class),
-		DestLat: lat, DestLng: lng, EstShipDate: pgDate(p.estShip), RequestHash: p.n.hash, CreatedAt: p.now,
+		DestLat: lat, DestLng: lng, EstShipDate: pgDate(p.estShip), RequestHash: p.n.hash, CreatedAt: p.now, VoucherID: voucherID, Note: noteOrNil(p.n.in.Note),
 	}, nil
+}
+
+// noteOrNil stores an empty (already trimmed) note as NULL.
+func noteOrNil(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }

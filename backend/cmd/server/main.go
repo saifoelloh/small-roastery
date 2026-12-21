@@ -25,6 +25,7 @@ import (
 	"smallroastery/internal/inventory"
 	"smallroastery/internal/media"
 	"smallroastery/internal/notify"
+	"smallroastery/internal/orderflow"
 	"smallroastery/internal/orders"
 	"smallroastery/internal/settings"
 	"smallroastery/internal/shipping"
@@ -51,7 +52,7 @@ func run(ctx context.Context, cmd string, args []string) error {
 	case "api":
 		return runAPI(ctx)
 	case "worker":
-		return errors.New("worker not implemented yet")
+		return runWorker(ctx)
 	case "migrate", "admin-create", "admin-reset-password":
 		pool, err := openPool(ctx)
 		if err != nil {
@@ -128,6 +129,13 @@ func runAPI(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	flowSvc, err := orderflow.New(orderflow.Deps{
+		Pool: pool, Clock: clock.System{}, Settings: settingsSvc, Inventory: invSvc, Discount: discount.NewService(pool, clock.System{}),
+		Orders: orders.NewService(clock.System{}), Notifier: notifier, PublicBaseURL: os.Getenv("PUBLIC_BASE_URL"),
+	})
+	if err != nil {
+		return err
+	}
 	handler := httpserver.New(httpserver.Deps{
 		Auth:             auth.NewService(pool, clock.System{}),
 		Media:            media.NewStore(uploadDir()),
@@ -137,6 +145,7 @@ func runAPI(ctx context.Context) error {
 		ShippingProvider: provider,
 		RateCache:        rateCache,
 		Checkout:         checkoutSvc,
+		Flow:             flowSvc,
 		DailyCapFull:     checkoutSvc.DailyCapFull,
 		Captcha:          verifier,
 		Notifier:         notifier,

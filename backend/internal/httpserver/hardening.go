@@ -32,14 +32,16 @@ type LimitRule struct {
 
 type OrderLimitsConfig struct {
 	Order, Lookup, Claim LimitRule
+	Voucher              LimitRule // zero Limit leaves the route unguarded
 }
 
-// DefaultOrderLimits: 10 orders, 20 lookups and 30 payment claims per hour per IP (CHK-08).
+// DefaultOrderLimits: 10 orders, 20 lookups, 30 payment claims and 60 voucher previews per hour per IP (CHK-08).
 func DefaultOrderLimits() OrderLimitsConfig {
 	return OrderLimitsConfig{
-		Order:  LimitRule{Limit: 10, Window: time.Hour},
-		Lookup: LimitRule{Limit: 20, Window: time.Hour},
-		Claim:  LimitRule{Limit: 30, Window: time.Hour},
+		Order:   LimitRule{Limit: 10, Window: time.Hour},
+		Lookup:  LimitRule{Limit: 20, Window: time.Hour},
+		Claim:   LimitRule{Limit: 30, Window: time.Hour},
+		Voucher: LimitRule{Limit: 60, Window: time.Hour},
 	}
 }
 
@@ -54,9 +56,13 @@ func NewOrderLimits(clk clock.Clock, cfg OrderLimitsConfig) *OrderLimits {
 		"POST /api/orders":                             cfg.Order,
 		"POST /api/orders/lookup":                      cfg.Lookup,
 		"POST /api/orders/track/{token}/claim-payment": cfg.Claim,
+		"POST /api/vouchers/validate":                  cfg.Voucher,
 	}
 	l := &OrderLimits{byPattern: map[string]*ratelimit.Limiter{}, window: map[string]time.Duration{}}
 	for p, r := range rules {
+		if r.Limit <= 0 {
+			continue
+		}
 		l.byPattern[p] = ratelimit.New(clk, r.Limit, r.Window)
 		l.window[p] = r.Window
 	}

@@ -107,6 +107,8 @@ type Order struct {
 	ClaimAlertSentAt  pgtype.Timestamptz
 	CreatedAt         time.Time
 	RequestHash       string
+	VoucherID         pgtype.UUID
+	Note              *string
 }
 
 type OrderItem struct {
