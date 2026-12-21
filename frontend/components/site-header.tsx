@@ -66,6 +66,7 @@ export function SiteFooter({ lang }: { lang: Locale }) {
           <ul>
             <li><Link href={`${localePath(lang, "/")}#how-to-order`} className={link}>{t.footer.howToOrder}</Link></li>
             <li><Link href={`${localePath(lang, "/")}#faq`} className={link}>{t.footer.faq}</Link></li>
+            <li><Link href={localePath(lang, "/cek-pesanan")} className={link}>{t.footer.checkOrder}</Link></li>
           </ul>
         </nav>
       </div>

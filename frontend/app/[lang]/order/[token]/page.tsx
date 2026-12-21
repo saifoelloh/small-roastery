@@ -1,32 +1,37 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { OrderPage } from "@/components/order/order-page";
 import { getDict } from "@/lib/i18n/dict";
 import { hasLocale } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/order/[token]">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
-  return { title: getDict(lang).orderPlaceholder.title, robots: { index: false, follow: false } };
+  return { title: getDict(lang).order.title, robots: { index: false, follow: false } };
 }
 
-// Placeholder until the payment and tracking page is built; it only has to exist so checkout can redirect here.
 async function Order({ params }: { params: PageProps<"/[lang]/order/[token]">["params"] }) {
-  const { lang } = await params;
+  const { lang, token } = await params;
   if (!hasLocale(lang)) notFound();
-  const t = getDict(lang).orderPlaceholder;
-  return (
-    <>
-      <h1 className="mb-4 font-serif text-3xl font-bold text-bean">{t.title}</h1>
-      <p className="text-muted">{t.body}</p>
-    </>
-  );
+  return <OrderPage lang={lang} token={token} t={getDict(lang).order} />;
 }
 
-export default function OrderPage({ params }: PageProps<"/[lang]/order/[token]">) {
+// The token is read at request time, so the page content streams in behind this boundary. The fallback is the only HTML
+// a visitor without JavaScript keeps, and it cannot know the language, so its notice is in both.
+export default function OrderRoute({ params }: PageProps<"/[lang]/order/[token]">) {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <Suspense fallback={<p className="text-muted">…</p>}>
+    <main className="mx-auto min-h-[32rem] max-w-5xl px-4 py-8">
+      <Suspense
+        fallback={
+          <>
+            <div aria-hidden className="h-9 w-48 rounded bg-surface" />
+            <noscript>
+              <p className="text-bean">{getDict("en").order.noscript} / {getDict("id").order.noscript}</p>
+            </noscript>
+          </>
+        }
+      >
         <Order params={params} />
       </Suspense>
     </main>
