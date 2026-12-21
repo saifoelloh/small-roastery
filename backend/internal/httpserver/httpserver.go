@@ -16,6 +16,7 @@ import (
 	"smallroastery/internal/auth"
 	"smallroastery/internal/captcha"
 	"smallroastery/internal/catalog"
+	"smallroastery/internal/checkout"
 	"smallroastery/internal/clock"
 	"smallroastery/internal/inventory"
 	"smallroastery/internal/media"
@@ -34,6 +35,7 @@ const (
 type Deps struct {
 	Auth         *auth.Service
 	Catalog      *catalog.Service
+	Checkout     *checkout.Service // POST /api/orders; nil answers 501
 	Inventory    *inventory.Service
 	Settings     *settings.Service
 	Media        *media.Store

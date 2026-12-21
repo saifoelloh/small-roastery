@@ -35,7 +35,7 @@ func TestLedgerAppendOnly(t *testing.T) {
 func TestLedgerShapeConstraints(t *testing.T) {
 	f := newFx(t)
 	b := f.roasted(f.product("FILTER"), 1000, today)
-	order := uuid.New()
+	order := f.order()
 	cases := []struct {
 		name string
 		sql  string

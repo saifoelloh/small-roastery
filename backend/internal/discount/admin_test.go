@@ -344,7 +344,7 @@ func TestUsageInvariantProperty(t *testing.T) {
 			}
 			orders := make([]uuid.UUID, 6)
 			for i := range orders {
-				orders[i] = uuid.New()
+				orders[i] = e.order(rt)
 			}
 			live := map[uuid.UUID]bool{}
 			steps := rapid.IntRange(1, 25).Draw(rt, "steps")

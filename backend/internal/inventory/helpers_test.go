@@ -134,7 +134,23 @@ func (f *fx) inTx(fn func(tx pgx.Tx) error) error {
 	return tx.Commit(f.ctx)
 }
 
+// order inserts a real order row (ledger rows point at orders) and returns its id.
+func (f *fx) order() uuid.UUID {
+	f.t.Helper()
+	id := uuid.New()
+	if err := testutil.EnsureOrder(f.ctx, f.pool, id); err != nil {
+		f.t.Fatal(err)
+	}
+	return id
+}
+
+// ensure makes sure the order exists before ledger rows reference it; safe to call from goroutines.
+func (f *fx) ensure(order uuid.UUID) error { return testutil.EnsureOrder(f.ctx, f.pool, order) }
+
 func (f *fx) reserve(order uuid.UUID, needs ...inventory.Need) ([]inventory.Allocation, error) {
+	if err := f.ensure(order); err != nil {
+		return nil, err
+	}
 	var out []inventory.Allocation
 	err := f.inTx(func(tx pgx.Tx) (err error) {
 		out, err = f.svc.Reserve(f.ctx, tx, order, needs)
@@ -144,10 +160,16 @@ func (f *fx) reserve(order uuid.UUID, needs ...inventory.Need) ([]inventory.Allo
 }
 
 func (f *fx) release(order uuid.UUID) error {
+	if err := f.ensure(order); err != nil {
+		return err
+	}
 	return f.inTx(func(tx pgx.Tx) error { return f.svc.Release(f.ctx, tx, order) })
 }
 
 func (f *fx) sold(order uuid.UUID) error {
+	if err := f.ensure(order); err != nil {
+		return err
+	}
 	return f.inTx(func(tx pgx.Tx) error { return f.svc.Sold(f.ctx, tx, order) })
 }
 

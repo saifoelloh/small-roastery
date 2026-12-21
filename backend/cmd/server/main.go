@@ -18,11 +18,14 @@ import (
 	"smallroastery/internal/auth"
 	"smallroastery/internal/captcha"
 	"smallroastery/internal/catalog"
+	"smallroastery/internal/checkout"
 	"smallroastery/internal/clock"
+	"smallroastery/internal/discount"
 	"smallroastery/internal/httpserver"
 	"smallroastery/internal/inventory"
 	"smallroastery/internal/media"
 	"smallroastery/internal/notify"
+	"smallroastery/internal/orders"
 	"smallroastery/internal/settings"
 	"smallroastery/internal/shipping"
 )
@@ -115,6 +118,16 @@ func runAPI(ctx context.Context) error {
 		return err
 	}
 	outbox := notify.NewPostgresOutbox(pool)
+	notifier := notify.NewNotifier(mailer, alerter, outbox, os.Getenv("ADMIN_EMAIL"))
+	rateCache := shipping.NewPostgresRateCache(pool, clock.System{})
+	checkoutSvc, err := checkout.New(checkout.Deps{
+		Pool: pool, Clock: clock.System{}, Settings: settingsSvc, Inventory: invSvc, Discount: discount.NewService(pool, clock.System{}),
+		Orders: orders.NewService(clock.System{}), Provider: provider, RateCache: rateCache, Captcha: verifier, Notifier: notifier,
+		PublicBaseURL: os.Getenv("PUBLIC_BASE_URL"),
+	})
+	if err != nil {
+		return err
+	}
 	handler := httpserver.New(httpserver.Deps{
 		Auth:             auth.NewService(pool, clock.System{}),
 		Media:            media.NewStore(uploadDir()),
@@ -122,9 +135,11 @@ func runAPI(ctx context.Context) error {
 		Inventory:        invSvc,
 		Settings:         settingsSvc,
 		ShippingProvider: provider,
-		RateCache:        shipping.NewPostgresRateCache(pool, clock.System{}),
+		RateCache:        rateCache,
+		Checkout:         checkoutSvc,
+		DailyCapFull:     checkoutSvc.DailyCapFull,
 		Captcha:          verifier,
-		Notifier:         notify.NewNotifier(mailer, alerter, outbox, os.Getenv("ADMIN_EMAIL")),
+		Notifier:         notifier,
 		OrderLimits:      httpserver.NewOrderLimits(clock.System{}, httpserver.DefaultOrderLimits()),
 		ProviderMode:     mode,
 		DevRoutes:        devRoutesEnabled(),

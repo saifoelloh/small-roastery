@@ -72,8 +72,31 @@ func (e env) inTx(t testing.TB, fn func(pgx.Tx)) {
 	}
 }
 
+// order inserts a real order and returns its id (usages point at orders).
+func (e env) order(t interface {
+	Helper()
+	Fatal(...any)
+}) uuid.UUID {
+	t.Helper()
+	id := uuid.New()
+	e.ensure(t, id)
+	return id
+}
+
+// ensure makes sure the order exists before a usage references it.
+func (e env) ensure(t interface {
+	Helper()
+	Fatal(...any)
+}, id uuid.UUID) {
+	t.Helper()
+	if err := testutil.EnsureOrder(context.Background(), e.pool, id); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func (e env) apply(t testing.TB, in Input, order uuid.UUID) Result {
 	t.Helper()
+	e.ensure(t, order)
 	var res Result
 	e.inTx(t, func(tx pgx.Tx) {
 		var err error
@@ -330,6 +353,10 @@ func TestApplyConcurrent(t *testing.T) {
 		var wg sync.WaitGroup
 		var okc atomic.Int32
 		start := make(chan struct{})
+		ords := make([]uuid.UUID, n)
+		for i := range ords {
+			ords[i] = e.order(t)
+		}
 		for i := range n {
 			wg.Add(1)
 			go func() {
@@ -341,7 +368,7 @@ func TestApplyConcurrent(t *testing.T) {
 					t.Error(err)
 					return
 				}
-				res, err := e.svc.Apply(ctx, tx, in(i), uuid.New())
+				res, err := e.svc.Apply(ctx, tx, in(i), ords[i])
 				if err != nil {
 					_ = tx.Rollback(ctx)
 					t.Error(err)
@@ -438,6 +465,7 @@ func TestRelease(t *testing.T) {
 	e := newEnv(t)
 	ctx := t.Context()
 	release := func(order uuid.UUID) bool {
+		e.ensure(t, order)
 		var released bool
 		e.inTx(t, func(tx pgx.Tx) {
 			var err error
@@ -501,6 +529,7 @@ func TestRetake(t *testing.T) {
 	e := newEnv(t)
 	ctx := t.Context()
 	retake := func(in Input, order uuid.UUID) Result {
+		e.ensure(t, order)
 		var res Result
 		e.inTx(t, func(tx pgx.Tx) {
 			var err error

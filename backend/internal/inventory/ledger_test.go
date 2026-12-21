@@ -332,7 +332,7 @@ func TestReserveRollsBackWithCallerTx(t *testing.T) {
 	p := f.product("FILTER")
 	b := f.roasted(p, 100, today)
 	err := f.inTx(func(tx pgx.Tx) error {
-		if _, err := f.svc.Reserve(f.ctx, tx, uuid.New(), []inventory.Need{need(p, 60)}); err != nil {
+		if _, err := f.svc.Reserve(f.ctx, tx, f.order(), []inventory.Need{need(p, 60)}); err != nil {
 			return err
 		}
 		return errors.New("later step failed")

@@ -106,6 +106,7 @@ type Order struct {
 	ClaimUndoneAt     pgtype.Timestamptz
 	ClaimAlertSentAt  pgtype.Timestamptz
 	CreatedAt         time.Time
+	RequestHash       string
 }
 
 type OrderItem struct {
