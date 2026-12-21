@@ -24,16 +24,16 @@ P0 = jalur kritis checkout -> kirim. P1 = perlu sebelum rilis. P2 = sesudahnya.
 - [x] W1-A BE-20/21/22 inventori + FIFO ledger (P0), migrasi 00100-00199. Digabung ke tree utama.
 - [x] W1-B BE-31 diskon/voucher + admin voucher (P0), migrasi 00200-00299. Digabung. HTTP voucher masih stub.
 - [x] W1-C BE-11 settings + /api/store + shipping HTTP + halaman admin Pengaturan (P0). Digabung.
-- [ ] W1-D FE-20 admin inventori UI (P0). Backend siap; belum ada UI.
+- [x] W1-D FE-20 admin inventori UI (P0). Selesai; biaya per batch ditunda (CR-06).
 - [x] W1-D2 adapter Postgres (outbox, rate cache), captcha fake, rate limit order, /dev/outbox, migrasi 00500-00599. Digabung.
 - [x] W1-E keranjang frontend (tree utama, frontend/ saja).
 - [x] GATE W1 (2026-12-22): gofmt, vet, go test -race semua paket hijau (Postgres lokal via TESTPG_DSN); frontend lint, typecheck, vitest 155, gen:api:check hijau; Playwright penuh 133 hijau di DB sementara, API tanpa DEMO_STOCK.
 
 ### Wave 2
-- [ ] W2-A BE-40/41/42/43/44 order, state machine, kode unik, createOrder, expiry worker (P0), migrasi 00300-00399.
-- [ ] W2-B BE-45/50/51 tracking, cek pesanan, klaim bayar, operasi admin order, resi, selesai otomatis (P0).
-- [ ] W2-C BE-53 hardening: rate limit order, Turnstile fake, header keamanan (P1).
-- [ ] W2-D FE-30 keranjang + checkout (P0), FE-31 halaman order/tracking (P0).
+- [x] W2-A BE-40..44 order, state machine, kode unik, createOrder, expiry worker (P0).
+- [x] W2-B BE-45/50/51 tracking, cek pesanan, klaim bayar, operasi admin order (P0).
+- [~] W2-C BE-53 hardening selesai; sisa: HTTP admin voucher + dashboard masih stub 501.
+- [~] W2-D FE-30 checkout selesai; FE-31 halaman order/tracking + cek pesanan belum.
 
 ### Wave 3
 - [ ] W3-A FE-40 admin order (antrean, approve, recover, proses, resi, refund, alamat, dashboard) (P0).
@@ -71,3 +71,6 @@ Agent utama jadi orkestrator. Tiap wave menjalankan agent per peran (BE, FE, pro
 - 2026-12-22 W2-A2 (BE-43 createOrder) + W1-D (FE-20 admin inventori) lolos gerbang. Keputusan: (1) diskon voucher SHIPPING tetap di-clamp ke subtotal (sesuai PRD + CHECK DB); `/vouchers/validate` WAJIB memakai fungsi hitung yang sama supaya preview = order (DSC-07), dikerjakan di W2-C. (2) `note` pembeli disimpan: kolom `orders.note` (maks 500) + tampil di admin order (BE-51). (3) `PUBLIC_BASE_URL` diterima, dicatat di README/.env.example tanpa nilai rahasia. (4) FE memakai kode error dan i18n sendiri, bukan pesan server. (5) dest_lat/lng float32 diterima (presisi ~1 cm). (6) FK order `DEFERRABLE INITIALLY DEFERRED` diterima; BE-44 `expireOrders` wajib kunci `daily_order_counter` lebih dulu (anti deadlock). (7) Kolom biaya per batch di UI FE-20 dihitung di klien (melanggar aturan logika di backend): dihapus dari UI sekarang; INV-14 (P2) masuk backlog CR-06 menunggu perubahan kontrak oleh owner. (8) Asumsi checklist UX A1-A30 dipakai sebagaimana ditulis agent design, kecuali bila bentrok dengan PRD (agent FE wajib melapor).
 - CR-06 [FE-20] biaya per batch (FIFO) di laporan inventori: butuh `cost_idr`/`cost_per_kg_roasted_idr` di kontrak (butuh persetujuan owner) lalu tampil di UI.
 - CR-07 [FE-20] dashboard masih bertuliskan "coming soon" untuk langkah catat lot green; ukuran halaman 10/20/50/100 (ADM-09) di daftar lot/batch belum ada; edit/hapus lot belum ada UI.
+- 2026-12-22 W2-B (BE-44/45/50/51) + FE-30 lolos gerbang (backend -race semua paket; frontend vitest 216, e2e 184). Keputusan: audit action `order.shipment_edit` untuk koreksi resi diterima; rate limit voucher 60/jam/IP diterima; `playwright workers: 1` diterima (spec berbagi satu baris settings); captcha site key tetap `dev-ok` di FE sampai LIVE-03, CR-08: API perlu mengekspos mode captcha; CR-09: endpoint kutipan total sebelum order (total checkout kini hitungan tampilan); CR-10: peta pin sungguhan butuh library+tile (owner), sekarang tombol "Pakai lokasi saya"; teks janji kirim /api/store hanya Inggris, FE menyusun dari field terstruktur. Test voucher-stub di checkout.spec diganti ke perilaku API asli (unknown code -> not_found). 
+- 2026-12-22 `make traceability` exit 1: 16 requirement MVP belum bertag (BLG-01..08, CAT-03, NFR-01/02/04/06/08, NTF-06, SHP-12). Wajib dituntaskan sebelum W3-E (implementasi + tag, atau putuskan di luar MVP dengan alasan).
+- Catatan: e2e.sh memakai port tetap 18080/3100, jadi satu agent e2e pada satu waktu.
