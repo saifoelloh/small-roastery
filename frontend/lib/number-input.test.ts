@@ -8,7 +8,7 @@ describe("[INV-01][DSC-01][CAT-13] wholeNumber", () => {
   });
 
   it("keeps a decimal from passing as a whole number", () => {
-    for (const v of ["12.5", "12,5", "0.500", "1.000,50", "1.50.000", "", "abc"]) expect(Number.isInteger(wholeNumber(v)) && v !== "", v).toBe(false);
+    for (const v of ["12.5", "12,5", "0.500", "075.000", "0100.000", "50.00", "1e3", "0x1F4", "1.000,50", "1.50.000", "", "abc"]) expect(Number.isInteger(wholeNumber(v)) && v !== "", v).toBe(false);
   });
 
   it("is what the green lot price goes through", () => {

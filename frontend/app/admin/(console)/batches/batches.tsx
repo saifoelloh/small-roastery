@@ -175,7 +175,7 @@ function BatchItem({ batch, i, onChanged }: { batch: Batch; i: Inv; onChanged: (
   const form = useInvForm(i);
   const messages = messagesFor(form.errors, i, lang);
   const n = (v: number) => formatNumber(v, lang);
-  const live = shrinkPercent(batch.green_g, roasted === "" ? Number.NaN : wholeNumber(roasted));
+  const live = shrinkPercent(batch.green_g, roasted.trim() === "" ? Number.NaN : wholeNumber(roasted));
 
   async function onComplete(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
