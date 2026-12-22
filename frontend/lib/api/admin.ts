@@ -1,4 +1,6 @@
 import type { AdminListParams } from "../admin-list-query";
+import { orderListQuery, type AddressInput, type AdminOrder, type AdminOrderSummary, type NoteInput, type OrderListParams, type ShipmentInput } from "../admin-orders";
+import type { Voucher, VoucherInput } from "../voucher-form";
 import type { components } from "./schema";
 import type { BatchCompleteInput, BatchPlanInput, GreenLotInput, StockAdjustInput } from "../inventory-form";
 import type { Settings, SettingsUpdate } from "../settings-form";
@@ -173,3 +175,36 @@ export const adminCancelBatch = (csrf: string, id: string) => send<Batch>("POST"
 export const adminAdjustStock = (csrf: string, input: StockAdjustInput) => send<BatchStock>("POST", "/api/admin/stock/adjust", csrf, input);
 
 export const adminInventoryReport = (includeEmpty: boolean) => send<InventoryReport>("GET", `/api/admin/inventory/report${includeEmpty ? "?include_empty=true" : ""}`, null);
+
+export type OrderPage = Paged<AdminOrderSummary>;
+
+export const adminListOrders = (p: OrderListParams) => send<OrderPage>("GET", `/api/admin/orders?${orderListQuery(p)}`, null);
+
+export const adminGetOrder = (id: string) => send<AdminOrder>("GET", `/api/admin/orders/${id}`, null);
+
+/** `path` is the action's URL segment from actionSpecs, e.g. "return-to-pending". */
+export const adminOrderAction = (csrf: string, id: string, path: string, body: NoteInput) => send<AdminOrder>("POST", `/api/admin/orders/${id}/${path}`, csrf, body);
+
+export const adminSetShipment = (csrf: string, id: string, input: ShipmentInput) => send<AdminOrder>("PATCH", `/api/admin/orders/${id}/shipment`, csrf, input);
+
+export const adminSetAddress = (csrf: string, id: string, input: AddressInput) => send<AdminOrder>("PATCH", `/api/admin/orders/${id}/address`, csrf, input);
+
+export type Dashboard = components["schemas"]["Dashboard"];
+
+export const adminDashboard = () => send<Dashboard>("GET", "/api/admin/dashboard", null);
+
+export function adminListVouchers(q: string | undefined, isActive: boolean | undefined, page: number, size = PAGE_SIZE) {
+  const p = new URLSearchParams({ page: String(page), page_size: String(size) });
+  if (q) p.set("q", q);
+  if (isActive !== undefined) p.set("is_active", String(isActive));
+  return send<Paged<Voucher>>("GET", `/api/admin/vouchers?${p}`, null);
+}
+
+export const adminCreateVoucher = (csrf: string, input: VoucherInput) => send<Voucher>("POST", "/api/admin/vouchers", csrf, input);
+
+export const adminUpdateVoucher = (csrf: string, id: string, input: VoucherInput) => send<Voucher>("PUT", `/api/admin/vouchers/${id}`, csrf, input);
+
+export async function adminDeleteVoucher(csrf: string, id: string): Promise<void> {
+  const res = await fetch(`/api/admin/vouchers/${id}`, { method: "DELETE", credentials: "same-origin", headers: { "X-CSRF-Token": csrf } });
+  if (!res.ok) throw await toError(res);
+}

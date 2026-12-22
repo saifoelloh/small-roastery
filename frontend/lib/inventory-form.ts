@@ -30,7 +30,7 @@ function isDate(v: string): boolean {
   return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
 }
 
-class Reader {
+export class Reader {
   errors: InvErrors = {};
   constructor(private d: FormData) {}
   fail(name: string, e: InvError) {

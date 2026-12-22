@@ -17,7 +17,7 @@ export const ghostBtn = "inline-flex min-h-11 items-center justify-center rounde
 export const tabLink = (on: boolean) => `inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${on ? "border-bean bg-bean text-cream" : "border-sand bg-white text-bean hover:border-bean"}`;
 export const dd = "font-mono tabular-nums text-bean";
 
-const TEXT_FIELDS = new Set(["supplier", "profile", "note", "reason"]);
+const TEXT_FIELDS = new Set(["supplier", "profile", "note", "reason", "courier", "service", "tracking_number", "text"]);
 const EXCEEDS: Record<string, "planExceeds" | "completeExceeds" | "adjustExceeds"> = { green_g: "planExceeds", roasted_g: "completeExceeds", grams: "adjustExceeds" };
 
 /** Field name -> localized message. */
