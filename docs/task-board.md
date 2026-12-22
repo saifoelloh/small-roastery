@@ -32,22 +32,33 @@ P0 = jalur kritis checkout -> kirim. P1 = perlu sebelum rilis. P2 = sesudahnya.
 ### Wave 2
 - [x] W2-A BE-40..44 order, state machine, kode unik, createOrder, expiry worker (P0).
 - [x] W2-B BE-45/50/51 tracking, cek pesanan, klaim bayar, operasi admin order (P0).
-- [~] W2-C BE-53 hardening selesai; sisa: HTTP admin voucher + dashboard masih stub 501.
-- [~] W2-D FE-30 checkout selesai; FE-31 halaman order/tracking + cek pesanan belum.
+- [x] W2-C BE-53 hardening, HTTP admin voucher dan dashboard selesai.
+- [x] W2-D FE-30 checkout dan FE-31 halaman order/tracking + cek pesanan selesai.
 
 ### Wave 3
-- [ ] W3-A FE-40 admin order (antrean, approve, recover, proses, resi, refund, alamat, dashboard) (P0).
+- [x] W3-A FE-40 admin order, admin voucher UI, dashboard asli selesai (P0). Catatan regresi: lihat CR-14.
 - [ ] W3-B FE-41 halaman statis + banner + janji kirim (P1).
 - [ ] W3-C E2E-01..05 (P0).
 - [ ] W3-D Audit UI/UX nyata (3 perspektif), perbaiki temuan (P0).
 - [ ] W3-E `make ci` penuh + mutation run paket uang/stok + review akhir (P0).
 
-## State (disimpan 2026-12-22)
-- Branch master @ 2007987. Wave 0 dan Wave 1 sudah digabung di tree utama dan BELUM di-commit (tunggu izin owner). Snapshot Wave 0 (commit yatim): 30df65529a9bed997b9ec64f745d2de55a6bcbe5. Worktree sr-wt/{inv,disc,set,adapt} sudah tidak diperlukan (patch ada di sr-wt/patches/); hapus setelah owner setuju.
-- Gerbang W1 hijau (lihat baris GATE W1). Tes uang/stok jalan di Postgres lokal lewat `TESTPG_DSN` (override di `internal/testutil/pg.go`); jangan bikin container testcontainers.
-- Rentang migrasi: inventori 00100-199, diskon 00200-299, order 00300-399, adapter 00500-599. Jumlah tabel setelah W1: 13 (`TestMigrationsCycle`).
-- E2E: build produksi seperti CI (`npm run build` + `next start -p 3100`, `API_ORIGIN` ke API sementara) di DB sementara; spec yang butuh stok menyiapkannya lewat API inventori (tanpa DEMO_STOCK).
-- Belum dikerjakan: W1-D (UI admin inventori), W2 (order, state machine, kode unik, createOrder, expiry, tracking, klaim, admin order, resi), FE checkout/tracking, admin order, audit UI/UX.
+## State (disimpan 2026-12-22, untuk melanjutkan di sesi lain)
+- Semua kerja W0-W3-A sudah di-commit di branch master (lihat `git log`). Gerbang terakhir hijau: backend `-race` semua paket, vitest 314, e2e 279. Tes uang/stok jalan di Postgres lokal lewat `TESTPG_DSN` (override di `internal/testutil/pg.go`); jangan bikin container testcontainers.
+- Alat bantu ada di `scripts/dev/` (disalin dari scratch Hermes yang bisa terhapus): `gotest.sh <repo-root> [pkg...]` (go test -race ke Postgres lokal, kredensial diambil dari `docker inspect` ke variabel shell, tidak dicetak) dan `e2e.sh [spec...]` (DB sementara, API :18080, build produksi :3100, bersih-bersih otomatis; hanya SATU proses e2e pada satu waktu). Path scratch di dalam skrip perlu disesuaikan bila dipindah mesin.
+- Rentang migrasi: inventori 00100-199, diskon 00200-299, order 00300-399 (sampai 00304), adapter 00500-599.
+- E2E: build produksi seperti CI; spec yang butuh stok menyiapkannya lewat API inventori (tanpa DEMO_STOCK). Anggaran rate limit: 10 POST /api/orders per IP per jam, 20 lookup per jam; spec admin memakai bucket IP lain (API dual-stack, `API_ADDR=:18080`).
+- Aturan untuk agent: jangan `grep -r` di folder besar, pakai search_files; beri timeout tiap perintah; e2e penuh dijalankan background; tidak boleh menghapus atau melemahkan test.
+
+## CARA LANJUT (urutan kerja berikutnya)
+1. FE-41: halaman kebijakan (NFR-06, teks DRAFT sampai owner mengisi), banner pengumuman, janji kirim di footer.
+2. E2E alur penuh (W3-C, E2E-01..05): checkout -> transfer -> klaim -> admin approve -> proses -> kirim dengan resi -> pembeli melihat tracking sampai COMPLETED; juga jalur expire dan recover.
+3. Audit UI/UX nyata (W3-D) oleh agent terpisah dari penulis kode, 3 perspektif, terhadap checklist di `docs/ux.md`; perbaiki temuan.
+4. W3-E: `make ci` penuh (gen-check, traceability), mutation run paket uang/stok (pricing, discount, inventory, checkout, orders, payment), review akhir.
+5. Keputusan owner yang menunggu: blog BLG-01..08 (proposal di `docs/proposal-markdown-blog.md`) dan satu batch perubahan `openapi.yaml` (CR-06 biaya per batch, `claim.extended`, CR-11 setup checklist dashboard, `edit_shipment`/`edit_address` di `allowed_actions`); batas order per IP lewat env (CR-12).
+6. Di luar kode: HTTPS/backup (NFR-01/02), SPF/DKIM (NTF-06), teks kebijakan, teks instruksi simpan + aturan label PIRT, kredensial asli Biteship/email/Turnstile (LIVE-01..03).
+- CR-14 [FE regresi] Dashboard baru menghapus kartu "What needs doing" (peringatan produk tanpa foto + "Daily workflow") dan dua test lamanya (`admin-shell.spec` dan `a11y.spec` Soon badges). ADM-03 dan docs/ux.md:18 terpenuhi oleh dashboard baru, tapi penghapusan test itu tidak disetujui owner: putuskan pulihkan peringatan "produk tanpa foto" (butuh data produk di dashboard) atau terima penghapusannya.
+- Catatan lama (sudah tidak berlaku): worktree sr-wt/*, snapshot 30df655, patch sr-wt/patches.
+- Rentang migrasi, baris lama: inventori 00100-199, diskon 00200-299, order 00300-399, adapter 00500-599.
 
 ## Alur wave (disepakati owner)
 Agent utama jadi orkestrator. Tiap wave menjalankan agent per peran (BE, FE, product, design, tech-lead, QA; tidak semua tiap wave). Agent peran lapor ke orkestrator. Gerbang: orkestrator memverifikasi ulang sendiri (build, vet, test penuh, diff); lanjut ke wave berikut hanya jika hijau. Ada isu atau ambigu: debat 3 sudut pandang (penjaga integritas test, maintainer pragmatis, reviewer keamanan/keandalan), orkestrator memutuskan dan mencatat di bawah. QA terpisah dari penulis kode (fungsional, E2E, visual/UI terhadap checklist designer, a11y/performa).
