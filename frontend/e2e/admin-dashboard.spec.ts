@@ -53,6 +53,45 @@ test.describe("[ADM-03] admin dashboard", () => {
     for (const text of ["What needs doing", "Add your first product", "Daily workflow", "coming soon"]) await expect(page.getByRole("main").getByText(text)).toHaveCount(0);
   });
 
+  test("[ADM-03][CR-14] one warning names how many active products have no photo and links to the product list", async ({ page }) => {
+    await rewrite(page, (d) => ({ ...d, products_without_photo: 3 }));
+    await page.goto("/admin");
+    await expect(page.getByRole("main").getByText("3 active products have no photo")).toHaveCount(1);
+    await expect(page.getByRole("main").getByRole("link", { name: "Add photos" })).toHaveAttribute("href", "/admin/products");
+    await page.unroute("**/api/admin/dashboard");
+    await rewrite(page, (d) => ({ ...d, products_without_photo: 1 }));
+    await page.goto("/admin");
+    await expect(page.getByRole("main").getByText("1 active product has no photo")).toHaveCount(1);
+    await shots(page, "no-photo");
+  });
+
+  test("[ADM-03][CR-14] no warning and no link when every active product has a photo", async ({ page }) => {
+    await rewrite(page, (d) => ({ ...d, products_without_photo: 0 }));
+    await page.goto("/admin");
+    await expect(region(page, "Needs action")).toBeVisible();
+    await expect(page.getByRole("main").getByText(/have no photo|has no photo/)).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("link", { name: "Add photos" })).toHaveCount(0);
+  });
+
+  test("[ADM-03][CR-14] the warning shows the API's own count", async ({ page }) => {
+    await page.goto("/admin");
+    await expect(region(page, "Needs action")).toBeVisible();
+    const d = await live(page);
+    expect(Number.isInteger(d.products_without_photo)).toBe(true);
+    const text = page.getByRole("main").getByText(/active products? ha(ve|s) no photo/);
+    if (d.products_without_photo === 0) await expect(text).toHaveCount(0);
+    else await expect(text).toHaveText(new RegExp(`^${d.products_without_photo} active products? ha(ve|s) no photo`));
+  });
+
+  test("[ADM-03][CR-14][I18N-01] the Indonesian console words the warning too", async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: "lang", value: "id", url: baseURL! }]);
+    await rewrite(page, (d) => ({ ...d, products_without_photo: 2 }));
+    await page.goto("/admin");
+    await expect(page.getByRole("main").getByText("2 produk aktif belum punya foto")).toHaveCount(1);
+    await expect(page.getByRole("main").getByRole("link", { name: "Tambah foto" })).toHaveAttribute("href", "/admin/products");
+    await context.clearCookies({ name: "lang" });
+  });
+
   test("[ADM-03][CAP-01] today's usage shows used of cap with a labelled bar", async ({ page }) => {
     await page.goto("/admin");
     const d = await live(page);
@@ -165,6 +204,18 @@ test.describe("[ADM-03] admin dashboard", () => {
     for (const name of ["Perlu ditindak", "Pesanan hari ini", "Stok roasted", "Pengiriman terlambat"]) await expect(region(page, name)).toBeVisible();
     await context.clearCookies({ name: "lang" });
   });
+
+  for (const [w, h] of [[1280, 900], [390, 844]] as const) {
+    test(`[ADM-02][CR-14] ${w}px with the photo warning: no overflow, 44px targets, AA contrast`, async ({ page }) => {
+      await rewrite(page, (d) => ({ ...d, products_without_photo: 12 }));
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto("/admin");
+      await expect(page.getByRole("main").getByText("12 active products have no photo")).toBeVisible();
+      await noOverflow(page, `dashboard warning ${w}`);
+      await touchTargets(page, `dashboard warning ${w}`);
+      await textContrast(page, `dashboard warning ${w}`);
+    });
+  }
 
   for (const [w, h] of [[1280, 900], [390, 844]] as const) {
     test(`[ADM-02] ${w}px: no overflow, 44px targets, AA contrast`, async ({ page }) => {

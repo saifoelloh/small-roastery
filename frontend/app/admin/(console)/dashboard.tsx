@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { type Dashboard as DashboardData, adminDashboard } from "@/lib/api/admin";
@@ -72,6 +72,13 @@ export function Dashboard() {
                 </li>
               ))}
             </ul>
+            {data.products_without_photo > 0 && (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-amber-100 px-4 py-2 text-sm text-amber-900">
+                <TriangleAlert aria-hidden size={18} className="shrink-0" />
+                <span>{fmt(data.products_without_photo === 1 ? d.noPhotoOne : d.noPhoto, { n: g(data.products_without_photo) })}</span>
+                <Link href="/admin/products" className="inline-flex min-h-11 items-center font-medium underline">{d.addPhotos}</Link>
+              </p>
+            )}
           </section>
 
           <section aria-labelledby="dash-late" className={section}>

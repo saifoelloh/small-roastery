@@ -17,8 +17,7 @@ export function ProductImage({
   return (
     <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-sand">
       {src ? (
-        // Files are already scaled by the server; skip the optimizer so /uploads stays a plain proxy.
-        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} unoptimized className="object-cover" />
+        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
       ) : (
         <div className="flex h-full items-center justify-center text-sm text-muted" aria-hidden>
           {fallback}

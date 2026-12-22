@@ -214,6 +214,25 @@ test.describe("[PAY-06] payment page: what the buyer must transfer", () => {
     await expect(page.locator("main")).not.toContainText(/-\d{1,2}:\d{2}/);
   });
 
+  test("[PAY-15] the extension notice follows claim.extended, not the number of claims (response rewritten)", async ({ page }) => {
+    const notice = page.getByText(/Your deadline was extended after your first claim/);
+    // A claim that did not extend (made when the order was already expired, for example) must not claim an extension.
+    await rewriteTrack(page, (o) => ({ ...o, claim: { ...o.claim, claim_count: 1, extended: false } }));
+    await open(page, A);
+    await expect(page.getByTestId("deadline")).toBeVisible();
+    await expect(notice).toHaveCount(0);
+    await page.unroute(/\/api\/orders\/track\/[^/]+$/);
+    await rewriteTrack(page, (o) => ({ ...o, claim: { ...o.claim, claim_count: 1, extended: true } }));
+    await page.reload();
+    await expect(page.getByText(`Your deadline was extended after your first claim. New deadline: ${wib(A.expires_at)}.`)).toBeVisible();
+    // No claim yet: nothing to say.
+    await page.unroute(/\/api\/orders\/track\/[^/]+$/);
+    await rewriteTrack(page, (o) => ({ ...o, claim: { ...o.claim, claim_count: 0, extended: false } }));
+    await page.reload();
+    await expect(page.getByTestId("deadline")).toBeVisible();
+    await expect(notice).toHaveCount(0);
+  });
+
   test("[ORD-06] the page is noindex, the token never appears in visible text and no admin contact leaks", async ({ page }) => {
     await open(page, A);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);

@@ -4,6 +4,8 @@ import type { components } from "./api/schema";
 type S = components["schemas"];
 export type OrderStatus = S["OrderStatus"];
 export type OrderAction = S["OrderAction"];
+/** The actions that are state transitions; edit_shipment and edit_address are field edits with their own forms. */
+export type TransitionAction = Exclude<OrderAction, "edit_shipment" | "edit_address">;
 export type AdminOrder = S["AdminOrder"];
 export type AdminOrderSummary = S["AdminOrderSummary"];
 export type DuplicateRef = S["DuplicateOrderRef"];
@@ -72,7 +74,7 @@ export function classifySearch(raw: string): { q?: string; amount?: number } {
 }
 
 export type ActionSpec = {
-  action: OrderAction;
+  action: TransitionAction;
   /** "post" is POST /{action}; "ship" is the shipment form. */
   kind: "post" | "ship";
   /** URL segment of the order endpoint. */
@@ -82,7 +84,7 @@ export type ActionSpec = {
   tone: "primary" | "plain" | "danger";
 };
 
-export const actionSpecs: Record<OrderAction, ActionSpec> = {
+export const actionSpecs: Record<TransitionAction, ActionSpec> = {
   approve: { action: "approve", kind: "post", path: "approve", note: "optional", confirm: true, tone: "primary" },
   return_to_pending: { action: "return_to_pending", kind: "post", path: "return-to-pending", note: "required", confirm: true, tone: "plain" },
   recover: { action: "recover", kind: "post", path: "recover", note: "optional", confirm: true, tone: "primary" },
@@ -93,7 +95,7 @@ export const actionSpecs: Record<OrderAction, ActionSpec> = {
   complete: { action: "complete", kind: "post", path: "complete", note: "optional", confirm: true, tone: "primary" },
 };
 
-const displayOrder = Object.keys(actionSpecs) as OrderAction[];
+const displayOrder = Object.keys(actionSpecs) as TransitionAction[];
 
 /** Which buttons to render: exactly what the API allows, in a fixed order. Transitions are never derived here. */
 export function visibleActions(allowed: readonly OrderAction[]): ActionSpec[] {
@@ -123,10 +125,10 @@ export function buildAddressInput(d: FormData): Built<AddressInput> {
   return r.done({ text });
 }
 
-/** ORD-12: the API refuses address edits once the order ships; this only decides whether to offer the form (the API stays the authority). */
+/** @deprecated The UI reads allowed_actions (edit_address) instead; kept only because its unit test pins the old rule. */
 export const canEditAddress = (status: OrderStatus): boolean => status === "AWAITING_PAYMENT" || status === "PAYMENT_REVIEW" || status === "PAID" || status === "PROCESSING";
 
-/** The tracking number can be corrected after shipping; the ship action itself covers PROCESSING. */
+/** @deprecated The UI reads allowed_actions (edit_shipment) instead; kept only because its unit test pins the old rule. */
 export const canEditShipment = (status: OrderStatus, hasShipment: boolean): boolean => hasShipment && (status === "SHIPPED" || status === "COMPLETED");
 
 export type Tone = "attention" | "good" | "bad" | "neutral";

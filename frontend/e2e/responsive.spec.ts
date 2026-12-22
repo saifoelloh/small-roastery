@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { png } from "./seed";
 
 const viewports = {
   desktop: { width: 1280, height: 800 },
@@ -8,13 +9,9 @@ const slug = "responsive-check";
 
 async function seed(request: APIRequestContext) {
   const { csrf_token } = await (await request.get("/api/admin/me")).json();
-  const png = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-    "base64",
-  );
   const up = await request.post("/api/admin/uploads", {
     headers: { "X-CSRF-Token": csrf_token },
-    multipart: { file: { name: "p.png", mimeType: "image/png", buffer: png } },
+    multipart: { file: { name: "p.png", mimeType: "image/png", buffer: png(slug) } },
   });
   const { path } = await up.json();
   const res = await request.post("/api/admin/products", {

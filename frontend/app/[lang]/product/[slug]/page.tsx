@@ -8,9 +8,9 @@ import { ProductImage } from "@/components/product-image";
 import { fetchProduct } from "@/lib/api/public";
 import { formatRupiah, roastedLabel } from "@/lib/format";
 import { getDict } from "@/lib/i18n/dict";
-import { fmt, hasLocale, localePath, ogLocale } from "@/lib/i18n";
-import { alternatesFor, breadcrumbJsonLd, jsonLdString, productJsonLd } from "@/lib/seo";
-import { site, siteUrl } from "@/lib/site";
+import { fmt, hasLocale, localePath } from "@/lib/i18n";
+import { alternatesFor, breadcrumbJsonLd, jsonLdString, openGraphFor, productDescription, productJsonLd } from "@/lib/seo";
+import { siteUrl } from "@/lib/site";
 
 type Params = PageProps<"/[lang]/product/[slug]">["params"];
 
@@ -22,14 +22,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/product/[s
   if (!hasLocale(lang)) return {};
   const product = await getProduct(slug);
   if (!product) return { title: getDict(lang).product.notFound };
-  const description = [product.origin, product.process, product.tasting_notes].filter(Boolean).join(" · ");
+  const description = productDescription(product, lang, 155);
   const image = product.image_paths?.[0];
   return {
     title: product.name,
     description,
     alternates: alternatesFor(`/product/${product.slug}`, lang),
-    // The page-level openGraph replaces the layout's, so the site name and locale are repeated here.
-    openGraph: { title: product.name, description, type: "website", siteName: site.name, locale: ogLocale[lang], images: image ? [image] : undefined },
+    openGraph: openGraphFor({ title: product.name, description, path: `/product/${product.slug}`, lang, image }),
   };
 }
 

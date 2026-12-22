@@ -18,7 +18,8 @@ import {
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { formatRupiah, slugify } from "@/lib/format";
 import { type Dict } from "@/lib/i18n/dict";
-import { fmt } from "@/lib/i18n";
+import { fmt, type Locale } from "@/lib/i18n";
+import { type ApiErrorText, localizeApiMessage } from "@/lib/api-error";
 import { limits } from "@/lib/product-limits";
 import { useT } from "../../i18n";
 import { useAdminSession } from "../../session-context";
@@ -26,11 +27,11 @@ import { useAdminSession } from "../../session-context";
 const input = "mt-1 w-full min-h-11 rounded-lg border border-sand bg-white px-3 py-2";
 const label = "block text-sm text-bean";
 
-function describe(err: unknown, e: Dict["admin"]["editor"]): string {
+function describe(err: unknown, e: Dict["admin"]["editor"], lang: Locale, api: ApiErrorText): string {
   if (err instanceof ApiError) {
     if (err.code === "conflict") return e.errConflict;
     // Validation messages come from the API in English.
-    if (err.code === "validation") return err.message.replace(/^invalid input: /, "");
+    if (err.code === "validation") return localizeApiMessage(err.code, err.message, lang, api);
     if (err.status === 401) return e.errSession;
   }
   return e.errSave;
@@ -109,7 +110,7 @@ export function ProductEditor({ id }: { id?: string }) {
         router.replace(`/admin/products/${created.id}`);
       }
     } catch (err) {
-      setError(describe(err, e));
+      setError(describe(err, e, lang, t.admin.apiErrors));
     }
   }
 
@@ -124,7 +125,7 @@ export function ProductEditor({ id }: { id?: string }) {
       setImages((prev) => [...prev, path]);
     } catch (err) {
       setError(
-        err instanceof ApiError && err.code === "invalid_image" ? e.errImageType : err instanceof ApiError && err.code === "too_large" ? e.errImageSize : describe(err, e),
+        err instanceof ApiError && err.code === "invalid_image" ? e.errImageType : err instanceof ApiError && err.code === "too_large" ? e.errImageSize : describe(err, e, lang, t.admin.apiErrors),
       );
     } finally {
       setUploading(false);
@@ -137,7 +138,7 @@ export function ProductEditor({ id }: { id?: string }) {
       await adminUpdateVariant(csrf, variantId, update);
       setProduct(await adminGetProduct(id!));
     } catch (err) {
-      setError(describe(err, e));
+      setError(describe(err, e, lang, t.admin.apiErrors));
     }
   }
 
@@ -151,7 +152,7 @@ export function ProductEditor({ id }: { id?: string }) {
       setProduct(await adminGetProduct(id!));
       form.reset();
     } catch (err) {
-      setError(describe(err, e));
+      setError(describe(err, e, lang, t.admin.apiErrors));
     }
   }
 

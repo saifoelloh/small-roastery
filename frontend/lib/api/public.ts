@@ -1,4 +1,5 @@
 import type { CatalogParams } from "../catalog-query";
+import type { PublicStore } from "../checkout";
 import type { components } from "./schema";
 
 export type PublicProduct = components["schemas"]["PublicProduct"];
@@ -65,4 +66,14 @@ export async function fetchProduct(slug: string): Promise<PublicProduct | null> 
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`product request failed: ${res.status}`);
   return (await res.json()) as PublicProduct;
+}
+
+/** Store info for server-rendered chrome (banner, footer); null when the API is unreachable so the page still renders. */
+export async function fetchPublicStore(): Promise<PublicStore | null> {
+  try {
+    const res = await fetch(new URL("/api/store", base()).toString());
+    return res.ok ? ((await res.json()) as PublicStore) : null;
+  } catch {
+    return null;
+  }
 }

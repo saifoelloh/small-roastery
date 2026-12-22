@@ -13,8 +13,8 @@ import { type CatalogParams, activeFilters, catalogHref, catalogQuery, parseCata
 import { getDict } from "@/lib/i18n/dict";
 import { fmt, hasLocale, type Locale, localePath } from "@/lib/i18n";
 import { pageCount, pageRange } from "@/lib/pagination";
-import { alternatesFor, breadcrumbJsonLd, jsonLdString } from "@/lib/seo";
-import { siteUrl } from "@/lib/site";
+import { alternatesFor, breadcrumbJsonLd, jsonLdString, openGraphFor } from "@/lib/seo";
+import { site, siteUrl } from "@/lib/site";
 
 const PAGE_SIZE = 12;
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
@@ -29,6 +29,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/[la
     description: t.catalog.metaDescription,
     // Every filter, search, and page variant points at the clean listing; searches are not indexed.
     alternates: alternatesFor("/coffee", lang),
+    openGraph: openGraphFor({ title: `${t.catalog.title} | ${site.name}`, description: t.catalog.metaDescription, path: "/coffee", lang }),
     robots: p.q || p.page > 1 ? { index: false, follow: true } : undefined,
   };
 }

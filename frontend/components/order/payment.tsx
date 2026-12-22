@@ -39,7 +39,7 @@ function Deadline({ o, t, lang, now }: { o: OrderView; t: T; lang: Locale; now: 
         </p>
       )}
       {left === 0 && <p role="status" className="text-sm text-bean">{t.pay.deadlinePassed}</p>}
-      {o.claim.claim_count > 0 && <p className="text-sm text-bean">{fmt(t.pay.extended, { when: formatWib(o.expires_at, lang) })}</p>}
+      {o.claim.extended && <p className="text-sm text-bean">{fmt(t.pay.extended, { when: formatWib(o.expires_at, lang) })}</p>}
     </section>
   );
 }

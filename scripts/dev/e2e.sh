@@ -27,7 +27,7 @@ export E2E_ADMIN_EMAIL=e2e@roastery.id E2E_ADMIN_PASSWORD="$PW"
 API_ADDR=:18080 COOKIE_SECURE=false $S/server-e2e api > $S/api-e2e.log 2>&1 &
 API_PID=$!
 cd $ROOT/frontend
-export API_ORIGIN=http://127.0.0.1:18080 E2E_BASE_URL=http://127.0.0.1:3100
+export API_ORIGIN=http://127.0.0.1:18080 E2E_BASE_URL=http://127.0.0.1:3100 SITE_URL=http://127.0.0.1:3100
 npm run build > $S/web-build.log 2>&1 || { echo "build failed"; tail -20 $S/web-build.log; exit 1; }
 npx next start -p 3100 > $S/web-e2e.log 2>&1 &
 WEB_PID=$!
@@ -42,5 +42,6 @@ if [ -n "${DEBUG_LOGIN:-}" ]; then
   done
   exit 0
 fi
-npx playwright test "$@" > $S/pw-out.txt 2>&1; echo "playwright exit=$?"; tail -8 $S/pw-out.txt
+npx playwright test "$@" > $S/pw-out.txt 2>&1; rc=$?; echo "playwright exit=$rc"; tail -8 $S/pw-out.txt
 [ -n "${DEBUG_CMD:-}" ] && eval "$DEBUG_CMD"
+exit $rc

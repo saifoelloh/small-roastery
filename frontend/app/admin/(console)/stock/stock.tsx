@@ -149,7 +149,7 @@ export function Stock() {
                 id="stock-batches"
                 title={s.batchesTitle}
                 hint={s.batchesHint}
-                minW="md:min-w-[56rem]"
+                minW="md:min-w-[64rem]"
                 rows={view.rows}
                 rowKey={(r) => r.b.batch_id}
                 cols={[
@@ -158,6 +158,8 @@ export function Stock() {
                   { label: s.greenIn, num: true, cell: (r) => `${n(r.b.green_g)} g` },
                   { label: s.roastedOut, num: true, cell: (r) => `${n(r.b.roasted_g)} g` },
                   { label: s.shrink, num: true, cell: (r) => (r.b.shrink_pct_actual === null ? none : `${n(r.b.shrink_pct_actual)}%`) },
+                  { label: s.greenCost, num: true, cell: (r) => n(r.b.cost_idr) },
+                  { label: s.costPerKg, num: true, cell: (r) => n(r.b.cost_per_kg_roasted_idr) },
                   { label: s.onHand, num: true, cell: (r) => `${n(r.b.on_hand_g)} g` },
                   { label: s.reserved, num: true, cell: (r) => `${n(r.b.reserved_g)} g` },
                   { label: s.available, num: true, cell: (r) => `${n(r.b.available_g)} g` },

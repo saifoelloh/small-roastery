@@ -5,6 +5,7 @@ import {
   buildGreenLotInput,
   buildPlanInput,
   kgToGrams,
+  oldestLotWithGreen,
   shrinkPercent,
   totalsByProduct,
 } from "./inventory-form";
@@ -142,5 +143,25 @@ describe("display math", () => {
       { product_id: "a", product_name: "A", batches: 2, green_g: 2000, roasted_g: 1690, on_hand_g: 800, reserved_g: 100, available_g: 700 },
       { product_id: "b", product_name: "B", batches: 1, green_g: 2000, roasted_g: 1700, on_hand_g: 0, reserved_g: 0, available_g: 0 },
     ]);
+  });
+});
+
+describe("oldestLotWithGreen", () => {
+  const lot = (id: string, received_at: string, remaining_g: number, created_at = `${received_at}T01:00:00Z`) => ({ id, received_at, remaining_g, created_at });
+  it("[INV-02] picks the earliest received date among lots that still have green", () => {
+    expect(oldestLotWithGreen([lot("new", "2026-12-10", 500), lot("old", "2026-11-01", 100), lot("mid", "2026-12-01", 900)])?.id).toBe("old");
+  });
+  it("[INV-02] skips a lot with nothing left, however old", () => {
+    expect(oldestLotWithGreen([lot("empty", "2026-01-01", 0), lot("next", "2026-02-01", 1)])?.id).toBe("next");
+    expect(oldestLotWithGreen([lot("empty", "2026-01-01", 0), lot("short", "2026-02-01", -5)])).toBeUndefined();
+  });
+  it("[INV-02] the same received date goes to the lot recorded first, whatever the list order", () => {
+    expect(oldestLotWithGreen([lot("b", "2026-03-01", 10, "2026-03-01T09:00:00Z"), lot("a", "2026-03-01", 10, "2026-03-01T08:00:00Z")])?.id).toBe("a");
+  });
+  it("[INV-02] no lots, no default; the input is not reordered", () => {
+    expect(oldestLotWithGreen([])).toBeUndefined();
+    const input = [lot("new", "2026-12-10", 5), lot("old", "2026-11-01", 5)];
+    oldestLotWithGreen(input);
+    expect(input.map((l) => l.id)).toEqual(["new", "old"]);
   });
 });

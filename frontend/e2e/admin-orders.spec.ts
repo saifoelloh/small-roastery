@@ -251,7 +251,7 @@ test.describe("[ADM-04] order detail", () => {
   test("[ADM-04] the buttons are exactly what the API allows for this status", async ({ page }) => {
     await open(page);
     const d = await detail(page.request);
-    expect(d.allowed_actions.sort()).toEqual(["approve", "return_to_pending"]);
+    expect(d.allowed_actions.sort()).toEqual(["approve", "edit_address", "return_to_pending"]);
     expect((await buttons(page)).sort()).toEqual(["Mark as paid", "Return to awaiting payment"].sort());
     for (const name of ["Start processing", "Enter tracking number", "Mark completed", "Recover late payment", "Mark refund needed", "Mark refunded"]) {
       await expect(actions(page).getByRole("button", { name })).toHaveCount(0);
@@ -268,6 +268,31 @@ test.describe("[ADM-04] order detail", () => {
     await expect(badge(page)).toBeVisible();
     expect(await buttons(page)).toEqual([]);
     await expect(actions(page).getByText("No action is available for this status.")).toBeVisible();
+  });
+
+  test("[ORD-12][SHP-15] the address and tracking edit buttons follow allowed_actions, not the status (response rewritten)", async ({ page }) => {
+    const route = /\/api\/admin\/orders\/[^/?]+$/;
+    const changeAddress = page.getByRole("region", { name: "Delivery address" }).getByRole("button", { name: "Change address" });
+    const editTracking = page.getByRole("region", { name: "Shipping" }).getByRole("button", { name: "Edit tracking number" });
+    const shipment = { courier: "JNE", service: "REG", tracking_number: "ALLOWED-1", shipped_at: new Date().toISOString() };
+
+    await open(page);
+    await expect(changeAddress).toBeVisible();
+    await expect(editTracking).toHaveCount(0);
+
+    // The status is unchanged (PAYMENT_REVIEW): only allowed_actions moves.
+    await rewriteDetail(page, (o) => ({ ...o, shipment, allowed_actions: o.allowed_actions.filter((a) => a !== "edit_address").concat("edit_shipment") }));
+    await page.reload();
+    await expect(badge(page)).toHaveText("Needs checking");
+    await expect(changeAddress).toHaveCount(0);
+    await expect(editTracking).toBeVisible();
+
+    await page.unroute(route);
+    await rewriteDetail(page, (o) => ({ ...o, shipment, allowed_actions: o.allowed_actions.filter((a) => a !== "edit_address" && a !== "edit_shipment") }));
+    await page.reload();
+    await expect(badge(page)).toBeVisible();
+    await expect(changeAddress).toHaveCount(0);
+    await expect(editTracking).toHaveCount(0);
   });
 
   test("an unknown order shows a not-found message with a way back", async ({ page }) => {

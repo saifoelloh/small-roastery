@@ -8,14 +8,15 @@ import { ProductImage } from "@/components/product-image";
 import { searchProducts } from "@/lib/api/public";
 import { getDict } from "@/lib/i18n/dict";
 import { fmt, hasLocale, type Locale, localePath, plural } from "@/lib/i18n";
-import { alternatesFor, jsonLdString, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import { alternatesFor, jsonLdString, openGraphFor, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { site, siteUrl } from "@/lib/site";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
   const t = getDict(lang);
-  return { title: { absolute: `${site.name} | ${t.home.title}` }, description: t.site.description, alternates: alternatesFor("/", lang) };
+  const title = `${site.name} | ${t.home.title}`;
+  return { title: { absolute: title }, description: t.site.description, alternates: alternatesFor("/", lang), openGraph: openGraphFor({ title, description: t.site.description, path: "/", lang }) };
 }
 
 const h2 = "font-serif text-3xl font-medium tracking-tight text-bean md:text-4xl";

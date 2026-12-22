@@ -1,20 +1,12 @@
 "use client";
 
 import type { Dict } from "@/lib/i18n/dict";
-import { describeDays, formatShipDate, rateKey, whatsappLink, type CourierClass, type PublicStore, type ShippingRate } from "@/lib/checkout";
+import { formatShipDate, promiseText, rateKey, whatsappLink, type PublicStore, type ShippingRate } from "@/lib/checkout";
 import { formatRupiah } from "@/lib/format";
 import { fmt, intlTag, type Locale } from "@/lib/i18n";
 import { mono } from "./ui";
 
 export type RatesState = { status: "idle" | "loading" | "failed" | "limited" } | { status: "ok"; rates: ShippingRate[]; manual: boolean };
-
-/** The promise sentence per class, composed here from the store's structured fields (the API's own text is English only). */
-export function promiseText(cls: CourierClass, store: PublicStore | null, t: Dict["checkout"]): string | null {
-  if (!store) return null;
-  const p = store.shipping_promise;
-  if (cls === "INSTANT") return fmt(t.promiseInstant, { days: describeDays(p.instant.ship_days, t.days, t.daysTo), from: p.instant.window_start, to: p.instant.window_end });
-  return fmt(t.promiseRegular, { days: describeDays(p.regular.ship_days, t.days, t.daysTo), cutoff: p.regular.cutoff });
-}
 
 export function ShippingOptions({
   lang,

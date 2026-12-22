@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { ApiError } from "@/lib/api/admin";
+import { localizeApiMessage } from "@/lib/api-error";
 import { formatNumber } from "@/lib/format";
 import { fmt, type Locale } from "@/lib/i18n";
 import type { Dict } from "@/lib/i18n/dict";
 import type { InvErrors } from "@/lib/inventory-form";
+import { useT } from "../i18n";
 import { useAdminSession } from "../session-context";
 import { ErrorText, input, label, type Messages } from "./settings/fields";
 
@@ -35,6 +37,7 @@ export function messagesFor(errors: InvErrors, i: Inv, lang: Locale): Messages {
 /** Shared submit flow: validate, focus the first bad field, call the API, show the server's message. */
 export function useInvForm(i: Inv) {
   const csrf = useAdminSession().csrf_token;
+  const { lang, t } = useT();
   const [errors, setErrors] = useState<InvErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -56,7 +59,7 @@ export function useInvForm(i: Inv) {
       setDone(success);
       return true;
     } catch (err) {
-      setServerError(err instanceof ApiError && err.status === 401 ? i.errSession : err instanceof ApiError && err.status >= 400 && err.status < 500 && err.message ? err.message : i.errSave);
+      setServerError(err instanceof ApiError && err.status === 401 ? i.errSession : err instanceof ApiError && err.status >= 400 && err.status < 500 && err.message ? localizeApiMessage(err.code, err.message, lang, t.admin.apiErrors) : i.errSave);
       requestAnimationFrame(() => el.querySelector<HTMLElement>("[data-summary]")?.focus());
       return false;
     } finally {
@@ -81,13 +84,13 @@ export function Done({ text }: { text: string | null }) {
   return text ? <p role="status" className="text-sm text-green-800">{text}</p> : null;
 }
 
-export function Select({ name, text, messages, children, onChange, hint, disabled }: { name: string; text: string; messages: Messages; children: React.ReactNode; onChange?: (v: string) => void; hint?: string; disabled?: boolean }) {
+export function Select({ name, text, messages, children, onChange, hint, disabled, value }: { name: string; text: string; messages: Messages; children: React.ReactNode; onChange?: (v: string) => void; hint?: string; disabled?: boolean; value?: string }) {
   const err = messages[name];
   const describedBy = [hint ? `${name}-hint` : "", err ? `${name}-err` : ""].filter(Boolean).join(" ") || undefined;
   return (
     <div>
       <label htmlFor={name} className={label}>{text}</label>
-      <select id={name} name={name} data-field={name} disabled={disabled} onChange={(e) => onChange?.(e.target.value)} aria-invalid={err ? true : undefined} aria-describedby={describedBy} className={`${input} text-sm`}>
+      <select id={name} name={name} data-field={name} disabled={disabled} value={value} onChange={(e) => onChange?.(e.target.value)} aria-invalid={err ? true : undefined} aria-describedby={describedBy} className={`${input} text-sm`}>
         {children}
       </select>
       {hint && <p id={`${name}-hint`} className="mt-1 text-xs text-muted" aria-live="polite">{hint}</p>}

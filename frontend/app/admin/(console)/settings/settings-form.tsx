@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ApiError, adminGetSettings, adminUpdateSettings } from "@/lib/api/admin";
+import { localizeApiMessage } from "@/lib/api-error";
 import { fmt } from "@/lib/i18n";
 import { type BankRow, type FieldErrors, type Settings, buildSettingsUpdate, toBankRows } from "@/lib/settings-form";
 import { useT } from "../../i18n";
@@ -24,7 +25,7 @@ export function SettingsForm() {
 }
 
 function Loaded({ initial }: { initial: Settings }) {
-  const { t } = useT();
+  const { lang, t } = useT();
   const s = t.admin.settings;
   const csrf = useAdminSession().csrf_token;
   const formRef = useRef<HTMLFormElement>(null);
@@ -81,7 +82,7 @@ function Loaded({ initial }: { initial: Settings }) {
       setVersion((v) => v + 1);
       setSaved(true);
     } catch (err) {
-      setServerError(err instanceof ApiError && err.status === 401 ? s.errSession : err instanceof ApiError && err.code === "validation" ? err.message : s.errSave);
+      setServerError(err instanceof ApiError && err.status === 401 ? s.errSession : err instanceof ApiError && err.code === "validation" ? localizeApiMessage(err.code, err.message, lang, t.admin.apiErrors) : s.errSave);
       requestAnimationFrame(() => summaryRef.current?.focus());
     } finally {
       setSaving(false);

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, adminCreateVoucher, adminGetVoucher, adminUpdateVoucher } from "@/lib/api/admin";
 import { formatNumber } from "@/lib/format";
+import { localizeApiMessage } from "@/lib/api-error";
 import { fmt, plural, type Locale } from "@/lib/i18n";
 import { type Voucher, type VoucherErrors, type VoucherType, buildVoucherInput, isoToLocalInput } from "@/lib/voucher-form";
 import { useT } from "../../i18n";
@@ -74,7 +75,7 @@ function VoucherForm({ initial, onSaved }: { initial: Voucher | null; onSaved?: 
       }
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
-      setServerError(status === 401 ? f.errSession : status === 409 ? (initial ? f.errConflictEdit : f.errConflictCreate) : status === 400 && err instanceof ApiError && err.message ? err.message : f.errSave);
+      setServerError(status === 401 ? f.errSession : status === 409 ? (initial ? f.errConflictEdit : f.errConflictCreate) : status === 400 && err instanceof ApiError && err.message ? localizeApiMessage(err.code, err.message, lang, t.admin.apiErrors) : f.errSave);
       requestAnimationFrame(() => el.querySelector<HTMLElement>("[data-summary]")?.focus());
     } finally {
       setBusy(false);

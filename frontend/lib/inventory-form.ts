@@ -131,3 +131,15 @@ export function totalsByProduct(lines: Line[]): ProductTotals[] {
   }
   return [...out.values()];
 }
+
+type DatedLot = { id: string; received_at: string; created_at: string; remaining_g: number };
+
+/** The lot to preselect when planning a batch: the oldest received one that still has green. Ties go to the lot recorded first. */
+export function oldestLotWithGreen<L extends DatedLot>(lots: readonly L[]): L | undefined {
+  let best: L | undefined;
+  for (const l of lots) {
+    if (l.remaining_g <= 0) continue;
+    if (!best || l.received_at < best.received_at || (l.received_at === best.received_at && l.created_at < best.created_at)) best = l;
+  }
+  return best;
+}

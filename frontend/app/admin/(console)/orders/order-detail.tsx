@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ApiError, adminGetOrder } from "@/lib/api/admin";
-import { type AdminOrder, canEditAddress, canEditShipment, formatAdminTime } from "@/lib/admin-orders";
+import { type AdminOrder, formatAdminTime } from "@/lib/admin-orders";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
 import { useT } from "../../i18n";
@@ -174,7 +174,7 @@ export function OrderDetail({ id }: { id: string }) {
             {editing === "address" ? (
               <AddressForm order={order} onSaved={updated} onCancel={() => flushSync(() => setEditing(null))} />
             ) : (
-              canEditAddress(order.status) && <button type="button" onClick={() => { setNotice(null); setEditing("address"); }} className={ghostBtn}>{o.act.changeAddress}</button>
+              order.allowed_actions.includes("edit_address") && <button type="button" onClick={() => { setNotice(null); setEditing("address"); }} className={ghostBtn}>{o.act.changeAddress}</button>
             )}
           </section>
 
@@ -199,7 +199,7 @@ export function OrderDetail({ id }: { id: string }) {
             {editing === "tracking" ? (
               <ShipForm order={order} mode="edit" onSaved={updated} onCancel={() => flushSync(() => setEditing(null))} />
             ) : (
-              canEditShipment(order.status, !!order.shipment) && <button type="button" onClick={() => setEditing("tracking")} className={ghostBtn}>{o.act.editTracking}</button>
+              order.allowed_actions.includes("edit_shipment") && <button type="button" onClick={() => setEditing("tracking")} className={ghostBtn}>{o.act.editTracking}</button>
             )}
           </section>
         </div>

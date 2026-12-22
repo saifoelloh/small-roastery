@@ -1,5 +1,7 @@
 import type { components } from "./api/schema";
 import type { CartItem } from "./cart";
+import { fmt } from "./i18n";
+import type { Dict } from "./i18n/dict";
 
 type S = components["schemas"];
 export type CreateOrderRequest = S["CreateOrderRequest"];
@@ -167,6 +169,14 @@ export function describeDays(days: number[], names: string[], to: string): strin
     i = j + 1;
   }
   return parts.join(", ");
+}
+
+/** The promise sentence per class, composed here from the store's structured fields (the API's own text is English only). */
+export function promiseText(cls: CourierClass, store: PublicStore | null, t: Dict["checkout"]): string | null {
+  if (!store) return null;
+  const p = store.shipping_promise;
+  if (cls === "INSTANT") return fmt(t.promiseInstant, { days: describeDays(p.instant.ship_days, t.days, t.daysTo), from: p.instant.window_start, to: p.instant.window_end });
+  return fmt(t.promiseRegular, { days: describeDays(p.regular.ship_days, t.days, t.daysTo), cutoff: p.regular.cutoff });
 }
 
 export const rateKey = (r: Pick<ShippingRate, "courier" | "service" | "class">): string => `${r.class}|${r.courier}|${r.service}`;

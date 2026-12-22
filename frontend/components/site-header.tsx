@@ -1,11 +1,14 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { policyPages } from "@/lib/policies";
+import { promiseText } from "@/lib/checkout";
 import { CartLink } from "./cart-link";
 import { getDict } from "@/lib/i18n/dict";
-import { type Locale, localePath } from "@/lib/i18n";
+import { fmt, type Locale, localePath } from "@/lib/i18n";
 import { site } from "@/lib/site";
 import { HeaderSearch } from "./header-search";
+import { getStore } from "./store-data";
 import { LanguageSwitcher } from "./language-switcher";
 import { NavLink } from "./nav-link";
 
@@ -48,7 +51,7 @@ export function SiteFooter({ lang }: { lang: Locale }) {
   const heading = "mb-1 font-mono text-xs uppercase tracking-widest text-bean";
   return (
     <footer className="mt-16 border-t border-sand">
-      <div className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-8 px-4 pb-8 pt-10 text-sm text-muted sm:grid-cols-3">
+      <div className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-8 px-4 pb-8 pt-10 text-sm text-muted sm:grid-cols-4">
         <div className="col-span-2 space-y-1 sm:col-span-1">
           <p className="font-serif text-xl font-semibold text-bean">{site.name}</p>
           <p className="max-w-prose">{t.site.description}</p>
@@ -69,10 +72,36 @@ export function SiteFooter({ lang }: { lang: Locale }) {
             <li><Link href={localePath(lang, "/cek-pesanan")} className={link}>{t.footer.checkOrder}</Link></li>
           </ul>
         </nav>
+        <nav aria-label={t.footer.policies}>
+          <p className={heading}>{t.footer.policies}</p>
+          <ul>
+            {policyPages.map((p) => (
+              <li key={p}><Link href={localePath(lang, `/${p}`)} className={link}>{t.policy.pages[p].title}</Link></li>
+            ))}
+          </ul>
+        </nav>
       </div>
+      <Suspense fallback={null}>
+        <FooterShipping lang={lang} />
+      </Suspense>
       <div className="mx-auto max-w-5xl border-t border-sand px-4 py-5 font-mono text-xs text-muted">
         <p>&copy; {site.name}</p>
       </div>
     </footer>
+  );
+}
+
+/** Delivery promise (SHP-11) and permit number (NFR-08) from the public store settings; nothing is shown when the API is down. */
+async function FooterShipping({ lang }: { lang: Locale }) {
+  const store = await getStore();
+  if (!store) return null;
+  const t = getDict(lang);
+  return (
+    <div className="mx-auto max-w-5xl space-y-1 border-t border-sand px-4 py-5 text-sm text-muted">
+      <p className="mb-1 font-mono text-xs uppercase tracking-widest text-bean">{t.footer.shipping}</p>
+      <p className="max-w-prose">{promiseText("INSTANT", store, t.checkout)}</p>
+      <p className="max-w-prose">{promiseText("REGULAR", store, t.checkout)}</p>
+      {store.pirt_number && <p className="pt-2 font-mono text-xs">{fmt(t.footer.pirt, { number: store.pirt_number })}</p>}
+    </div>
   );
 }

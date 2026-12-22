@@ -19,7 +19,7 @@ import {
   type OrderView,
 } from "./order";
 
-const claim = (over: Partial<OrderView["claim"]> = {}): OrderView["claim"] => ({ can_claim: true, can_undo: false, undo_deadline: null, claim_count: 0, next_claim_at: null, admin_note: null, ...over });
+const claim = (over: Partial<OrderView["claim"]> = {}): OrderView["claim"] => ({ can_claim: true, can_undo: false, undo_deadline: null, claim_count: 0, next_claim_at: null, admin_note: null, extended: false, ...over });
 const order = (status: OrderView["status"], c: Partial<OrderView["claim"]> = {}) => ({ status, claim: claim(c) }) as Pick<OrderView, "status" | "claim">;
 const NOW = Date.parse("2026-12-22T07:00:00Z");
 

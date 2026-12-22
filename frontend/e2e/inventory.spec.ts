@@ -204,21 +204,89 @@ test.describe("[INV-02] roast batches", () => {
     await expect(rows.first()).toContainText("Roasted");
     await expect(rows.filter({ hasNotText: "Roasted" })).toHaveCount(0);
   });
+
+  test("[INV-14][CR-06] batches show the server's green cost and cost per roasted kg; a planned batch has a dash for the second", async ({ page, request }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const headers = { "X-CSRF-Token": await csrf(request) };
+    const product = (await (await request.get("/api/admin/products?q=E2E%20Inventory")).json()).items[0].id;
+    const planned = await request.post("/api/admin/batches", { headers, data: { green_lot_id: await lotId(request), product_id: product, green_g: 2000, profile: "e2e-cost-planned", planned_for: today } });
+    expect(planned.status()).toBe(201);
+    const plannedBatch = await planned.json();
+    expect([plannedBatch.cost_idr, plannedBatch.cost_per_kg_roasted_idr]).toEqual([240000, null]);
+    const fact = (row: ReturnType<typeof batchRow>, name: string) => row.getByText(name, { exact: true }).locator("xpath=following-sibling::dd");
+    try {
+      await page.goto("/admin/batches");
+      // 5,000 g green at Rp 120,000/kg = Rp 600,000; 4,250 g roasted -> 5,000 x 120,000 / 4,250 = 141,176.47 -> Rp 141,176.
+      const roasted = batchRow(page, PRODUCT).filter({ hasText: "Roasted out" });
+      await expect(fact(roasted, "Green cost")).toHaveText("Rp 600,000");
+      await expect(fact(roasted, "Cost per roasted kg")).toHaveText("Rp 141,176");
+      const row = batchRow(page, "e2e-cost-planned");
+      await expect(fact(row, "Green cost")).toHaveText("Rp 240,000");
+      await expect(fact(row, "Cost per roasted kg")).toHaveText("–");
+      await expect(row).not.toContainText("Rp 141,176");
+    } finally {
+      await request.post(`/api/admin/batches/${plannedBatch.id}/cancel`, { headers });
+    }
+  });
+
+  test("[INV-02] the green lot is preselected as the oldest one that still has green, and the owner can still pick another", async ({ page, request }) => {
+    const headers = { "X-CSRF-Token": await csrf(request) };
+    const lot = async (supplier: string, received_at: string, weight_g: number) => (await (await request.post("/api/admin/green-lots", { headers, data: { supplier, weight_g, price_per_kg_idr: 100000, received_at } })).json()).id as string;
+    const product = (await (await request.get("/api/admin/products?q=E2E%20Inventory")).json()).items[0].id;
+    const emptyLot = await lot("E2E Oldest But Empty", "2000-01-01", 1000);
+    const oldest = await lot("E2E Oldest With Green", "2000-01-02", 2000);
+    await lot("E2E Newer With Green", "2000-01-03", 3000);
+    const filled = await request.post("/api/admin/batches", { headers, data: { green_lot_id: emptyLot, product_id: product, green_g: 1000, profile: "e2e-fill", planned_for: today } });
+    expect(filled.status()).toBe(201);
+    const made: string[] = [(await filled.json()).id];
+    try {
+      await page.goto("/admin/batches");
+      const select = page.getByLabel("Green lot");
+      await expect(select).toHaveValue(oldest);
+      await expect(select.locator(`option[value="${emptyLot}"]`)).toHaveCount(0);
+      await expect(page.getByText("Left in this lot: 2,000 g")).toBeVisible();
+      // A manual choice is kept; the default only applies until the owner picks.
+      await select.selectOption(await lotId(request));
+      await expect(page.getByText("Left in this lot: 55,000 g")).toBeVisible();
+      await select.selectOption("");
+      await expect(select).toHaveValue("");
+      await page.reload();
+      // Planning with the default lot takes green from it.
+      await expect(select).toHaveValue(oldest);
+      await page.getByLabel("Product").selectOption({ label: PRODUCT });
+      await page.getByLabel("Green weight (g)").fill("500");
+      await page.getByLabel("Profile (optional)").fill("e2e-default-lot");
+      await page.getByRole("button", { name: "Plan batch" }).click();
+      await expect(page.getByRole("status").filter({ hasText: "Batch planned." })).toBeVisible();
+      const mine = (await (await request.get("/api/admin/batches?page_size=100")).json()).items.find((b: { profile: string }) => b.profile === "e2e-default-lot");
+      made.push(mine.id);
+      expect(mine.green_lot_id).toBe(oldest);
+      await expect(select).toHaveValue(oldest);
+      await expect(page.getByText("Left in this lot: 1,500 g")).toBeVisible();
+    } finally {
+      for (const id of made) await request.post(`/api/admin/batches/${id}/cancel`, { headers });
+    }
+  });
 });
 
 test.describe("[INV-13] roasted stock report and [INV-08] adjustments", () => {
-  test("the report shows grams per product, shrink per batch, and green left per lot, with no cost estimate (CR-06)", async ({ page }) => {
+  test("the report shows grams per product, shrink and the server's cost per batch, and green left per lot (CR-06, INV-14)", async ({ page, request }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/admin/stock");
     await expect(page.getByRole("heading", { level: 1, name: "Roasted stock" })).toBeVisible();
     const perProduct = page.getByRole("table", { name: "Stock per product" }).getByRole("row").filter({ hasText: PRODUCT });
     await expect(perProduct).toContainText("4,250");
-    const batch = page.getByRole("table", { name: "Batches, oldest first" }).getByRole("row").filter({ hasText: PRODUCT });
+    const batches = page.getByRole("table", { name: "Batches, oldest first" });
+    const batch = batches.getByRole("row").filter({ hasText: PRODUCT });
     await expect(batch).toContainText("5,000");
     await expect(batch).toContainText("15%");
-    await expect(batch).not.toContainText("Rp");
-    const batches = page.getByRole("table", { name: "Batches, oldest first" });
-    await expect(batches.getByRole("columnheader", { name: /cost/i })).toHaveCount(0);
+    // Lot at Rp 120,000/kg: 5,000 g green = Rp 600,000; one roasted kg = 5,000 x 120,000 / 4,250 = 141,176.47 -> 141,176 (INV-14).
+    await expect(batches.getByRole("columnheader", { name: "Green cost (Rp)" })).toBeVisible();
+    await expect(batches.getByRole("columnheader", { name: "Cost per roasted kg (Rp)" })).toBeVisible();
+    await expect(batch.getByRole("cell", { name: "600,000" })).toHaveCount(1);
+    await expect(batch.getByRole("cell", { name: "141,176" })).toHaveCount(1);
+    const api = (await report(request)).batches.find((b: { product_name: string }) => b.product_name === PRODUCT);
+    expect([api.cost_idr, api.cost_per_kg_roasted_idr]).toEqual([600000, 141176]);
     await expect(page.getByText(/display estimate|accounting figure/i)).toHaveCount(0);
     const lots = page.getByRole("table", { name: "Green left per lot" }).getByRole("row").filter({ hasText: SUPPLIER });
     await expect(lots).toContainText("55 kg");

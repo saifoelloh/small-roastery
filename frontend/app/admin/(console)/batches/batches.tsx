@@ -6,9 +6,10 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Pagination } from "@/components/pagination";
 import { ApiError, type Batch, type BatchStatus, type GreenLot, type Paged, adminCancelBatch, adminCompleteBatch, adminListBatches, adminListGreenLots, adminListProducts, adminPlanBatch, fetchAll } from "@/lib/api/admin";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatRupiah } from "@/lib/format";
+import { localizeApiMessage } from "@/lib/api-error";
 import { fmt } from "@/lib/i18n";
-import { buildCompleteInput, buildPlanInput, shrinkPercent, todayJakarta } from "@/lib/inventory-form";
+import { buildCompleteInput, buildPlanInput, oldestLotWithGreen, shrinkPercent, todayJakarta } from "@/lib/inventory-form";
 import { pageCount, pageRange } from "@/lib/pagination";
 import { useT } from "../../i18n";
 import { useAdminSession } from "../../session-context";
@@ -38,7 +39,7 @@ export function Batches() {
   const [reload, setReload] = useState(0);
   const [res, setRes] = useState<{ key: string; data: Paged<Batch> | null; error: boolean } | null>(null);
   const [options, setOptions] = useState<{ lots: GreenLot[]; products: Product[] } | null>(null);
-  const [lotId, setLotId] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const form = useInvForm(i);
   const messages = messagesFor(form.errors, i, lang);
@@ -69,6 +70,8 @@ export function Batches() {
     };
   }, [reload]);
 
+  // The oldest lot with green left is preselected until the owner picks one (a pick of "none" is kept too).
+  const lotId = picked ?? (options ? (oldestLotWithGreen(options.lots)?.id ?? "") : "");
   const lot = options?.lots.find((l) => l.id === lotId);
   const data = res?.data ?? null;
   const loading = res?.key !== key;
@@ -80,7 +83,7 @@ export function Batches() {
     const el = ev.currentTarget;
     if (await form.run(el, buildPlanInput(new FormData(el), lot?.remaining_g ?? 0), adminPlanBatch, b.planned)) {
       el.reset();
-      setLotId("");
+      setPicked(null);
       setReload((n) => n + 1);
     }
   }
@@ -97,7 +100,7 @@ export function Batches() {
         {options && options.lots.length === 0 && <p className="text-sm text-muted">{b.noLots}</p>}
         <form method="post" onSubmit={onPlan} onChange={form.onChange} noValidate className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Select name="green_lot_id" text={b.lot} messages={messages} onChange={setLotId} hint={lot ? fmt(b.lotLeft, { left: formatNumber(lot.remaining_g, lang) }) : undefined}>
+            <Select key={reload} name="green_lot_id" text={b.lot} messages={messages} value={lotId} onChange={setPicked} hint={lot ? fmt(b.lotLeft, { left: formatNumber(lot.remaining_g, lang) }) : undefined}>
               <option value="">{b.lotPlaceholder}</option>
               {options?.lots.map((l) => (
                 <option key={l.id} value={l.id}>{fmt(b.lotOption, { supplier: l.supplier, left: formatNumber(l.remaining_g / 1000, lang) })}</option>
@@ -158,7 +161,7 @@ export function Batches() {
 }
 
 function BatchItem({ batch, i, onChanged }: { batch: Batch; i: Inv; onChanged: (message: string) => void }) {
-  const { lang } = useT();
+  const { lang, t } = useT();
   const b = i.batches;
   const csrf = useAdminSession().csrf_token;
   const [mode, setMode] = useState<"idle" | "complete" | "cancel">("idle");
@@ -190,7 +193,7 @@ function BatchItem({ batch, i, onChanged }: { batch: Batch; i: Inv; onChanged: (
       onChanged(b.cancelled);
       titleRef.current?.focus();
     } catch (err) {
-      setCancelError(err instanceof ApiError && err.status === 401 ? i.errSession : err instanceof ApiError && err.message ? err.message : i.errSave);
+      setCancelError(err instanceof ApiError && err.status === 401 ? i.errSession : err instanceof ApiError && err.message ? localizeApiMessage(err.code, err.message, lang, t.admin.apiErrors) : i.errSave);
     } finally {
       setCancelling(false);
     }
@@ -202,6 +205,7 @@ function BatchItem({ batch, i, onChanged }: { batch: Batch; i: Inv; onChanged: (
   } else {
     facts.push([b.expected, `${n(batch.expected_roasted_g)} g`]);
   }
+  facts.push([b.greenCost, formatRupiah(batch.cost_idr, lang)], [b.costPerKg, batch.cost_per_kg_roasted_idr === null ? "–" : formatRupiah(batch.cost_per_kg_roasted_idr, lang)]);
   facts.push([b.planDate, batch.planned_for]);
 
   return (

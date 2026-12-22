@@ -8,7 +8,7 @@ export type Product = { id: string; slug: string; name: string; available: boole
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
 // A valid 3x1 RGB PNG whose pixels come from a hash of the slug, so every seeded product gets its own photo (CAT-06 forbids repeats).
-function png(slug: string) {
+export function png(slug: string) {
   const chunk = (type: string, data: Buffer) => {
     const body = Buffer.concat([Buffer.from(type), data]);
     const len = Buffer.alloc(4);
