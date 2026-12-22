@@ -42,7 +42,7 @@ export function Pagination({
               {n == null ? (
                 <span aria-hidden className="px-1 text-muted">…</span>
               ) : n === page ? (
-                <span aria-current="page" aria-label={fmt(t.page, { n })} className={`${box} border-bean bg-bean text-cream`}>{n}</span>
+                <span aria-current="page" className={`${box} border-bean bg-bean text-cream`}>{n}</span>
               ) : (
                 <Link href={hrefFor(n)} aria-label={fmt(t.page, { n })} className={idle}>{n}</Link>
               )}

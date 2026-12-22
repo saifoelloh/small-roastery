@@ -155,12 +155,14 @@ export function OrderPage({ lang, token, t }: { lang: Locale; token: string; t: 
   return (
     <div>
       <h1 className={title}>{t.title}</h1>
-      <div id="order-status" tabIndex={-1} className="mt-3 scroll-mt-24 space-y-2 outline-none">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div id="order-status" tabIndex={-1} className="mt-3 scroll-mt-32 space-y-2 outline-none">
+        <p>
           <StatusBadge status={order.status} t={t} />
-          <span className="text-sm text-muted">{t.number}</span>
-          <span data-testid="order-number" className="font-mono tabular-nums text-bean">{order.order_number}</span>
         </p>
+        <div>
+          <p className="text-sm text-muted">{t.number}</p>
+          <p data-testid="order-number" className="font-mono text-lg tabular-nums text-bean">{order.order_number}</p>
+        </div>
         <p className="text-bean">{t.hint[order.status]}</p>
         {(order.status === "PAID" || order.status === "PROCESSING") && order.est_ship_date && (
           <p className="font-medium text-bean">{fmt(t.track.estShip, { date: formatShipDate(order.est_ship_date, intlTag[lang]) })}</p>

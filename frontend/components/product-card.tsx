@@ -32,7 +32,7 @@ export function ProductCard({ product, lang, as: Heading = "h2" }: { product: Pu
           )}
         </div>
         <div className="flex flex-1 flex-col gap-0.5">
-          <p className="truncate font-mono text-[11px] uppercase tracking-wider text-muted">
+          <p className="line-clamp-2 font-mono text-[11px] uppercase tracking-wider text-muted">
             {t.labels.type[product.type]}
             {product.origin ? ` · ${product.origin}` : ""}
           </p>

@@ -28,7 +28,7 @@ function ErrorLine({ code, t }: { code: string | null; t: T }) {
 function Deadline({ o, t, lang, now }: { o: OrderView; t: T; lang: Locale; now: number }) {
   const left = now > 0 ? remainingSeconds(o.expires_at, now) : null;
   return (
-    <section data-testid="deadline" aria-label={t.pay.deadlineTitle} className="space-y-2 border-t border-sand pt-6">
+    <section data-testid="deadline" aria-label={t.pay.deadlineTitle} className="mt-4 space-y-2 border-t border-sand pt-4">
       <h2 className="text-lg font-medium text-bean">
         <span className="text-muted">{t.pay.deadlineTitle}</span> <time dateTime={o.expires_at}>{formatWib(o.expires_at, lang)}</time>
       </h2>
@@ -104,7 +104,7 @@ function ReviewPanel({ o, t, now, a }: { o: OrderView; t: T; now: number; a: Act
   const left = o.claim.can_undo && o.claim.undo_deadline && now > 0 ? remainingSeconds(o.claim.undo_deadline, now) : null;
   return (
     <section aria-labelledby="review-title" className="border-t border-sand pt-6">
-      <h2 id="review-title" tabIndex={-1} className={`${h2} scroll-mt-24 outline-none`}>{t.claim.reviewTitle}</h2>
+      <h2 id="review-title" tabIndex={-1} className={`${h2} scroll-mt-32 outline-none`}>{t.claim.reviewTitle}</h2>
       <p className="mt-2 text-bean">{t.claim.reviewBody}</p>
       {o.claim.can_undo && (
         <div className="mt-4 space-y-3">
@@ -157,11 +157,11 @@ export function PaymentColumn({ o, t, lang, now, a, store }: { o: OrderView; t: 
           <CopyButton text={String(o.transfer_amount_idr)} label={t.pay.copyAmount} doneLabel={t.pay.copied} />
         </div>
         <p className="mt-2 text-sm text-muted">{t.pay.amountHint}</p>
+        <Deadline o={o} t={t} lang={lang} now={now} />
         <div className="mt-4 border-t border-sand pt-4">
           <Breakdown o={o} t={t} lang={lang} totalLabel={t.pay.total} note />
         </div>
       </section>
-      <Deadline o={o} t={t} lang={lang} now={now} />
       <Accounts o={o} t={t} store={store} />
       {review ? <ReviewPanel o={o} t={t} now={now} a={a} /> : <ClaimArea o={o} t={t} now={now} a={a} />}
     </div>

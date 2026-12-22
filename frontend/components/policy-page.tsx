@@ -28,7 +28,7 @@ async function WhatsApp({ lang }: { lang: Locale }) {
   const href = store ? whatsappLink(store.whatsapp_number) : null;
   return (
     <section aria-labelledby="wa" className="mt-10 border-t border-sand pt-6">
-      <h2 id="wa" className="font-mono text-xs uppercase tracking-widest text-bean">{t.whatsapp}</h2>
+      <h2 id="wa" className="text-xs font-medium uppercase tracking-widest text-bean">{t.whatsapp}</h2>
       {href && store ? (
         <>
           <p className="mt-2 text-muted">{t.whatsappHint}</p>
@@ -50,7 +50,7 @@ export async function PolicyPageView({ params, page }: { params: Promise<{ lang:
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <div className="max-w-prose">
-        {draft && <p className="mb-3 inline-block border border-clay-dark px-2 py-0.5 font-mono text-xs uppercase tracking-widest text-clay-dark">{t.draft}</p>}
+        {draft && <p className="mb-3 inline-block border border-clay-dark px-2 py-0.5 text-xs font-medium uppercase tracking-widest text-clay-dark">{t.draft}</p>}
         <h1 className="font-serif text-3xl font-bold text-bean">{text.title}</h1>
         {draft ? (
           <>

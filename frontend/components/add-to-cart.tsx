@@ -11,7 +11,7 @@ import { QtyStepper } from "./qty-stepper";
 export type AddVariant = { id: string; weight_g: number; price_idr: number };
 export type AddBlock = "soldOut" | "archived" | "noSize";
 
-const primary = "inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-bean px-6 font-medium text-cream hover:bg-clay-dark disabled:cursor-not-allowed disabled:bg-sand disabled:text-muted disabled:hover:bg-sand";
+const primary = "inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-bean px-6 font-medium text-cream hover:bg-clay-dark disabled:cursor-not-allowed disabled:bg-sand disabled:text-bean disabled:hover:bg-sand";
 
 /**
  * Size picker, quantity and the add button. The button needs JavaScript (the cart lives in localStorage),

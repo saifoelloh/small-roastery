@@ -19,7 +19,7 @@ export function LanguageSwitcher({ lang, label }: { lang: Locale; label: string 
           hrefLang={l}
           lang={l}
           title={names[l]}
-          aria-label={names[l]}
+          aria-label={`${l.toUpperCase()}, ${names[l]}`}
           aria-current={l === lang ? "true" : undefined}
           onClick={(e) => {
             document.cookie = `${LANG_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;

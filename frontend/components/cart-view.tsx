@@ -154,7 +154,7 @@ export function CartView({ lang, t, photoSoon }: { lang: Locale; t: Dict["cart"]
           </Link>
         ) : (
           <>
-            <button type="button" disabled aria-describedby={blockedReason ? "checkout-blocked" : undefined} className="inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-lg bg-sand px-6 font-medium text-muted">
+            <button type="button" disabled aria-describedby={blockedReason ? "checkout-blocked" : undefined} className="inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-lg bg-sand px-6 font-medium text-bean">
               {t.checkout}
             </button>
             {blockedReason && <p id="checkout-blocked" className="text-sm text-muted">{blockedReason}</p>}

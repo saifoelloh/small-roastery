@@ -198,6 +198,22 @@ test.describe("[CHK-01] guest checkout against the real API", () => {
     await shot(page, "390-error-out-of-stock");
   });
 
+  test("[CHK-02] the typed form and area survive a reload, not the captcha, and are forgotten once the order is placed", async ({ page }) => {
+    await withCart(page, [line(pool[1], 100, 1)]);
+    await page.goto("/en/checkout");
+    await readyToOrder(page);
+    await page.reload();
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Budi Santoso");
+    await expect(page.getByLabel("Full address")).toHaveValue("Jl. Tebet Raya No. 5, RT 3/RW 2");
+    await expect(page.getByLabel("District or postal code"), "the area is still chosen").toHaveCount(0);
+    await expect(verify(page)).not.toBeChecked();
+    await radios(page).first().check();
+    await verify(page).check();
+    await submit(page).click();
+    await expect(page).toHaveURL(/\/en\/order\//);
+    expect(await page.evaluate(() => sessionStorage.getItem("roastery.checkout"))).toBeNull();
+  });
+
   test("[CHK-09] store closed: banner and disabled submit when it is known; the server refusal also turns into the banner", async ({ page, request }) => {
     await withCart(page, [line(pool[1], 100, 1)]);
     await page.goto("/en/checkout");
@@ -212,8 +228,7 @@ test.describe("[CHK-01] guest checkout against the real API", () => {
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.reload();
-    await fillDetails(page);
-    await pickArea(page);
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Budi Santoso");
     await expect(radios(page).first()).toBeVisible();
     await verify(page).check();
     await expect(submit(page)).toBeDisabled();
@@ -510,8 +525,7 @@ test.describe("[SHP-06] shipping options", () => {
 
     await settings(request, { flat_rate_fallback: { enabled: false, cost_idr: 0, label: "Tarif flat" } });
     await page.reload();
-    await fillDetails(page);
-    await pickArea(page);
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Budi Santoso");
     await expect(page.getByText("We can't quote shipping automatically")).toBeVisible();
     await expect(radios(page)).toHaveCount(0);
     const wa = page.getByRole("link", { name: "Ask on WhatsApp" });

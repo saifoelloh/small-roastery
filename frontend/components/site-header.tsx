@@ -13,6 +13,7 @@ import { LanguageSwitcher } from "./language-switcher";
 import { NavLink } from "./nav-link";
 
 const link = "inline-flex min-h-11 items-center hover:text-bean";
+const navLink = `${link} min-w-11 justify-center`;
 
 export function SiteHeader({ lang }: { lang: Locale }) {
   const t = getDict(lang);
@@ -23,11 +24,11 @@ export function SiteHeader({ lang }: { lang: Locale }) {
           {site.name}
         </Link>
         <nav aria-label={t.nav.main} className="order-last flex w-full items-center gap-6 border-t border-sand text-sm text-muted sm:order-none sm:ml-8 sm:w-auto sm:border-0">
-          <Suspense fallback={<Link href={localePath(lang, "/coffee")} className={link}>{t.nav.coffee}</Link>}>
-            <NavLink href={localePath(lang, "/coffee")} className={link}>{t.nav.coffee}</NavLink>
+          <Suspense fallback={<Link href={localePath(lang, "/coffee")} className={navLink}>{t.nav.coffee}</Link>}>
+            <NavLink href={localePath(lang, "/coffee")} className={navLink}>{t.nav.coffee}</NavLink>
           </Suspense>
-          <Link href={`${localePath(lang, "/")}#how-to-order`} className={link}>{t.nav.howToOrder}</Link>
-          <Link href={`${localePath(lang, "/")}#faq`} className={link}>{t.nav.faq}</Link>
+          <Link href={`${localePath(lang, "/")}#how-to-order`} className={navLink}>{t.nav.howToOrder}</Link>
+          <Link href={`${localePath(lang, "/")}#faq`} className={navLink}>{t.nav.faq}</Link>
         </nav>
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
           <Suspense fallback={<span className="hidden h-11 w-44 md:block" aria-hidden />}>
@@ -48,7 +49,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
 
 export function SiteFooter({ lang }: { lang: Locale }) {
   const t = getDict(lang);
-  const heading = "mb-1 font-mono text-xs uppercase tracking-widest text-bean";
+  const heading = "mb-1 text-xs font-medium uppercase tracking-widest text-bean";
   return (
     <footer className="mt-16 border-t border-sand">
       <div className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-8 px-4 pb-8 pt-10 text-sm text-muted sm:grid-cols-4">
@@ -84,7 +85,7 @@ export function SiteFooter({ lang }: { lang: Locale }) {
       <Suspense fallback={null}>
         <FooterShipping lang={lang} />
       </Suspense>
-      <div className="mx-auto max-w-5xl border-t border-sand px-4 py-5 font-mono text-xs text-muted">
+      <div className="mx-auto max-w-5xl border-t border-sand px-4 py-5 text-xs text-muted">
         <p>&copy; {site.name}</p>
       </div>
     </footer>
@@ -98,7 +99,7 @@ async function FooterShipping({ lang }: { lang: Locale }) {
   const t = getDict(lang);
   return (
     <div className="mx-auto max-w-5xl space-y-1 border-t border-sand px-4 py-5 text-sm text-muted">
-      <p className="mb-1 font-mono text-xs uppercase tracking-widest text-bean">{t.footer.shipping}</p>
+      <p className="mb-1 text-xs font-medium uppercase tracking-widest text-bean">{t.footer.shipping}</p>
       <p className="max-w-prose">{promiseText("INSTANT", store, t.checkout)}</p>
       <p className="max-w-prose">{promiseText("REGULAR", store, t.checkout)}</p>
       {store.pirt_number && <p className="pt-2 font-mono text-xs">{fmt(t.footer.pirt, { number: store.pirt_number })}</p>}

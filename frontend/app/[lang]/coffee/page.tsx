@@ -81,7 +81,7 @@ async function Results({ lang, searchParams }: { lang: Locale; searchParams: Sea
       </Toolbar>
       <div className="grid gap-8 md:grid-cols-[14rem_1fr]">
         <aside aria-label={t.filters} className="hidden md:block">
-          <div className="sticky top-20 rounded-xl border border-sand bg-white p-3">
+          <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-sand bg-white p-3">
             <div className="flex items-center justify-between px-2 pb-1">
               <p className="font-medium text-bean">{t.filters}</p>
               {filterCount > 0 && (

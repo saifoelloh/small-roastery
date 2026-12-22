@@ -1,6 +1,6 @@
 import type { components } from "./api/schema";
 import type { CartItem } from "./cart";
-import { fmt } from "./i18n";
+import { fmt, type Locale } from "./i18n";
 import type { Dict } from "./i18n/dict";
 
 type S = components["schemas"];
@@ -156,6 +156,15 @@ export function formatShipDate(isoDate: string, intlTag: string): string {
   if (!m) return isoDate;
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
   return new Intl.DateTimeFormat(intlTag, { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
+}
+
+const ETD_UNITS: Record<Locale, Record<string, string> | null> = { en: null, id: { day: "hari", hour: "jam", hr: "jam", minute: "menit", min: "menit" } };
+
+/** Courier ETD text ("2 - 3 days", "1 - 3 Hours") with its unit words in the page language; English is shown as sent. */
+export function localizeEtd(etd: string, lang: Locale): string {
+  const units = ETD_UNITS[lang];
+  if (!units) return etd;
+  return etd.replace(/(?<=\d\s*)(day|hour|hr|minute|min)s?\b/gi, (_, u: string) => units[u.toLowerCase()]);
 }
 
 /** Ship days (ISO 1 = Monday .. 7 = Sunday) as a localized list; `names[0]` is Monday. Runs of 3+ days become "Mon-Sat". */

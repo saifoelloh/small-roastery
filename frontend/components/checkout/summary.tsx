@@ -72,7 +72,7 @@ export function OrderSummary({
             type="button"
             onClick={onApply}
             disabled={applying || voucherInput.trim() === ""}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-bean px-4 text-sm font-medium text-bean hover:bg-sand disabled:cursor-not-allowed disabled:border-sand disabled:text-muted disabled:hover:bg-transparent"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-bean px-4 text-sm font-medium text-bean hover:bg-sand disabled:cursor-not-allowed disabled:border-sand disabled:text-bean disabled:hover:bg-transparent"
           >
             {applying ? t.voucherChecking : t.voucherApply}
           </button>

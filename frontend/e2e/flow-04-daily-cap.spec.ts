@@ -59,7 +59,7 @@ test("[E2E-04][CAP-01][CAP-03][CHK-06] with the daily cap full the browser check
   expect(await isAvailable(request, P.slug)).toBe(true);
 
   await page.reload();
-  await fillCheckout(page, BUYER);
+  await expect(page.getByLabel("Name", { exact: true }), "the typed form survives a reload").toHaveValue(BUYER.name);
   await expect(page.locator("#store-banner")).toBeVisible();
   await expect(placeButton(page), "a buyer who arrives later is told up front").toBeDisabled();
 });

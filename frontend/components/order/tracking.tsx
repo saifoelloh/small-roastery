@@ -2,7 +2,7 @@
 
 import { fmt, type Locale } from "@/lib/i18n";
 import { formatWib, timelineLabelKey, type OrderView } from "@/lib/order";
-import { h2, type T } from "./parts";
+import { CopyButton, h2, type T } from "./parts";
 
 /** PAID to COMPLETED and the refund states: the log as a timeline, oldest first, and the shipment. */
 export function TrackColumn({ o, t, lang }: { o: OrderView; t: T; lang: Locale }) {
@@ -16,7 +16,10 @@ export function TrackColumn({ o, t, lang }: { o: OrderView; t: T; lang: Locale }
           <h2 id="resi-h" className={h2}>{k.resiTitle}</h2>
           {o.shipment ? (
             <div className="mt-3 space-y-1">
-              <p data-testid="tracking-number" className="select-all break-all font-mono text-lg tabular-nums text-bean">{o.shipment.tracking_number}</p>
+              <div className="flex items-center justify-between gap-3">
+                <p data-testid="tracking-number" className="min-w-0 flex-1 select-all break-all font-mono text-lg tabular-nums text-bean">{o.shipment.tracking_number}</p>
+                <CopyButton text={o.shipment.tracking_number} label={t.pay.copyNumber} doneLabel={t.pay.copied} ariaLabel={k.copyResi} />
+              </div>
               <p className="text-bean">{o.shipment.courier} {o.shipment.service}</p>
               <p className="text-sm text-muted">{fmt(k.shippedAt, { when: formatWib(o.shipment.shipped_at, lang) })}</p>
             </div>

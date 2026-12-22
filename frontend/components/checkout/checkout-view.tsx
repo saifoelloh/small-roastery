@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cartStore, subtotal } from "@/lib/cart";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/checkout-draft";
 import { ShopError, createOrder, fetchStore, getRates, validateVoucher } from "@/lib/api/checkout";
 import {
   FAKE_CAPTCHA_TOKEN,
@@ -37,9 +38,10 @@ type Pin = { status: "idle" | "locating" | "denied" } | { status: "set"; lat: nu
 export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] }) {
   const router = useRouter();
   const { items, ready } = useCart();
+  const [restored] = useState(loadDraft);
   const [store, setStore] = useState<PublicStore | null>(null);
-  const [values, setValues] = useState<Values>(EMPTY);
-  const [area, setArea] = useState<ShippingArea | null>(null);
+  const [values, setValues] = useState<Values>(restored?.values ?? EMPTY);
+  const [area, setArea] = useState<ShippingArea | null>(restored?.area ?? null);
   const [pin, setPin] = useState<Pin>({ status: "idle" });
   const [rates, setRates] = useState<RatesState>({ status: "idle" });
   const [ratesTick, setRatesTick] = useState(0);
@@ -66,6 +68,11 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   useEffect(() => {
     void fetchStore().then(setStore);
   }, []);
+
+  // Keep the typed fields and the area for refresh and cart -> back; cleared once the order is placed.
+  useEffect(() => {
+    if (!done) saveDraft({ values, area });
+  }, [values, area, done]);
 
   // Rates follow the area, the pin and the cart; INSTANT options only exist when a pin was given (SHP-10).
   useEffect(() => {
@@ -253,6 +260,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
     const code = voucherInput.trim() || null;
     const outcome = await createOrder(key.current.current(), buildOrderRequest({ items, values, areaId: area.id, rate, coords, voucher: code, captchaToken: captcha }));
     if (outcome.ok) {
+      clearDraft();
       setDone(true);
       cartStore.clear();
       router.push(localePath(lang, `/order/${outcome.order.tracking_token}`));
@@ -439,7 +447,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
             type="submit"
             disabled={blocked}
             aria-describedby={disabledReason ? "submit-reason" : undefined}
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-bean px-6 font-medium text-cream hover:bg-clay-dark disabled:cursor-not-allowed disabled:bg-sand disabled:text-muted disabled:hover:bg-sand"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-bean px-6 font-medium text-cream hover:bg-clay-dark disabled:cursor-not-allowed disabled:bg-sand disabled:text-bean disabled:hover:bg-sand"
           >
             {busy ? t.submitting : t.submit}
           </button>

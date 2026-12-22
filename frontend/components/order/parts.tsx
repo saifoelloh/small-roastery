@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { localizeEtd } from "@/lib/checkout";
 import { formatRupiah } from "@/lib/format";
 import type { Dict } from "@/lib/i18n/dict";
 import type { Locale } from "@/lib/i18n";
@@ -120,12 +121,12 @@ export function OrderAside({ o, t, lang, showPayment }: { o: OrderView; t: T; la
           <div>
             <dt className="text-muted">{k.courier}</dt>
             <dd>
-              {o.shipping.courier} {o.shipping.service} · <span className={mono}>{k.class[o.shipping.class]}</span>
+              {o.shipping.courier} {o.shipping.service} · {k.class[o.shipping.class]}
             </dd>
           </div>
           <div>
             <dt className="text-muted">{k.etd}</dt>
-            <dd>{o.shipping.etd_text}</dd>
+            <dd>{localizeEtd(o.shipping.etd_text, lang)}</dd>
           </div>
           {masked.map(([label, value]) => (
             <div key={label}>

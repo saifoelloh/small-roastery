@@ -7,6 +7,7 @@ import {
   describeDays,
   displayTotal,
   formatShipDate,
+  localizeEtd,
   keyHolder,
   newIdempotencyKey,
   parseOrderFailure,
@@ -196,5 +197,24 @@ describe("display helpers", () => {
   });
   it("rateKey tells apart two services of one courier", () => {
     expect(rateKey({ courier: "JNE", service: "REG", class: "REGULAR" })).not.toBe(rateKey({ courier: "JNE", service: "YES", class: "REGULAR" }));
+  });
+});
+
+describe("[SHP-16] delivery estimate words follow the page language", () => {
+  it("[SHP-16] Indonesian pages show hari/jam/menit for the courier's English units", () => {
+    expect(localizeEtd("2 - 3 days", "id")).toBe("2 - 3 hari");
+    expect(localizeEtd("1 day", "id")).toBe("1 hari");
+    expect(localizeEtd("1 - 3 Hours", "id")).toBe("1 - 3 jam");
+    expect(localizeEtd("45 minutes", "id")).toBe("45 menit");
+  });
+  it("[SHP-16] English pages and already localised or empty text stay as the courier sent them", () => {
+    expect(localizeEtd("2 - 3 days", "en")).toBe("2 - 3 days");
+    expect(localizeEtd("2-3 hari", "id")).toBe("2-3 hari");
+    expect(localizeEtd("", "id")).toBe("");
+    expect(localizeEtd("Same day", "id")).toBe("Same day");
+  });
+  it("[SHP-16] only whole unit words are replaced", () => {
+    expect(localizeEtd("3 weekdays", "id")).toBe("3 weekdays");
+    expect(localizeEtd("Holidays 2 days", "id")).toBe("Holidays 2 hari");
   });
 });

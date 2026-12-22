@@ -1,7 +1,7 @@
 "use client";
 
 import type { Dict } from "@/lib/i18n/dict";
-import { formatShipDate, promiseText, rateKey, whatsappLink, type PublicStore, type ShippingRate } from "@/lib/checkout";
+import { formatShipDate, localizeEtd, promiseText, rateKey, whatsappLink, type PublicStore, type ShippingRate } from "@/lib/checkout";
 import { formatRupiah } from "@/lib/format";
 import { fmt, intlTag, type Locale } from "@/lib/i18n";
 import { mono } from "./ui";
@@ -79,7 +79,7 @@ export function ShippingOptions({
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                     <span className="rounded-full border border-sand px-2 py-0.5 text-xs text-bean">{r.class === "INSTANT" ? t.classInstant : t.classRegular}</span>
                     {r.is_fallback && <span className="rounded-full border border-clay-dark px-2 py-0.5 text-xs text-clay-dark">{t.fallbackTag}</span>}
-                    {r.etd_text && <span>{fmt(t.etd, { etd: r.etd_text })}</span>}
+                    {r.etd_text && <span>{fmt(t.etd, { etd: localizeEtd(r.etd_text, lang) })}</span>}
                     <span>{fmt(t.shipsOn, { date: formatShipDate(r.est_ship_date, intlTag[lang]) })}</span>
                   </span>
                   {promise && <span className="block text-xs text-muted">{promise}</span>}
