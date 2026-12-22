@@ -23,6 +23,7 @@ import { type ApiErrorText, localizeApiMessage } from "@/lib/api-error";
 import { limits } from "@/lib/product-limits";
 import { useT } from "../../i18n";
 import { useAdminSession } from "../../session-context";
+import { wholeNumber } from "@/lib/number-input";
 
 const input = "mt-1 w-full min-h-11 rounded-lg border border-sand bg-white px-3 py-2";
 const label = "block text-sm text-bean";
@@ -90,6 +91,14 @@ export function ProductEditor({ id }: { id?: string }) {
     };
   }
 
+  /** The typed price or weight, or null (with the error shown) when it is not a whole number in range. */
+  function whole(data: FormData, key: string, max: number): number | null {
+    const n = wholeNumber(str(data, key));
+    if (Number.isInteger(n) && n >= 1 && n <= max) return n;
+    setError(e.errWhole);
+    return null;
+  }
+
   async function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     const data = new FormData(ev.currentTarget);
@@ -102,10 +111,13 @@ export function ProductEditor({ id }: { id?: string }) {
         setProduct(await adminUpdateProduct(csrf, id, fieldsFrom(data)));
         setSaved(true);
       } else {
-        const variants = [100, 200]
-          .map((w) => ({ weight_g: w, price: str(data, `price_${w}`) }))
-          .filter((v) => v.price !== "")
-          .map((v) => ({ weight_g: v.weight_g, price_idr: Number(v.price) }));
+        const variants: { weight_g: number; price_idr: number }[] = [];
+        for (const w of [100, 200]) {
+          if (str(data, `price_${w}`) === "") continue;
+          const price_idr = whole(data, `price_${w}`, limits.priceIdr);
+          if (price_idr === null) return;
+          variants.push({ weight_g: w, price_idr });
+        }
         const created = await adminCreateProduct(csrf, { ...fieldsFrom(data), variants });
         router.replace(`/admin/products/${created.id}`);
       }
@@ -147,8 +159,11 @@ export function ProductEditor({ id }: { id?: string }) {
     const form = ev.currentTarget;
     const data = new FormData(form);
     setError(null);
+    const weight_g = whole(data, "weight_g", limits.weightG);
+    const price_idr = weight_g === null ? null : whole(data, "price_idr", limits.priceIdr);
+    if (weight_g === null || price_idr === null) return;
     try {
-      await adminCreateVariant(csrf, id!, { weight_g: Number(data.get("weight_g")), price_idr: Number(data.get("price_idr")) });
+      await adminCreateVariant(csrf, id!, { weight_g, price_idr });
       setProduct(await adminGetProduct(id!));
       form.reset();
     } catch (err) {
@@ -242,7 +257,7 @@ export function ProductEditor({ id }: { id?: string }) {
             <div className="grid grid-cols-2 gap-3">
               {[100, 200].map((w) => (
                 <label key={w} className={label}>{fmt(e.priceLabel, { weight: w })}
-                  <input name={`price_${w}`} type="number" inputMode="numeric" min={1} max={limits.priceIdr} step={1} className={input} />
+                  <input name={`price_${w}`} type="text" inputMode="numeric" min={1} max={limits.priceIdr} step={1} className={input} />
                 </label>
               ))}
             </div>
@@ -275,9 +290,11 @@ export function ProductEditor({ id }: { id?: string }) {
                 <span className="w-28 text-muted">{formatRupiah(v.price_idr, lang)}</span>
                 <form className="flex flex-wrap gap-2" onSubmit={(ev) => {
                   ev.preventDefault();
-                  changeVariant(v.id, { price_idr: Number(new FormData(ev.currentTarget).get("price")) });
+                  setError(null);
+                  const price_idr = whole(new FormData(ev.currentTarget), "price", limits.priceIdr);
+                  if (price_idr !== null) changeVariant(v.id, { price_idr });
                 }}>
-                  <input name="price" type="number" inputMode="numeric" min={1} max={limits.priceIdr} step={1} required aria-label={fmt(e.newPrice, { weight: v.weight_g })} className="min-h-11 w-28 rounded-lg border border-sand bg-white px-2" />
+                  <input name="price" type="text" inputMode="numeric" min={1} max={limits.priceIdr} step={1} required aria-label={fmt(e.newPrice, { weight: v.weight_g })} className="min-h-11 w-28 rounded-lg border border-sand bg-white px-2" />
                   <button className="min-h-11 px-2 underline">{e.changePrice}</button>
                 </form>
                 <button className="ml-auto min-h-11 px-2 underline" onClick={() => changeVariant(v.id, { is_active: !v.is_active })}>
@@ -287,8 +304,8 @@ export function ProductEditor({ id }: { id?: string }) {
             ))}
           </ul>
           <form onSubmit={addVariant} className="flex flex-wrap items-end gap-3 border-t border-sand pt-4 text-sm">
-            <label className={label}>{e.weight}<input name="weight_g" type="number" inputMode="numeric" min={1} max={limits.weightG} step={1} required className={`${input} w-32`} /></label>
-            <label className={label}>{e.priceRp}<input name="price_idr" type="number" inputMode="numeric" min={1} max={limits.priceIdr} step={1} required className={`${input} w-40`} /></label>
+            <label className={label}>{e.weight}<input name="weight_g" type="text" inputMode="numeric" min={1} max={limits.weightG} step={1} required className={`${input} w-32`} /></label>
+            <label className={label}>{e.priceRp}<input name="price_idr" type="text" inputMode="numeric" min={1} max={limits.priceIdr} step={1} required className={`${input} w-40`} /></label>
             <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-bean px-4 text-cream"><Plus aria-hidden size={16} /> {e.addSize}</button>
           </form>
         </section>

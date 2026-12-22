@@ -1,4 +1,5 @@
 import type { components } from "./api/schema";
+import { wholeNumber } from "./number-input";
 
 export type Settings = components["schemas"]["Settings"];
 export type SettingsUpdate = components["schemas"]["SettingsUpdate"];
@@ -49,7 +50,7 @@ class Reader {
   num(name: string, min: number, max: number, whole = true): number | undefined {
     const raw = text(this.d, name);
     if (raw === "") return void this.fail(name, { code: "required" });
-    const n = Number(raw);
+    const n = whole ? wholeNumber(raw) : Number(raw);
     if (!Number.isFinite(n)) return void this.fail(name, { code: "number" });
     if (whole && !Number.isInteger(n)) return void this.fail(name, { code: "integer" });
     if (n < min || n > max) return void this.fail(name, { code: "range", min, max });

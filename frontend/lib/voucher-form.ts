@@ -1,5 +1,6 @@
 import type { components } from "./api/schema";
 import { localInputToIso } from "./order";
+import { wholeNumber } from "./number-input";
 
 type S = components["schemas"];
 export type Voucher = S["Voucher"];
@@ -28,7 +29,7 @@ export function buildVoucherInput(d: FormData, opts: { usedCount?: number } = {}
       if (required) fail(name, { code: "required" });
       return null;
     }
-    const n = Number(raw);
+    const n = wholeNumber(raw);
     if (!Number.isFinite(n)) return fail(name, { code: "number" });
     if (!Number.isInteger(n)) return fail(name, { code: "integer" });
     if (n < min || n > max) return fail(name, { code: "range", min, max });

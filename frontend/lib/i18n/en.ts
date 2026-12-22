@@ -757,6 +757,7 @@ export const en = {
       errNotFound: "Product not found.",
       requiredHint: "Origin, process, roast level and tasting notes are required while the product is active. Untick Active to save a draft.",
       errNeedPrice: "Enter a price for at least one size.",
+      errWhole: "Enter price and weight as a whole number within range, e.g. 75000 or 75.000.",
       errDescriptionLong: "The description is too long (5,000 characters at most).",
       photosFull: "Up to {max} photos.",
       errImageType: "The file must be a JPEG, PNG or WebP image.",

@@ -759,6 +759,7 @@ export const id: Dict = {
       errNotFound: "Produk tidak ditemukan.",
       requiredHint: "Origin, proses, tingkat sangrai, dan catatan rasa wajib diisi selama produk aktif. Hilangkan centang Aktif untuk menyimpan draf.",
       errNeedPrice: "Isi harga untuk setidaknya satu ukuran.",
+      errWhole: "Isi harga dan berat dengan angka bulat sesuai batas, contoh 75000 atau 75.000.",
       errDescriptionLong: "Deskripsi terlalu panjang (maksimal 5.000 karakter).",
       photosFull: "Maksimal {max} foto.",
       errImageType: "File harus berupa gambar JPEG, PNG, atau WebP.",

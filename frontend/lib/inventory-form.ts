@@ -1,4 +1,5 @@
 import type { components } from "./api/schema";
+import { wholeNumber } from "./number-input";
 
 export type GreenLotInput = components["schemas"]["GreenLotInput"];
 export type BatchPlanInput = components["schemas"]["BatchPlanInput"];
@@ -39,7 +40,7 @@ export class Reader {
   int(name: string, min: number, max: number): number | undefined {
     const raw = text(this.d, name);
     if (raw === "") return void this.fail(name, { code: "required" });
-    const n = Number(raw);
+    const n = wholeNumber(raw);
     if (!Number.isFinite(n)) return void this.fail(name, { code: "number" });
     if (!Number.isInteger(n)) return void this.fail(name, { code: "integer" });
     if (n < min || n > max) return void this.fail(name, { code: "range", min, max });

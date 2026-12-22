@@ -16,6 +16,7 @@ import { useT } from "../../i18n";
 import { useAdminSession } from "../../session-context";
 import { Field } from "../settings/fields";
 import { Done, type Inv, Select, Summary, dd, ghostBtn, messagesFor, panel, primaryBtn, tabLink, useInvForm } from "../inventory-ui";
+import { wholeNumber } from "@/lib/number-input";
 
 const STATUSES: BatchStatus[] = ["PLANNED", "ROASTED", "CANCELLED"];
 const parseStatus = (v: string | null): BatchStatus | undefined => STATUSES.find((s) => s === v);
@@ -173,7 +174,7 @@ function BatchItem({ batch, i, onChanged }: { batch: Batch; i: Inv; onChanged: (
   const form = useInvForm(i);
   const messages = messagesFor(form.errors, i, lang);
   const n = (v: number) => formatNumber(v, lang);
-  const live = shrinkPercent(batch.green_g, roasted === "" ? Number.NaN : Number(roasted));
+  const live = shrinkPercent(batch.green_g, roasted === "" ? Number.NaN : wholeNumber(roasted));
 
   async function onComplete(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();

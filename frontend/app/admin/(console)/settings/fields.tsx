@@ -52,6 +52,8 @@ export function Field({ name, text, hint, messages, defaultValue, type = "text",
   const err = messages[name];
   const describedBy = [hint ? `${name}-hint` : "", err ? `${name}-err` : ""].filter(Boolean).join(" ") || undefined;
   const numeric = type === "number";
+  // type="number" reads "50.000" as 50 and drops "1.500.000", so whole numbers are typed as text and parsed by wholeNumber.
+  const whole = numeric && (attrs?.step ?? 1) === 1;
   return (
     <div className={className}>
       <label htmlFor={name} className={label}>{text}</label>
@@ -59,11 +61,11 @@ export function Field({ name, text, hint, messages, defaultValue, type = "text",
         id={name}
         name={name}
         data-field={name}
-        type={type}
+        type={whole ? "text" : type}
         defaultValue={defaultValue}
         aria-invalid={err ? true : undefined}
         aria-describedby={describedBy}
-        inputMode={numeric ? (attrs?.step && attrs.step !== 1 ? "decimal" : "numeric") : undefined}
+        inputMode={numeric ? (whole ? "numeric" : "decimal") : undefined}
         className={`${input} ${numeric || type === "time" || type === "date" || type === "datetime-local" ? "font-mono tabular-nums" : ""}`}
         {...attrs}
       />
