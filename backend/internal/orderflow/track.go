@@ -16,6 +16,7 @@ import (
 	"smallroastery/internal/discount"
 	"smallroastery/internal/orders"
 	"smallroastery/internal/settings"
+	"smallroastery/internal/textutil"
 )
 
 var (
@@ -79,7 +80,7 @@ type View struct {
 
 // Track returns the order page for a tracking token; every miss is ErrNotFound (ORD-06).
 func (s *Service) Track(ctx context.Context, token string) (View, error) {
-	if token == "" || len(token) > 128 {
+	if token == "" || len(token) > 128 || !textutil.Clean(token, false) {
 		return View{}, ErrNotFound
 	}
 	q := dbgen.New(s.d.Pool)

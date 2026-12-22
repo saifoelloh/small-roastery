@@ -16,6 +16,7 @@ import (
 	"smallroastery/internal/notify"
 	"smallroastery/internal/orders"
 	"smallroastery/internal/settings"
+	"smallroastery/internal/textutil"
 )
 
 const (
@@ -42,6 +43,9 @@ type ClaimInput struct {
 // the first claim extends the deadline. On an EXPIRED order, or one already at its deadline, it only alerts the
 // admin so the late transfer can be recovered or refunded; the status stays.
 func (s *Service) ClaimPayment(ctx context.Context, token string, in ClaimInput) (View, error) {
+	if !textutil.Clean(token, false) {
+		return View{}, ErrNotFound
+	}
 	name := strings.TrimSpace(in.SenderName)
 	if utf8.RuneCountInString(name) > maxSenderName {
 		return View{}, fmt.Errorf("%w: sender_name is at most %d characters", ErrValidation, maxSenderName)
@@ -118,6 +122,9 @@ func (s *Service) ClaimPayment(ctx context.Context, token string, in ClaimInput)
 
 // UndoClaim takes a claim back within claim_undo_seconds, once (PAY-17). The deadline extension stays.
 func (s *Service) UndoClaim(ctx context.Context, token string) (View, error) {
+	if !textutil.Clean(token, false) {
+		return View{}, ErrNotFound
+	}
 	snap, err := s.d.Settings.Get(ctx)
 	if err != nil {
 		return View{}, fmt.Errorf("orderflow: load settings: %w", err)

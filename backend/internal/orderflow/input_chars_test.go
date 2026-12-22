@@ -40,3 +40,28 @@ func TestControlCharactersRefused(t *testing.T) {
 		}
 	})
 }
+
+// The token is in public URLs and the search box is free text; both reach Postgres.
+func TestControlCharactersInTokenAndSearch(t *testing.T) {
+	e := orderflowtest.NewStocked(t)
+	const bad = "abc\x00def"
+	for name, call := range map[string]func() error{
+		"[ORD-06] track": func() error { _, err := e.Flow.Track(e.Ctx, bad); return err },
+		"[PAY-13] claim": func() error {
+			_, err := e.Flow.ClaimPayment(e.Ctx, bad, orderflow.ClaimInput{})
+			return err
+		},
+		"[PAY-17] undo claim": func() error { _, err := e.Flow.UndoClaim(e.Ctx, bad); return err },
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := call(); !errors.Is(err, orderflow.ErrNotFound) {
+				t.Errorf("error = %v, want ErrNotFound", err)
+			}
+		})
+	}
+	t.Run("[ADM-02] order search", func(t *testing.T) {
+		if _, err := e.Flow.AdminList(e.Ctx, orderflow.ListQuery{Q: bad}); !errors.Is(err, orderflow.ErrValidation) {
+			t.Errorf("error = %v, want ErrValidation", err)
+		}
+	})
+}

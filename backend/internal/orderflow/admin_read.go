@@ -157,6 +157,9 @@ func (s *Service) AdminList(ctx context.Context, lq ListQuery) (ListResult, erro
 		st := string(*lq.Status)
 		status = &st
 	}
+	if err := checkText("q", lq.Q, false); err != nil {
+		return ListResult{}, err
+	}
 	var text, phone *string
 	if t := strings.TrimSpace(lq.Q); t != "" {
 		esc := likeEscaper.Replace(t)
