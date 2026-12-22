@@ -6,7 +6,7 @@ import (
 )
 
 func TestWorkerJobsExpiry(t *testing.T) {
-	jobs := workerJobs(nil)
+	jobs := workerJobs(nil, nil)
 	var found bool
 	for _, j := range jobs {
 		if j.Name == "expire-orders" {
@@ -35,7 +35,7 @@ func TestRunRoutesWorkerCommand(t *testing.T) {
 
 func TestWorkerJobsClaimAlert(t *testing.T) {
 	var found bool
-	for _, j := range workerJobs(nil) {
+	for _, j := range workerJobs(nil, nil) {
 		if j.Name == "claim-alert" {
 			found = true
 			if j.Every != time.Minute {
@@ -50,7 +50,7 @@ func TestWorkerJobsClaimAlert(t *testing.T) {
 
 func TestWorkerJobsAutoComplete(t *testing.T) {
 	var found bool
-	for _, j := range workerJobs(nil) {
+	for _, j := range workerJobs(nil, nil) {
 		if j.Name == "auto-complete" {
 			found = true
 			if j.Every != time.Hour {

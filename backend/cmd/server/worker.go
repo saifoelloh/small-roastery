@@ -2,12 +2,16 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"smallroastery/internal/clock"
+	"smallroastery/internal/dbgen"
 	"smallroastery/internal/discount"
 	"smallroastery/internal/inventory"
 	"smallroastery/internal/notify"
@@ -17,8 +21,8 @@ import (
 	"smallroastery/internal/settings"
 )
 
-// workerJobs are the periodic order jobs (TRD section 6).
-func workerJobs(flow *orderflow.Service) []scheduler.Job {
+// workerJobs are the periodic order jobs (TRD section 6) and the cleanup of expired rows.
+func workerJobs(flow *orderflow.Service, pool *pgxpool.Pool) []scheduler.Job {
 	return []scheduler.Job{
 		{Name: "expire-orders", Every: 5 * time.Minute, Run: func(ctx context.Context) error {
 			n, err := flow.ExpireDue(ctx)
@@ -40,6 +44,12 @@ func workerJobs(flow *orderflow.Service) []scheduler.Job {
 				slog.InfoContext(ctx, "orders completed", "count", n)
 			}
 			return err
+		}},
+		{Name: "cleanup-expired", Every: time.Hour, Run: func(ctx context.Context) error {
+			q, now := dbgen.New(pool), clock.System{}.Now()
+			_, sessions := q.DeleteExpiredSessions(ctx, now)
+			_, rates := q.DeleteExpiredRateCache(ctx, now)
+			return errors.Join(sessions, rates)
 		}},
 	}
 }
@@ -71,7 +81,7 @@ func runWorker(ctx context.Context) error {
 		return err
 	}
 	slog.Info("worker started")
-	err = scheduler.New(scheduler.Config{Pool: pool, Clock: clock.System{}, Jobs: workerJobs(flow)}).Run(ctx)
+	err = scheduler.New(scheduler.Config{Pool: pool, Clock: clock.System{}, Jobs: workerJobs(flow, pool)}).Run(ctx)
 	if err != nil {
 		return fmt.Errorf("worker: %w", err)
 	}
