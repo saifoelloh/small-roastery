@@ -282,7 +282,7 @@ func whatsapp(s string) (string, error) {
 	if s == "" {
 		return "", nil
 	}
-	s = strings.NewReplacer(" ", "", "-", "", ".", "").Replace(s)
+	s = strings.NewReplacer(" ", "", "-", "", ".", "", "(", "", ")", "").Replace(s)
 	if !waRe.MatchString(s) {
 		return "", invalid("whatsapp_number must be an Indonesian mobile number such as 0812xxxxxxxx or +62812xxxxxxxx")
 	}

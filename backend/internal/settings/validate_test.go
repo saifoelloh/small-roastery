@@ -112,6 +112,7 @@ func TestWhatsapp(t *testing.T) { // NFR-07
 		{"62 no plus", `{"whatsapp_number":"6281234567890"}`, true},
 		{"separators are tolerated", `{"whatsapp_number":"0812-3456 7890"}`, true},
 		{"dots as at checkout", `{"whatsapp_number":"0812.3456.7890"}`, true},
+		{"parentheses as at checkout", `{"whatsapp_number":"(0812) 3456-7890"}`, true},
 		{"cleared", `{"whatsapp_number":""}`, true},
 		{"not 08", `{"whatsapp_number":"071234567890"}`, false},
 		{"08 then 0", `{"whatsapp_number":"080234567890"}`, false},

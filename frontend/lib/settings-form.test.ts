@@ -137,7 +137,7 @@ describe("buildSettingsUpdate", () => {
   });
 
   it("[NFR-07] whatsapp accepts local and international forms with separators, or empty", () => {
-    for (const v of ["081234567890", "+6281234567890", "6281234567890", "0812-3456 7890", "0812.3456.7890", ""]) expect(errorsOf({ whatsapp_number: v }).whatsapp_number, v).toBeUndefined();
+    for (const v of ["081234567890", "+6281234567890", "6281234567890", "0812-3456 7890", "0812.3456.7890", "(0812) 3456 7890", ""]) expect(errorsOf({ whatsapp_number: v }).whatsapp_number, v).toBeUndefined();
     for (const v of ["071234567890", "08123", "0812abc4567", "08023456789"]) expect(errorsOf({ whatsapp_number: v }).whatsapp_number?.code, v).toBe("whatsapp");
   });
 

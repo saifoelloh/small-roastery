@@ -99,10 +99,10 @@ function banks(r: Reader, rows: BankRow[]): BankAccount[] {
   });
 }
 
-/** "+62…" and "08…" with spaces, dots or dashes are fine; the server stores one canonical form. */
+/** "+62…" and "08…" with spaces, dots, dashes or parentheses are fine; the server stores one canonical form. */
 function whatsapp(d: FormData, r: Reader): string {
   const raw = text(d, "whatsapp_number");
-  if (raw !== "" && !WHATSAPP.test(raw.replace(/[ .-]/g, ""))) r.fail("whatsapp_number", { code: "whatsapp" });
+  if (raw !== "" && !WHATSAPP.test(raw.replace(/[ ().-]/g, ""))) r.fail("whatsapp_number", { code: "whatsapp" });
   return raw;
 }
 
