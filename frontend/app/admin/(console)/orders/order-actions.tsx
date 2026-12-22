@@ -5,10 +5,11 @@ import { flushSync } from "react-dom";
 import { ApiError, adminOrderAction, adminSetAddress, adminSetShipment } from "@/lib/api/admin";
 import { type ActionSpec, type AdminOrder, buildAddressInput, buildNoteInput, buildShipmentInput, visibleActions } from "@/lib/admin-orders";
 import type { InvErrors } from "@/lib/inventory-form";
+import { formatRupiah } from "@/lib/format";
 import { useT } from "../../i18n";
 import { ErrorText, Field, input, label } from "../settings/fields";
 import { Summary, ghostBtn, messagesFor, panel, primaryBtn, useInvForm } from "../inventory-ui";
-import type { OrdersText } from "./order-ui";
+import { type OrdersText, mono } from "./order-ui";
 
 const dangerBtn = "inline-flex min-h-11 items-center justify-center rounded-lg bg-red-800 px-6 font-medium text-white hover:bg-red-900 disabled:opacity-60";
 
@@ -84,6 +85,9 @@ function NoteForm({ order, spec, onSaved, onCancel }: FormProps & { spec: Action
   return (
     <form aria-label={title} method="post" onSubmit={onSubmit} onChange={form.onChange} noValidate className="space-y-3 border-t border-sand pt-4">
       <FormShell name={title} submit={o.act.confirm} onCancel={onCancel} form={form} danger={spec.tone === "danger"} intro={o.act.why[spec.action as keyof OrdersText["act"]["why"]]}>
+        <p className="text-sm text-bean">
+          <span className={mono}>{order.order_number}</span> · {o.detail.transfer}: <span className={`${mono} font-medium`}>{formatRupiah(order.transfer_amount_idr, lang)}</span>
+        </p>
         {spec.note !== "none" && <TextBox name="note" text={spec.note === "required" ? o.act.note : o.act.noteOptional} defaultValue="" rows={3} max={500} messages={messages} />}
       </FormShell>
     </form>

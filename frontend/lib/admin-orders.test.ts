@@ -7,6 +7,7 @@ import {
   canEditAddress,
   canEditShipment,
   classifySearch,
+  displayPhone,
   formatAdminTime,
   statusTone,
   orderListHref,
@@ -177,6 +178,17 @@ describe("formatAdminTime", () => {
     expect(formatAdminTime("2026-12-21T17:30:00Z", "id")).toContain("Des");
     expect(formatAdminTime(null, "en")).toBe("-");
     expect(formatAdminTime("not a date", "en")).toBe("-");
+  });
+});
+
+describe("displayPhone", () => {
+  it("[ADM-02] the stored 62... number is shown as an international +62 number", () => {
+    expect(displayPhone("6281298765432")).toBe("+6281298765432");
+  });
+  it("[ADM-02] a number that already has a + or does not start with 62 is left as it is", () => {
+    expect(displayPhone("+6281298765432")).toBe("+6281298765432");
+    expect(displayPhone("081298765432")).toBe("081298765432");
+    expect(displayPhone("")).toBe("");
   });
 });
 

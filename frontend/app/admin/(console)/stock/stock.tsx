@@ -19,7 +19,7 @@ type Col<R> = { label: string; num?: boolean; mono?: boolean; head?: boolean; ce
 
 function DataTable<R>({ id, title, hint, cols, rows, rowKey, minW }: { id: string; title: string; hint?: string; cols: Col<R>[]; rows: R[]; rowKey: (r: R) => string; minW: string }) {
   return (
-    <section aria-labelledby={id} className="space-y-2">
+    <section className="space-y-2">
       <h2 id={id} className="font-medium text-bean">{title}</h2>
       {hint && <p className="text-sm text-muted">{hint}</p>}
       <div role="region" aria-labelledby={id} tabIndex={0} className="overflow-x-auto border-y border-sand">

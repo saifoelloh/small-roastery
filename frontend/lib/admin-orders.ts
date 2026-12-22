@@ -147,6 +147,9 @@ export const statusTone = (s: OrderStatus): Tone => tones[s];
 
 const timeTag = { en: "en-GB", id: "id-ID" } as const;
 
+/** The stored 62... phone with a leading +; anything else is shown unchanged. */
+export const displayPhone = (raw: string): string => (/^62\d/.test(raw) ? `+${raw}` : raw);
+
 /** Business time (Asia/Jakarta) for the admin, e.g. "22 Dec 2026, 00:30". */
 export function formatAdminTime(iso: string | null | undefined, lang: keyof typeof timeTag): string {
   const d = iso ? new Date(iso) : null;

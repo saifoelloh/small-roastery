@@ -3,7 +3,7 @@
 import { ChevronRight, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { type Dashboard as DashboardData, adminDashboard } from "@/lib/api/admin";
+import { type Dashboard as DashboardData, adminDashboard, adminListOrders } from "@/lib/api/admin";
 import { formatShipDate, quotaLevel, stockLevel } from "@/lib/admin-dashboard";
 import { formatAdminTime } from "@/lib/admin-orders";
 import { formatNumber } from "@/lib/format";
@@ -20,13 +20,14 @@ export function Dashboard() {
   const { lang, t } = useT();
   const d = t.admin.dashboard;
   const [reload, setReload] = useState(0);
-  const [res, setRes] = useState<{ reload: number; data: DashboardData | null; error: boolean } | null>(null);
+  const [res, setRes] = useState<{ reload: number; data: DashboardData | null; toShip: number | null; error: boolean } | null>(null);
 
   useEffect(() => {
     let current = true;
-    adminDashboard().then(
-      (data) => current && setRes({ reload, data, error: false }),
-      () => current && setRes((prev) => ({ reload, data: prev?.data ?? null, error: true })),
+    // The overview has no count for PROCESSING orders, so the total comes from the orders list; a failure there only blanks that count.
+    Promise.all([adminDashboard(), adminListOrders({ status: "PROCESSING", page: 1, size: 1 }).then((p) => p.total, () => null)]).then(
+      ([data, toShip]) => current && setRes({ reload, data, toShip, error: false }),
+      () => current && setRes((prev) => ({ reload, data: prev?.data ?? null, toShip: prev?.toShip ?? null, error: true })),
     );
     return () => {
       current = false;
@@ -34,6 +35,7 @@ export function Dashboard() {
   }, [reload]);
 
   const data = res?.data ?? null;
+  const toShip = res?.toShip ?? null;
   const error = !!res?.error && res.reload === reload;
   const g = (n: number) => formatNumber(n, lang);
   const quota = data ? quotaLevel(data.today_quota.used, data.today_quota.cap) : null;
@@ -57,15 +59,16 @@ export function Dashboard() {
         <>
           <section aria-labelledby="dash-action" className={section}>
             <h2 id="dash-action" className={h2}>{d.actionTitle}</h2>
-            <ul className="grid gap-2 sm:grid-cols-3">
+            <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {([
                 [d.review, data.payment_review_count, "PAYMENT_REVIEW"],
                 [d.awaiting, data.awaiting_payment_count, "AWAITING_PAYMENT"],
                 [d.toProcess, data.to_process_count, "PAID"],
+                [d.toShip, toShip, "PROCESSING"],
               ] as const).map(([label, count, status]) => (
                 <li key={status}>
                   <Link href={`/admin/orders?status=${status}`} className={`${row} w-full`}>
-                    <span className={`${mono} font-serif text-2xl ${count > 0 ? "font-bold" : "text-muted"}`}>{count}</span>
+                    <span className={`${mono} font-serif text-2xl ${count ? "font-bold" : "text-muted"}`}>{count ?? "–"}</span>
                     <span className="min-w-0 flex-1 text-sm">{label}</span>
                     <ChevronRight aria-hidden size={18} className="shrink-0 text-muted" />
                   </Link>

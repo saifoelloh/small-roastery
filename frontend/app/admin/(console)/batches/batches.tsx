@@ -10,7 +10,7 @@ import { ApiError, type Batch, type BatchStatus, type GreenLot, type Paged, admi
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { localizeApiMessage } from "@/lib/api-error";
 import { fmt } from "@/lib/i18n";
-import { buildCompleteInput, buildPlanInput, oldestLotWithGreen, shrinkPercent, todayJakarta } from "@/lib/inventory-form";
+import { buildCompleteInput, buildPlanInput, oldestLotWithGreen, shrinkNeedsConfirm, shrinkPercent, todayJakarta } from "@/lib/inventory-form";
 import { pageCount, pageRange } from "@/lib/pagination";
 import { useT } from "../../i18n";
 import { useAdminSession } from "../../session-context";
@@ -168,6 +168,7 @@ function BatchItem({ batch, i, onChanged }: { batch: Batch; i: Inv; onChanged: (
   const csrf = useAdminSession().csrf_token;
   const [mode, setMode] = useState<"idle" | "complete" | "cancel">("idle");
   const [roasted, setRoasted] = useState("");
+  const [asking, setAsking] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const titleRef = useRef<HTMLParagraphElement>(null);
@@ -179,8 +180,16 @@ function BatchItem({ batch, i, onChanged }: { batch: Batch; i: Inv; onChanged: (
   async function onComplete(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     const el = ev.currentTarget;
-    if (await form.run(el, buildCompleteInput(new FormData(el), batch.green_g), (c, input) => adminCompleteBatch(c, batch.id, input), b.completed)) {
+    const built = buildCompleteInput(new FormData(el), batch.green_g);
+    // Completing cannot be undone: a result far from the expected shrink needs a second click.
+    if ("input" in built && !asking && shrinkNeedsConfirm(batch.green_g, built.input.roasted_g, batch.expected_roasted_g)) {
+      form.setErrors({});
+      setAsking(true);
+      return;
+    }
+    if (await form.run(el, built, (c, input) => adminCompleteBatch(c, batch.id, input), b.completed)) {
       setMode("idle");
+      setAsking(false);
       onChanged(b.completed);
       titleRef.current?.focus();
     }
@@ -249,13 +258,14 @@ function BatchItem({ batch, i, onChanged }: { batch: Batch; i: Inv; onChanged: (
       {mode === "complete" && (
         <form method="post" onSubmit={onComplete} onChange={form.onChange} noValidate aria-label={fmt(b.completeFor, { name: batch.product_name })} className="space-y-3 rounded-xl border border-sand p-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field name="roasted_g" text={b.roastedG} hint={fmt(b.roastedHint, { g: n(batch.expected_roasted_g) })} messages={messages} type="number" defaultValue="" attrs={{ min: 1, max: 1000000, step: 1, required: true, onChange: (e) => setRoasted(e.target.value) }} />
+            <Field name="roasted_g" text={b.roastedG} hint={fmt(b.roastedHint, { g: n(batch.expected_roasted_g) })} messages={messages} type="number" defaultValue="" attrs={{ min: 1, max: 1000000, step: 1, required: true, onChange: (e) => { setRoasted(e.target.value); setAsking(false); } }} />
             <Field name="roast_date" text={b.roastDate} messages={messages} type="date" defaultValue={todayJakarta()} attrs={{ required: true }} />
           </div>
           {live !== null && <p role="status" className="font-mono text-sm tabular-nums text-bean">{fmt(b.shrinkLive, { pct: n(live) })}</p>}
+          {asking && live !== null && <p role="alert" className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">{fmt(b.shrinkAsk, { pct: n(live), expected: n(shrinkPercent(batch.green_g, batch.expected_roasted_g) ?? 0), g: n(wholeNumber(roasted)) })}</p>}
           <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" disabled={form.busy} className={primaryBtn}>{form.busy ? i.saving : b.saveResult}</button>
-            <button type="button" onClick={() => { setMode("idle"); form.setErrors({}); }} className={ghostBtn}>{b.closeForm}</button>
+            <button type="submit" disabled={form.busy} className={primaryBtn}>{form.busy ? i.saving : asking ? b.saveAnyway : b.saveResult}</button>
+            <button type="button" onClick={() => { setMode("idle"); setAsking(false); form.setErrors({}); }} className={ghostBtn}>{b.closeForm}</button>
           </div>
           <Summary text={form.summary} />
         </form>

@@ -119,6 +119,15 @@ export function shrinkPercent(greenG: number, roastedG: number): number | null {
   return Math.round(((greenG - roastedG) * 1000) / greenG) / 10;
 }
 
+/** Completing a batch cannot be undone, so a result this many points off the expected shrink is asked about first. */
+const SHRINK_CONFIRM_POINTS = 10;
+
+/** True when the real shrink is more than SHRINK_CONFIRM_POINTS off the expected one. Whole-gram math, no rounding. */
+export function shrinkNeedsConfirm(greenG: number, roastedG: number, expectedRoastedG: number): boolean {
+  if (!(greenG > 0) || !Number.isFinite(roastedG) || roastedG < 0 || roastedG > greenG) return false;
+  return Math.abs(expectedRoastedG - roastedG) * 100 > SHRINK_CONFIRM_POINTS * greenG;
+}
+
 type Line = { product_id: string; product_name: string; green_g: number; roasted_g: number; on_hand_g: number; reserved_g: number; available_g: number };
 export type ProductTotals = Line & { batches: number };
 

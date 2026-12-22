@@ -16,17 +16,30 @@ import {
   adminUploadImage,
 } from "@/lib/api/admin";
 import { MarkdownEditor } from "@/components/markdown-editor";
-import { formatRupiah, slugify } from "@/lib/format";
+import { formatNumber, formatRupiah, slugify } from "@/lib/format";
 import { type Dict } from "@/lib/i18n/dict";
 import { fmt, type Locale } from "@/lib/i18n";
 import { type ApiErrorText, localizeApiMessage } from "@/lib/api-error";
 import { limits } from "@/lib/product-limits";
 import { useT } from "../../i18n";
 import { useAdminSession } from "../../session-context";
+import { Field, input, label, type Messages } from "../settings/fields";
+import type { Inv } from "../inventory-ui";
 import { wholeNumber } from "@/lib/number-input";
 
-const input = "mt-1 w-full min-h-11 rounded-lg border border-sand bg-white px-3 py-2";
-const label = "block text-sm text-bean";
+
+/** First failed native constraint of each Field, worded in the admin's language. The constraint attributes stay on the inputs. */
+function fieldMessages(form: HTMLFormElement, e: Dict["admin"]["editor"], m: Inv["errors"], lang: Locale): Messages {
+  const out: Messages = {};
+  for (const el of form.querySelectorAll<HTMLInputElement>("input[data-field]")) {
+    const v = el.validity;
+    // valueMissing misses "   ", which str() trims to nothing and the API refuses.
+    const blank = el.required && el.value.trim() === "";
+    if (v.valid && !blank) continue;
+    out[el.name] = blank || v.valueMissing ? m.required : v.patternMismatch ? e.errSlug : v.badInput ? m.number : v.stepMismatch ? m.integer : fmt(m.range, { min: el.min, max: formatNumber(Number(el.max), lang) });
+  }
+  return out;
+}
 
 function describe(err: unknown, e: Dict["admin"]["editor"], lang: Locale, api: ApiErrorText): string {
   if (err instanceof ApiError) {
@@ -55,6 +68,7 @@ export function ProductEditor({ id }: { id?: string }) {
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [active, setActive] = useState(true);
+  const [errors, setErrors] = useState<Messages>({});
 
   useEffect(() => {
     if (id) {
@@ -68,7 +82,16 @@ export function ProductEditor({ id }: { id?: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  if (id && !product) return error ? <p role="alert" className="text-red-700">{error}</p> : <p className="text-muted">{t.admin.loading}</p>;
+  if (id && !product) {
+    return error ? (
+      <div className="space-y-4">
+        <h1 className="font-serif text-2xl font-bold text-bean">{e.editTitle}</h1>
+        <p role="alert" className="text-red-700">{error}</p>
+      </div>
+    ) : (
+      <p className="text-muted">{t.admin.loading}</p>
+    );
+  }
   const csrf = session.csrf_token;
 
   function fieldsFrom(data: FormData) {
@@ -101,9 +124,16 @@ export function ProductEditor({ id }: { id?: string }) {
 
   async function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
-    const data = new FormData(ev.currentTarget);
+    const form = ev.currentTarget;
+    const data = new FormData(form);
     setError(null);
     setSaved(false);
+    const bad = fieldMessages(form, e, t.admin.inventory.errors, lang);
+    setErrors(bad);
+    if (Object.keys(bad).length > 0) {
+      [...form.querySelectorAll<HTMLElement>("[data-field]")].find((f) => bad[f.dataset.field ?? ""])?.focus();
+      return;
+    }
     if ([...str(data, "description")].length > limits.description) return setError(e.errDescriptionLong);
     if (!id && str(data, "price_100") === "" && str(data, "price_200") === "") return setError(e.errNeedPrice);
     try {
@@ -174,6 +204,13 @@ export function ProductEditor({ id }: { id?: string }) {
   const p = product;
   const section = "space-y-4 rounded-2xl border border-sand bg-white p-5";
   const heading = "font-medium text-bean";
+  const count = Object.keys(errors).length;
+  const alertText = error ?? (count > 0 ? fmt(count === 1 ? t.admin.inventory.errSummary : t.admin.inventory.errSummaryMany, { n: count }) : null);
+  /** Editing a field drops its own message; switching Active changes which fields are required, so it drops them all. */
+  const clearField = (ev: React.ChangeEvent<HTMLFormElement>) => {
+    const name = ev.target.name;
+    setErrors((prev) => (name === "is_active" ? {} : name in prev ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name)) : prev));
+  };
   return (
     <div className="space-y-6">
       <header className="space-y-1">
@@ -183,18 +220,11 @@ export function ProductEditor({ id }: { id?: string }) {
         <h1 className="font-serif text-2xl font-bold text-bean">{id ? (p?.name ?? e.editTitle) : e.newTitle}</h1>
       </header>
 
-      <form method="post" onSubmit={onSubmit} className="space-y-5">
+      <form method="post" onSubmit={onSubmit} onChange={clearField} noValidate className="space-y-5">
         <section className={section} aria-labelledby="sec-basic">
           <h2 id="sec-basic" className={heading}>{e.basic}</h2>
-          <label className={label}>{e.name}
-            <input name="name" required maxLength={limits.name} defaultValue={p?.name} className={input}
-              onChange={(ev) => { if (!id && !slugTouched) setSlug(slugify(ev.target.value)); }} />
-          </label>
-          <label className={label}>{e.slug}
-            <input name="slug" required maxLength={limits.slug} value={slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" className={input}
-              onChange={(ev) => { setSlug(ev.target.value); setSlugTouched(true); }} />
-            <span className="mt-1 block text-xs text-muted">{fmt(e.slugHint, { slug: slug || "…" })}</span>
-          </label>
+          <Field name="name" text={e.name} messages={errors} defaultValue={p?.name} attrs={{ required: true, maxLength: limits.name, onChange: (ev) => { if (!id && !slugTouched) setSlug(slugify(ev.target.value)); } }} />
+          <Field name="slug" text={e.slug} hint={fmt(e.slugHint, { slug: slug || "…" })} messages={errors} defaultValue={undefined} attrs={{ required: true, maxLength: limits.slug, value: slug, pattern: "[a-z0-9]+(-[a-z0-9]+)*", onChange: (ev) => { setSlug(ev.target.value); setSlugTouched(true); } }} />
           <div className="grid grid-cols-2 gap-3">
             <label className={label}>{e.type}
               <select name="type" defaultValue={p?.type ?? "FILTER"} className={input}>
@@ -239,14 +269,13 @@ export function ProductEditor({ id }: { id?: string }) {
           <h2 id="sec-coffee" className={heading}>{e.details}</h2>
           <p className="text-xs text-muted">{e.requiredHint}</p>
           <div className="grid grid-cols-2 gap-3">
-            <label className={label}>{e.origin}<input name="origin" required={active} maxLength={limits.fact} defaultValue={p?.origin} className={input} /></label>
-            <label className={label}>{e.process}<input name="process" required={active} maxLength={limits.fact} defaultValue={p?.process} className={input} /></label>
-            <label className={label}>{e.roast}<input name="roast_level" required={active} maxLength={limits.fact} defaultValue={p?.roast_level} className={input} /></label>
-            <label className={label}>{e.restDays}
-              <input name="rest_days_hint" type="number" inputMode="numeric" min={0} max={limits.restDays} step={1} defaultValue={p?.rest_days_hint ?? ""} className={input} />
-            </label>
+            <Field name="origin" text={e.origin} messages={errors} defaultValue={p?.origin} attrs={{ required: active, maxLength: limits.fact }} />
+            <Field name="process" text={e.process} messages={errors} defaultValue={p?.process} attrs={{ required: active, maxLength: limits.fact }} />
+            <Field name="roast_level" text={e.roast} messages={errors} defaultValue={p?.roast_level} attrs={{ required: active, maxLength: limits.fact }} />
+            {/* A native number input, so min and max are enforced by the browser's own checks too. */}
+            <Field name="rest_days_hint" text={e.restDays} type="number" messages={errors} defaultValue={p?.rest_days_hint ?? ""} attrs={{ type: "number", min: 0, max: limits.restDays, step: 1 }} />
           </div>
-          <label className={label}>{e.notes}<input name="tasting_notes" required={active} maxLength={limits.notes} defaultValue={p?.tasting_notes} className={input} /></label>
+          <Field name="tasting_notes" text={e.notes} messages={errors} defaultValue={p?.tasting_notes} attrs={{ required: active, maxLength: limits.notes }} />
           <label className={label}>{e.recipe}<textarea name="brew_recipe" maxLength={limits.recipe} defaultValue={p?.brew_recipe} rows={2} className={input} /></label>
         </section>
 
@@ -275,7 +304,7 @@ export function ProductEditor({ id }: { id?: string }) {
         <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-sand bg-cream/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
           <button type="submit" className="min-h-11 rounded-lg bg-bean px-6 font-medium text-cream hover:bg-bean/90">{e.save}</button>
           <Link href="/admin/products" className="inline-flex min-h-11 items-center text-sm text-muted underline">{e.cancel}</Link>
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {alertText && <p role="alert" className="text-sm text-red-700">{alertText}</p>}
           {saved && <p role="status" className="text-sm text-green-700">{e.saved}</p>}
         </div>
       </form>
@@ -288,7 +317,7 @@ export function ProductEditor({ id }: { id?: string }) {
               <li key={v.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-sand p-3 text-sm ${v.is_active ? "bg-white" : "bg-cream opacity-70"}`}>
                 <span className="w-16 font-medium">{v.weight_g} g</span>
                 <span className="w-28 text-muted">{formatRupiah(v.price_idr, lang)}</span>
-                <form className="flex flex-wrap gap-2" onSubmit={(ev) => {
+                <form noValidate className="flex flex-wrap gap-2" onSubmit={(ev) => {
                   ev.preventDefault();
                   setError(null);
                   const price_idr = whole(new FormData(ev.currentTarget), "price", limits.priceIdr);
@@ -303,7 +332,7 @@ export function ProductEditor({ id }: { id?: string }) {
               </li>
             ))}
           </ul>
-          <form onSubmit={addVariant} className="flex flex-wrap items-end gap-3 border-t border-sand pt-4 text-sm">
+          <form onSubmit={addVariant} noValidate className="flex flex-wrap items-end gap-3 border-t border-sand pt-4 text-sm">
             <label className={label}>{e.weight}<input name="weight_g" type="text" inputMode="numeric" min={1} max={limits.weightG} step={1} required className={`${input} w-32`} /></label>
             <label className={label}>{e.priceRp}<input name="price_idr" type="text" inputMode="numeric" min={1} max={limits.priceIdr} step={1} required className={`${input} w-40`} /></label>
             <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-bean px-4 text-cream"><Plus aria-hidden size={16} /> {e.addSize}</button>

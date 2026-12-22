@@ -68,11 +68,11 @@ export function Orders() {
 
       <SearchBox key={searchValue} initial={searchValue} label={o.searchLabel} placeholder={o.searchPlaceholder} button={o.search} onSearch={search} />
 
-      <nav aria-label={o.statusNav} className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-        <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+      <nav aria-label={o.statusNav}>
+        <ul className="flex flex-wrap gap-2">
           {orderTabs.map((s) => (
             <li key={s ?? "all"}>
-              <Link href={orderListHref({ status: s, q: params.q, amount: params.amount, page: 1, size: params.size })} aria-current={s === params.status ? "page" : undefined} className={`${tabLink(s === params.status)} whitespace-nowrap`}>
+              <Link href={orderListHref({ status: s, q: params.q, amount: params.amount, page: 1, size: params.size })} aria-current={s === params.status ? "page" : undefined} className={tabLink(s === params.status)}>
                 {s ? o.status[s] : o.tabAll}
               </Link>
             </li>

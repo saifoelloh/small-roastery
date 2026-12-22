@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ApiError, adminGetOrder } from "@/lib/api/admin";
-import { type AdminOrder, formatAdminTime } from "@/lib/admin-orders";
+import { type AdminOrder, displayPhone, formatAdminTime } from "@/lib/admin-orders";
+import { formatShipDate } from "@/lib/admin-dashboard";
+import { whatsappLink } from "@/lib/checkout";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
 import { useT } from "../../i18n";
@@ -22,6 +24,19 @@ function Row({ k, children, strong }: { k: string; children: React.ReactNode; st
       <dt className="shrink-0 text-muted">{k}</dt>
       <dd className={`min-w-0 break-words text-right ${strong ? "font-medium" : ""} text-bean`}>{children}</dd>
     </div>
+  );
+}
+
+/** The buyer's number with a +, opening a WhatsApp chat when it looks like a real number. */
+function Phone({ raw, label }: { raw: string; label: string }) {
+  const href = whatsappLink(raw);
+  const text = displayPhone(raw);
+  if (!href) return <span className={mono}>{text}</span>;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`${mono} inline-flex min-h-11 items-center text-clay underline`}>
+      {text}
+      <span className="sr-only">, {label}</span>
+    </a>
   );
 }
 
@@ -57,6 +72,7 @@ export function OrderDetail({ id }: { id: string }) {
     return (
       <div className="space-y-4">
         {back}
+        {!state.loading && <h1 className="font-serif text-2xl font-bold text-bean">{d.title}</h1>}
         {state.loading && <p className="text-muted">{t.admin.loading}</p>}
         {state.error === "notFound" && <p role="alert" className="text-bean">{d.notFound}</p>}
         {state.error === "load" && (
@@ -157,7 +173,7 @@ export function OrderDetail({ id }: { id: string }) {
             <h2 id="buyer" className={h2}>{d.buyer}</h2>
             <dl className="max-w-md">
               <Row k={d.name}>{order.customer.name}</Row>
-              <Row k={d.phone}><span className={mono}>{order.customer.phone}</span></Row>
+              <Row k={d.phone}><Phone raw={order.customer.phone} label={d.whatsapp} /></Row>
               <Row k={d.email}><span className="break-all">{order.customer.email}</span></Row>
             </dl>
             <div className="pt-1">
@@ -184,7 +200,7 @@ export function OrderDetail({ id }: { id: string }) {
               <Row k={d.chosen}>{order.shipping.courier} {order.shipping.service} ({order.shipping.class})</Row>
               <Row k={d.shippingCost}><span className={mono}>{rp(order.shipping.cost_idr)}</span></Row>
               <Row k={d.etd}>{order.shipping.etd_text}</Row>
-              {order.est_ship_date && <Row k={d.estShip}><span className={mono}>{order.est_ship_date}</span></Row>}
+              {order.est_ship_date && <Row k={d.estShip}><span className={mono}>{formatShipDate(order.est_ship_date, lang)}</span></Row>}
             </dl>
             {order.shipment ? (
               <dl className="max-w-md border-t border-sand pt-2">

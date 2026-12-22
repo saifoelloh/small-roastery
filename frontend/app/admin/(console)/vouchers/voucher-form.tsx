@@ -169,7 +169,7 @@ export function VoucherEditor({ id }: { id?: string }) {
         <ArrowLeft aria-hidden size={16} />
         {f.back}
       </Link>
-      {(!id || state.voucher) && <h1 className="font-serif text-2xl font-bold text-bean">{id ? f.titleEdit : f.titleNew}</h1>}
+      {(!id || state.voucher || state.error) && <h1 className="font-serif text-2xl font-bold text-bean">{id ? f.titleEdit : f.titleNew}</h1>}
       {state.loading && <p className="text-muted">{t.admin.loading}</p>}
       {state.error && <p role="alert" className="text-sm text-red-700">{state.error === "notFound" ? f.notFound : f.loadError}</p>}
       {!id && <VoucherForm initial={null} />}

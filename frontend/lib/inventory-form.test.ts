@@ -6,6 +6,7 @@ import {
   buildPlanInput,
   kgToGrams,
   oldestLotWithGreen,
+  shrinkNeedsConfirm,
   shrinkPercent,
   totalsByProduct,
 } from "./inventory-form";
@@ -143,6 +144,31 @@ describe("display math", () => {
       { product_id: "a", product_name: "A", batches: 2, green_g: 2000, roasted_g: 1690, on_hand_g: 800, reserved_g: 100, available_g: 700 },
       { product_id: "b", product_name: "B", batches: 1, green_g: 2000, roasted_g: 1700, on_hand_g: 0, reserved_g: 0, available_g: 0 },
     ]);
+  });
+});
+
+describe("shrinkNeedsConfirm", () => {
+  // 3000 g green, 15% expected shrink -> 2550 g expected out.
+  const ask = (roasted: number) => shrinkNeedsConfirm(3000, roasted, 2550);
+  it("[INV-04] a typo that is far from the expected yield needs a second confirmation (255 for 2550)", () => {
+    expect(ask(255)).toBe(true);
+    expect(ask(3000)).toBe(true);
+  });
+  it("[INV-04] the usual spread saves in one click, on both sides of the expected yield", () => {
+    expect(ask(2550)).toBe(false);
+    expect(ask(2400)).toBe(false);
+    expect(ask(2700)).toBe(false);
+  });
+  it("[INV-04] exactly 10 percentage points off is fine, one gram more is not", () => {
+    expect(ask(2550 - 300)).toBe(false);
+    expect(ask(2550 - 301)).toBe(true);
+    expect(ask(2550 + 300)).toBe(false);
+    expect(ask(2550 + 301)).toBe(true);
+  });
+  it("[INV-04] input that cannot be judged is left to validation, never a confirmation", () => {
+    expect(shrinkNeedsConfirm(0, 100, 85)).toBe(false);
+    expect(shrinkNeedsConfirm(3000, Number.NaN, 2550)).toBe(false);
+    expect(shrinkNeedsConfirm(3000, 3001, 2550)).toBe(false);
   });
 });
 
