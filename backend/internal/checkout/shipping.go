@@ -142,7 +142,7 @@ func orderParams(p plan, id uuid.UUID, number, token string, snapshot []byte, su
 		PostalCode: p.n.in.PostalCode, SubtotalIdr: subtotal, DiscountIdr: disc, ShippingCostIdr: p.rate.CostIDR,
 		UniqueCode: int32(code), TransferAmountIdr: transfer, TotalWeightG: int32(p.weight), ShippingSnapshot: snapshot,
 		CapDate: pgDate(p.capDate), ExpiresAt: p.expiresAt, IdempotencyKey: p.n.in.IdempotencyKey, CourierClass: string(p.rate.Class),
-		DestLat: lat, DestLng: lng, EstShipDate: pgDate(p.estShip), RequestHash: p.n.hash, CreatedAt: p.now, VoucherID: voucherID, Note: noteOrNil(p.n.in.Note),
+		DestLat: lat, DestLng: lng, EstShipDate: pgDate(p.estShip), RequestHash: p.n.hash, CreatedAt: p.now, VoucherID: voucherID, Note: noteOrNil(p.n.in.Note), AreaLabel: p.areaLabel,
 	}, nil
 }
 

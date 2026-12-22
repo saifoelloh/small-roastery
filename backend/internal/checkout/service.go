@@ -57,7 +57,10 @@ type Deps struct {
 	PublicBaseURL string
 }
 
-type Service struct{ d Deps }
+type Service struct {
+	d     Deps
+	areas *shipping.Service
+}
 
 func New(d Deps) (*Service, error) {
 	switch {
@@ -65,7 +68,11 @@ func New(d Deps) (*Service, error) {
 		d.Provider == nil, d.Captcha == nil, d.Notifier == nil:
 		return nil, errors.New("checkout: missing dependency")
 	}
-	return &Service{d: d}, nil
+	areas, err := shipping.NewService(shipping.Config{Provider: d.Provider, Timeout: areaLookupTimeout})
+	if err != nil {
+		return nil, fmt.Errorf("checkout: area search: %w", err)
+	}
+	return &Service{d: d, areas: areas}, nil
 }
 
 // line is one merged cart line with the data read for it.
@@ -122,10 +129,14 @@ func (s *Service) Create(ctx context.Context, in Input) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("checkout: stored shipping promise: %w", err)
 	}
+	var label string
+	if !rate.IsFallback { // a fallback rate means the provider is down: do not wait on it twice
+		label = s.lookupAreaLabel(ctx, n) // best effort and outside the transaction (ORD-05)
+	}
 
 	now := s.d.Clock.Now()
 	p := plan{
-		n: n, snap: snap, rate: rate, weight: weight, now: now,
+		n: n, snap: snap, rate: rate, weight: weight, now: now, areaLabel: label,
 		capDate: businessDate(now), expiresAt: now.Add(time.Duration(snap.PaymentTTLHours) * time.Hour),
 		estShip: businessDate(shipping.EstShipDate(now, rate.Class, promise)),
 	}
@@ -148,6 +159,7 @@ type plan struct {
 	rate      shipping.Rate
 	weight    int
 	now       time.Time
+	areaLabel string // "" when the lookup failed or found nothing
 	capDate   time.Time
 	expiresAt time.Time
 	estShip   time.Time

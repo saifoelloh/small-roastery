@@ -169,7 +169,7 @@ func (s *Service) buildView(ctx context.Context, q *dbgen.Queries, o dbgen.Order
 		SubtotalIDR: o.SubtotalIdr, DiscountIDR: o.DiscountIdr, ShippingCostIDR: o.ShippingCostIdr,
 		UniqueCode: int(o.UniqueCode), TransferAmountIDR: o.TransferAmountIdr, BankAccounts: snap.BankAccounts,
 		Shipping:     ShippingView{Courier: ship.Courier, Service: ship.Service, Class: ship.Class, ETDText: ship.ETDText, CostIDR: ship.CostIDR},
-		CustomerName: o.CustomerName, PhoneMasked: MaskPhone(o.PhoneE164), EmailMasked: MaskEmail(o.Email), AddressMasked: o.PostalCode,
+		CustomerName: o.CustomerName, PhoneMasked: MaskPhone(o.PhoneE164), EmailMasked: MaskEmail(o.Email), AddressMasked: maskAddress(o.AreaLabel, o.PostalCode),
 	}
 	if o.PaidAt.Valid {
 		v.PaidAt = &o.PaidAt.Time

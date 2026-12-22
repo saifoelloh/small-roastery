@@ -117,7 +117,7 @@ func (q *Queries) AdminListOrders(ctx context.Context, arg AdminListOrdersParams
 }
 
 const adminLockOrder = `-- name: AdminLockOrder :one
-SELECT id, order_number, tracking_token, status, customer_name, email, email_normalized, phone_e164, address, destination_area_id, postal_code, subtotal_idr, discount_idr, shipping_cost_idr, unique_code, transfer_amount_idr, total_weight_g, shipping_snapshot, cap_date, cap_released_at, expires_at, paid_at, idempotency_key, courier_class, dest_lat, dest_lng, est_ship_date, payment_claimed_at, claim_count, claim_sender_name, claimed_transfer_at, claim_extended_at, claim_undone_at, claim_alert_sent_at, created_at, request_hash, voucher_id, note FROM orders WHERE id = $1 FOR UPDATE
+SELECT id, order_number, tracking_token, status, customer_name, email, email_normalized, phone_e164, address, destination_area_id, postal_code, subtotal_idr, discount_idr, shipping_cost_idr, unique_code, transfer_amount_idr, total_weight_g, shipping_snapshot, cap_date, cap_released_at, expires_at, paid_at, idempotency_key, courier_class, dest_lat, dest_lng, est_ship_date, payment_claimed_at, claim_count, claim_sender_name, claimed_transfer_at, claim_extended_at, claim_undone_at, claim_alert_sent_at, created_at, request_hash, voucher_id, note, area_label FROM orders WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) AdminLockOrder(ctx context.Context, id uuid.UUID) (Order, error) {
@@ -162,6 +162,7 @@ func (q *Queries) AdminLockOrder(ctx context.Context, id uuid.UUID) (Order, erro
 		&i.RequestHash,
 		&i.VoucherID,
 		&i.Note,
+		&i.AreaLabel,
 	)
 	return i, err
 }
@@ -268,7 +269,7 @@ func (q *Queries) DeleteOrderAllocations(ctx context.Context, orderID uuid.UUID)
 }
 
 const getOrder = `-- name: GetOrder :one
-SELECT id, order_number, tracking_token, status, customer_name, email, email_normalized, phone_e164, address, destination_area_id, postal_code, subtotal_idr, discount_idr, shipping_cost_idr, unique_code, transfer_amount_idr, total_weight_g, shipping_snapshot, cap_date, cap_released_at, expires_at, paid_at, idempotency_key, courier_class, dest_lat, dest_lng, est_ship_date, payment_claimed_at, claim_count, claim_sender_name, claimed_transfer_at, claim_extended_at, claim_undone_at, claim_alert_sent_at, created_at, request_hash, voucher_id, note FROM orders WHERE id = $1
+SELECT id, order_number, tracking_token, status, customer_name, email, email_normalized, phone_e164, address, destination_area_id, postal_code, subtotal_idr, discount_idr, shipping_cost_idr, unique_code, transfer_amount_idr, total_weight_g, shipping_snapshot, cap_date, cap_released_at, expires_at, paid_at, idempotency_key, courier_class, dest_lat, dest_lng, est_ship_date, payment_claimed_at, claim_count, claim_sender_name, claimed_transfer_at, claim_extended_at, claim_undone_at, claim_alert_sent_at, created_at, request_hash, voucher_id, note, area_label FROM orders WHERE id = $1
 `
 
 func (q *Queries) GetOrder(ctx context.Context, id uuid.UUID) (Order, error) {
@@ -313,12 +314,13 @@ func (q *Queries) GetOrder(ctx context.Context, id uuid.UUID) (Order, error) {
 		&i.RequestHash,
 		&i.VoucherID,
 		&i.Note,
+		&i.AreaLabel,
 	)
 	return i, err
 }
 
 const getOrderByToken = `-- name: GetOrderByToken :one
-SELECT id, order_number, tracking_token, status, customer_name, email, email_normalized, phone_e164, address, destination_area_id, postal_code, subtotal_idr, discount_idr, shipping_cost_idr, unique_code, transfer_amount_idr, total_weight_g, shipping_snapshot, cap_date, cap_released_at, expires_at, paid_at, idempotency_key, courier_class, dest_lat, dest_lng, est_ship_date, payment_claimed_at, claim_count, claim_sender_name, claimed_transfer_at, claim_extended_at, claim_undone_at, claim_alert_sent_at, created_at, request_hash, voucher_id, note FROM orders WHERE tracking_token = $1
+SELECT id, order_number, tracking_token, status, customer_name, email, email_normalized, phone_e164, address, destination_area_id, postal_code, subtotal_idr, discount_idr, shipping_cost_idr, unique_code, transfer_amount_idr, total_weight_g, shipping_snapshot, cap_date, cap_released_at, expires_at, paid_at, idempotency_key, courier_class, dest_lat, dest_lng, est_ship_date, payment_claimed_at, claim_count, claim_sender_name, claimed_transfer_at, claim_extended_at, claim_undone_at, claim_alert_sent_at, created_at, request_hash, voucher_id, note, area_label FROM orders WHERE tracking_token = $1
 `
 
 func (q *Queries) GetOrderByToken(ctx context.Context, trackingToken string) (Order, error) {
@@ -363,12 +365,13 @@ func (q *Queries) GetOrderByToken(ctx context.Context, trackingToken string) (Or
 		&i.RequestHash,
 		&i.VoucherID,
 		&i.Note,
+		&i.AreaLabel,
 	)
 	return i, err
 }
 
 const getOrderByTokenForUpdate = `-- name: GetOrderByTokenForUpdate :one
-SELECT id, order_number, tracking_token, status, customer_name, email, email_normalized, phone_e164, address, destination_area_id, postal_code, subtotal_idr, discount_idr, shipping_cost_idr, unique_code, transfer_amount_idr, total_weight_g, shipping_snapshot, cap_date, cap_released_at, expires_at, paid_at, idempotency_key, courier_class, dest_lat, dest_lng, est_ship_date, payment_claimed_at, claim_count, claim_sender_name, claimed_transfer_at, claim_extended_at, claim_undone_at, claim_alert_sent_at, created_at, request_hash, voucher_id, note FROM orders WHERE tracking_token = $1 FOR UPDATE
+SELECT id, order_number, tracking_token, status, customer_name, email, email_normalized, phone_e164, address, destination_area_id, postal_code, subtotal_idr, discount_idr, shipping_cost_idr, unique_code, transfer_amount_idr, total_weight_g, shipping_snapshot, cap_date, cap_released_at, expires_at, paid_at, idempotency_key, courier_class, dest_lat, dest_lng, est_ship_date, payment_claimed_at, claim_count, claim_sender_name, claimed_transfer_at, claim_extended_at, claim_undone_at, claim_alert_sent_at, created_at, request_hash, voucher_id, note, area_label FROM orders WHERE tracking_token = $1 FOR UPDATE
 `
 
 func (q *Queries) GetOrderByTokenForUpdate(ctx context.Context, trackingToken string) (Order, error) {
@@ -413,6 +416,7 @@ func (q *Queries) GetOrderByTokenForUpdate(ctx context.Context, trackingToken st
 		&i.RequestHash,
 		&i.VoucherID,
 		&i.Note,
+		&i.AreaLabel,
 	)
 	return i, err
 }

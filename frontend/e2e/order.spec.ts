@@ -398,6 +398,7 @@ test.describe("[PAY-13][PAY-15][PAY-17] claim, review and undo on the real API",
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, A);
     const delivery = page.getByTestId("delivery");
+    expect(t.address_masked, "district and city, never the street").toBe("Tebet, Jakarta Selatan 12810");
     for (const v of [t.customer_name, t.phone_masked, t.email_masked, t.address_masked]) await expect(delivery).toContainText(v);
     const text = await page.locator("body").innerText();
     expect(text).not.toContain(BUYER_A.email);

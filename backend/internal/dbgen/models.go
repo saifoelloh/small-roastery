@@ -109,6 +109,7 @@ type Order struct {
 	RequestHash       string
 	VoucherID         pgtype.UUID
 	Note              *string
+	AreaLabel         string
 }
 
 type OrderItem struct {
