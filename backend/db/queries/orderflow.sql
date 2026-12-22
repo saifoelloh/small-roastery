@@ -27,6 +27,15 @@ UPDATE daily_order_counter SET count = count - 1 WHERE cap_date = $1 AND count >
 -- name: GetOrder :one
 SELECT * FROM orders WHERE id = $1;
 
+-- name: ListOrderItemRoastDates :many
+-- One row per allocation; roast_date is NULL while the batch is not roasted.
+SELECT a.order_item_id, b.roast_date
+FROM order_item_allocations a
+JOIN order_items i ON i.id = a.order_item_id
+JOIN roast_batches b ON b.id = a.batch_id
+WHERE i.order_id = $1
+ORDER BY a.order_item_id, b.roast_date;
+
 -- name: ListOrderItems :many
 SELECT * FROM order_items WHERE order_id = $1 ORDER BY name_snapshot, weight_g_snapshot, id;
 

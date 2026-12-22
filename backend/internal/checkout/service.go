@@ -432,9 +432,13 @@ func (s *Service) insertItems(ctx context.Context, q *dbgen.Queries, orderID uui
 	if err != nil {
 		return nil, fmt.Errorf("checkout: batch roast dates: %w", err)
 	}
-	roast := make(map[uuid.UUID]time.Time, len(dates))
+	roast := make(map[uuid.UUID]*time.Time, len(dates))
 	for _, d := range dates {
-		roast[d.ID] = d.RoastDate.Time
+		if d.RoastDate.Valid {
+			roast[d.ID] = &d.RoastDate.Time
+		} else {
+			roast[d.ID] = nil
+		}
 	}
 	out := make([]notify.ItemLine, len(lines))
 	for i, l := range lines {
@@ -446,16 +450,16 @@ func (s *Service) insertItems(ctx context.Context, q *dbgen.Queries, orderID uui
 		if err != nil {
 			return nil, fmt.Errorf("checkout: insert item: %w", err)
 		}
+		batchDates := make([]*time.Time, 0, len(l.allocated))
 		for _, a := range l.allocated {
 			if err := q.InsertOrderAllocation(ctx, dbgen.InsertOrderAllocationParams{OrderItemID: itemID, BatchID: a.batch, Grams: int32(a.grams)}); err != nil {
 				return nil, fmt.Errorf("checkout: insert allocation: %w", err)
 			}
+			batchDates = append(batchDates, roast[a.batch])
 		}
-		il := notify.ItemLine{Name: l.row.ProductName, Qty: l.item.Qty, UnitPrice: l.row.PriceIdr, LineTotal: lineTotal}
-		if len(l.allocated) > 0 {
-			if d, ok := roast[l.allocated[0].batch]; ok {
-				il.RoastDate = &d
-			}
+		il := notify.ItemLine{
+			Name: l.row.ProductName, Qty: l.item.Qty, WeightG: int(l.row.WeightG), UnitPrice: l.row.PriceIdr, LineTotal: lineTotal,
+			RoastDate: notify.EarliestRoastDate(batchDates),
 		}
 		out[i] = il
 	}
@@ -466,7 +470,7 @@ func (s *Service) emailData(p plan, c Created, items []notify.ItemLine) notify.O
 	d := notify.OrderEmailData{
 		OrderNumber: c.OrderNumber, CustomerName: p.n.in.CustomerName, Email: p.n.email, Lang: emailLang, Items: items,
 		Subtotal: c.SubtotalIDR, Discount: c.DiscountIDR, Shipping: c.ShippingCostIDR, UniqueCode: int64(c.UniqueCode),
-		TransferAmount: c.TransferAmountIDR, ExpiresAt: c.ExpiresAt, ShipAddress: p.n.in.Address,
+		TransferAmount: c.TransferAmountIDR, ExpiresAt: c.ExpiresAt, ShipAddress: p.n.in.Address, PirtNumber: p.snap.PirtNumber,
 	}
 	if len(p.snap.BankAccounts) > 0 {
 		b := p.snap.BankAccounts[0]

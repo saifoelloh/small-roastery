@@ -585,6 +585,41 @@ func (q *Queries) ListDueOrders(ctx context.Context, arg ListDueOrdersParams) ([
 	return items, nil
 }
 
+const listOrderItemRoastDates = `-- name: ListOrderItemRoastDates :many
+SELECT a.order_item_id, b.roast_date
+FROM order_item_allocations a
+JOIN order_items i ON i.id = a.order_item_id
+JOIN roast_batches b ON b.id = a.batch_id
+WHERE i.order_id = $1
+ORDER BY a.order_item_id, b.roast_date
+`
+
+type ListOrderItemRoastDatesRow struct {
+	OrderItemID uuid.UUID
+	RoastDate   pgtype.Date
+}
+
+// One row per allocation; roast_date is NULL while the batch is not roasted.
+func (q *Queries) ListOrderItemRoastDates(ctx context.Context, orderID uuid.UUID) ([]ListOrderItemRoastDatesRow, error) {
+	rows, err := q.db.Query(ctx, listOrderItemRoastDates, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOrderItemRoastDatesRow
+	for rows.Next() {
+		var i ListOrderItemRoastDatesRow
+		if err := rows.Scan(&i.OrderItemID, &i.RoastDate); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOrderItems = `-- name: ListOrderItems :many
 SELECT id, order_id, variant_id, name_snapshot, weight_g_snapshot, unit_price_idr, quantity, line_total_idr FROM order_items WHERE order_id = $1 ORDER BY name_snapshot, weight_g_snapshot, id
 `

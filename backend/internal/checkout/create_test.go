@@ -317,3 +317,20 @@ func TestOrderNumbersAndTokensAreUnique(t *testing.T) {
 		seenN[r.OrderNumber], seenT[r.TrackingToken] = true, true
 	}
 }
+
+func TestOrderEmailCarriesPirtAndNetWeight(t *testing.T) {
+	f := newStockedFx(t)
+	f.mustCreate(f.input())
+	if got := f.ntf.created[0]; got.PirtNumber != "" {
+		t.Fatalf("[NFR-08] PIRT = %q with no setting, want empty", got.PirtNumber)
+	}
+	f.update(settings.Patch{PirtNumber: ptr("P-IRT 2093374010001-27")})
+	f.mustCreate(f.input())
+	d := f.ntf.created[1]
+	if d.PirtNumber != "P-IRT 2093374010001-27" {
+		t.Fatalf("[NFR-08] PIRT = %q, want the store setting", d.PirtNumber)
+	}
+	if len(d.Items) != 2 || d.Items[0].WeightG != 100 || d.Items[1].WeightG != 250 {
+		t.Fatalf("[NFR-08] item weights = %+v, want 100 g and 250 g", d.Items)
+	}
+}
