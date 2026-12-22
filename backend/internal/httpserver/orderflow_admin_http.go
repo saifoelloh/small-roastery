@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"context"
+	"slices"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -193,7 +194,7 @@ func adminOrder(a orderflow.AdminOrder) api.AdminOrder {
 		ClaimSenderName: a.ClaimSenderName, ClaimedTransferAt: a.ClaimedTransferAt, AmountDuplicates: dupRefs(a.AmountDuplicates),
 		Items:          make([]api.OrderItemView, len(a.Items)),
 		Timeline:       make([]api.AdminTimelineEntry, len(a.Timeline)),
-		AllowedActions: make([]api.OrderAction, len(a.AllowedActions)),
+		AllowedActions: make([]api.OrderAction, 0, len(a.AllowedActions)+len(a.EditActions)),
 	}
 	if a.EstShipDate != nil {
 		out.EstShipDate = &openapi_types.Date{Time: *a.EstShipDate}
@@ -216,8 +217,8 @@ func adminOrder(a orderflow.AdminOrder) api.AdminOrder {
 		}
 		out.Timeline[i] = te
 	}
-	for i, act := range a.AllowedActions {
-		out.AllowedActions[i] = api.OrderAction(act)
+	for _, act := range slices.Concat(a.AllowedActions, a.EditActions) {
+		out.AllowedActions = append(out.AllowedActions, api.OrderAction(act))
 	}
 	return out
 }

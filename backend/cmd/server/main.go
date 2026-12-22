@@ -137,6 +137,10 @@ func runAPI(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	limits, err := orderLimits()
+	if err != nil {
+		return err
+	}
 	handler := httpserver.New(httpserver.Deps{
 		Auth:             auth.NewService(pool, clock.System{}),
 		Media:            media.NewStore(uploadDir()),
@@ -151,7 +155,7 @@ func runAPI(ctx context.Context) error {
 		DailyCapFull:     checkoutSvc.DailyCapFull,
 		Captcha:          verifier,
 		Notifier:         notifier,
-		OrderLimits:      httpserver.NewOrderLimits(clock.System{}, httpserver.DefaultOrderLimits()),
+		OrderLimits:      httpserver.NewOrderLimits(clock.System{}, limits),
 		ProviderMode:     mode,
 		DevRoutes:        devRoutesEnabled(),
 		OutboxList:       outbox.List,

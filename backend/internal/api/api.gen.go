@@ -83,6 +83,8 @@ func (e CourierClass) Valid() bool {
 const (
 	Approve         OrderAction = "approve"
 	Complete        OrderAction = "complete"
+	EditAddress     OrderAction = "edit_address"
+	EditShipment    OrderAction = "edit_shipment"
 	Process         OrderAction = "process"
 	Recover         OrderAction = "recover"
 	RefundRequired  OrderAction = "refund_required"
@@ -97,6 +99,10 @@ func (e OrderAction) Valid() bool {
 	case Approve:
 		return true
 	case Complete:
+		return true
+	case EditAddress:
+		return true
+	case EditShipment:
 		return true
 	case Process:
 		return true
@@ -469,7 +475,12 @@ type BankAccount struct {
 
 // Batch defines model for Batch.
 type Batch struct {
-	CreatedAt time.Time `json:"created_at"`
+	// CostIdr INV-14: green cost of the batch in whole rupiah, green_g x price_per_kg_idr of its lot / 1000, rounded half up. Follows the lot's current price.
+	CostIdr int64 `json:"cost_idr"`
+
+	// CostPerKgRoastedIdr INV-14: cost of one roasted kilogram in whole rupiah, green_g x price_per_kg_idr / roasted_g, rounded half up once from the exact value (not from cost_idr). Null until the batch is roasted.
+	CostPerKgRoastedIdr *int64    `json:"cost_per_kg_roasted_idr"`
+	CreatedAt           time.Time `json:"created_at"`
 
 	// ExpectedRoastedG green_g x (1 - shrink default of the product type), INV-02
 	ExpectedRoastedG int                 `json:"expected_roasted_g"`
@@ -527,10 +538,13 @@ type ClaimPaymentRequest struct {
 // ClaimState defines model for ClaimState.
 type ClaimState struct {
 	// AdminNote Note from the last return-to-pending (PAY-18)
-	AdminNote    *string    `json:"admin_note"`
-	CanClaim     bool       `json:"can_claim"`
-	CanUndo      bool       `json:"can_undo"`
-	ClaimCount   int        `json:"claim_count"`
+	AdminNote  *string `json:"admin_note"`
+	CanClaim   bool    `json:"can_claim"`
+	CanUndo    bool    `json:"can_undo"`
+	ClaimCount int     `json:"claim_count"`
+
+	// Extended True when the payment window was already extended by a claim (claim_extended_at); the extension happens once (PAY-15)
+	Extended     bool       `json:"extended"`
 	NextClaimAt  *time.Time `json:"next_claim_at"`
 	UndoDeadline *time.Time `json:"undo_deadline"`
 }
@@ -574,7 +588,10 @@ type Dashboard struct {
 	LateShipping       []DashboardOrderRef `json:"late_shipping"`
 	LateShippingCount  int                 `json:"late_shipping_count"`
 	PaymentReviewCount int                 `json:"payment_review_count"`
-	RoastedStock       []struct {
+
+	// ProductsWithoutPhoto Active products with no photo (same count as AdminSummary.without_photo)
+	ProductsWithoutPhoto int `json:"products_without_photo"`
+	RoastedStock         []struct {
 		AvailableG  int                `json:"available_g"`
 		OnHandG     int                `json:"on_hand_g"`
 		ProductId   openapi_types.UUID `json:"product_id"`
@@ -662,16 +679,22 @@ type GreenLotInput struct {
 
 // InventoryBatchLine defines model for InventoryBatchLine.
 type InventoryBatchLine struct {
-	AvailableG      int                `json:"available_g"`
-	BatchId         openapi_types.UUID `json:"batch_id"`
-	GreenG          int                `json:"green_g"`
-	OnHandG         int                `json:"on_hand_g"`
-	ProductId       openapi_types.UUID `json:"product_id"`
-	ProductName     string             `json:"product_name"`
-	ReservedG       int                `json:"reserved_g"`
-	RoastDate       openapi_types.Date `json:"roast_date"`
-	RoastedG        int                `json:"roasted_g"`
-	ShrinkPctActual *float32           `json:"shrink_pct_actual"`
+	AvailableG int                `json:"available_g"`
+	BatchId    openapi_types.UUID `json:"batch_id"`
+
+	// CostIdr INV-14: same as Batch.cost_idr
+	CostIdr int64 `json:"cost_idr"`
+
+	// CostPerKgRoastedIdr INV-14: same as Batch.cost_per_kg_roasted_idr; a reported batch is always roasted
+	CostPerKgRoastedIdr int64              `json:"cost_per_kg_roasted_idr"`
+	GreenG              int                `json:"green_g"`
+	OnHandG             int                `json:"on_hand_g"`
+	ProductId           openapi_types.UUID `json:"product_id"`
+	ProductName         string             `json:"product_name"`
+	ReservedG           int                `json:"reserved_g"`
+	RoastDate           openapi_types.Date `json:"roast_date"`
+	RoastedG            int                `json:"roasted_g"`
+	ShrinkPctActual     *float32           `json:"shrink_pct_actual"`
 }
 
 // InventoryLotLine defines model for InventoryLotLine.
@@ -706,7 +729,7 @@ type OptionalNote struct {
 	Note *string `json:"note,omitempty"`
 }
 
-// OrderAction Actions the admin may take now (state machine, docs/trd.md section 5)
+// OrderAction Actions the admin may take now. The first eight are state machine transitions (docs/trd.md section 5); edit_shipment (correct the courier or tracking number after shipping, SHP-15) and edit_address (change the address text before shipping, ORD-12) mirror what PATCH shipment and PATCH address accept.
 type OrderAction string
 
 // OrderAddress defines model for OrderAddress.

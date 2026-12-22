@@ -858,10 +858,10 @@ export interface components {
          */
         VoucherInvalidReason: "not_found" | "inactive" | "not_started" | "expired" | "min_spend" | "quota_exhausted" | "per_buyer_limit";
         /**
-         * @description Actions the admin may take now (state machine, docs/trd.md section 5)
+         * @description Actions the admin may take now. The first eight are state machine transitions (docs/trd.md section 5); edit_shipment (correct the courier or tracking number after shipping, SHP-15) and edit_address (change the address text before shipping, ORD-12) mirror what PATCH shipment and PATCH address accept.
          * @enum {string}
          */
-        OrderAction: "approve" | "return_to_pending" | "recover" | "process" | "ship" | "refund_required" | "refunded" | "complete";
+        OrderAction: "approve" | "return_to_pending" | "recover" | "process" | "ship" | "refund_required" | "refunded" | "complete" | "edit_shipment" | "edit_address";
         /** @enum {string} */
         Actor: "SYSTEM" | "BUYER" | "ADMIN";
         CartItem: {
@@ -950,6 +950,16 @@ export interface components {
             planned_for: string;
             /** Format: date-time */
             created_at: string;
+            /**
+             * Format: int64
+             * @description INV-14: green cost of the batch in whole rupiah, green_g x price_per_kg_idr of its lot / 1000, rounded half up. Follows the lot's current price.
+             */
+            cost_idr: number;
+            /**
+             * Format: int64
+             * @description INV-14: cost of one roasted kilogram in whole rupiah, green_g x price_per_kg_idr / roasted_g, rounded half up once from the exact value (not from cost_idr). Null until the batch is roasted.
+             */
+            cost_per_kg_roasted_idr: number | null;
         };
         BatchCompleteInput: {
             roasted_g: number;
@@ -994,6 +1004,16 @@ export interface components {
             available_g: number;
             shrink_pct_actual: number | null;
             green_g: number;
+            /**
+             * Format: int64
+             * @description INV-14: same as Batch.cost_idr
+             */
+            cost_idr: number;
+            /**
+             * Format: int64
+             * @description INV-14: same as Batch.cost_per_kg_roasted_idr; a reported batch is always roasted
+             */
+            cost_per_kg_roasted_idr: number;
         };
         /** @description INV-13; batches are ROASTED only */
         InventoryReport: {
@@ -1189,6 +1209,8 @@ export interface components {
             next_claim_at: string | null;
             /** @description Note from the last return-to-pending (PAY-18) */
             admin_note: string | null;
+            /** @description True when the payment window was already extended by a claim (claim_extended_at); the extension happens once (PAY-15) */
+            extended: boolean;
         };
         OrderView: {
             order_number: string;
@@ -1353,6 +1375,8 @@ export interface components {
                 used: number;
                 cap: number;
             };
+            /** @description Active products with no photo (same count as AdminSummary.without_photo) */
+            products_without_photo: number;
         };
         /** @description All keys of docs/trd.md section 10 with defaults applied. Bank accounts appear here and in order responses only. */
         Settings: {

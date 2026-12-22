@@ -68,7 +68,7 @@ func (s *Service) adminView(ctx context.Context, q *dbgen.Queries, id uuid.UUID)
 		Shipping:  ShippingView{Courier: ship.Courier, Service: ship.Service, Class: ship.Class, ETDText: ship.ETDText, CostIDR: ship.CostIDR},
 		CreatedAt: o.CreatedAt, ExpiresAt: o.ExpiresAt, PaidAt: timeOf(o.PaidAt), EstShipDate: timeOf(pgtype.Timestamptz{Time: o.EstShipDate.Time, Valid: o.EstShipDate.Valid}),
 		PaymentClaimedAt: timeOf(o.PaymentClaimedAt), ClaimCount: int(o.ClaimCount), ClaimSenderName: o.ClaimSenderName,
-		ClaimedTransferAt: timeOf(o.ClaimedTransferAt), AmountDuplicates: dups[id], AllowedActions: allowedActions(orders.Status(o.Status)),
+		ClaimedTransferAt: timeOf(o.ClaimedTransferAt), AmountDuplicates: dups[id], AllowedActions: allowedActions(orders.Status(o.Status)), EditActions: editActions(orders.Status(o.Status)),
 	}
 	if a.AmountDuplicates == nil {
 		a.AmountDuplicates = []DuplicateRef{}

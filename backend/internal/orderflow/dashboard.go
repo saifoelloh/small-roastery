@@ -47,6 +47,7 @@ type Dashboard struct {
 	Late                                      []LateOrder
 	Stock                                     []ProductStock
 	Quota                                     Quota
+	ProductsWithoutPhoto                      int // active products with no photo
 }
 
 // Dashboard builds the admin overview from the current state. A product's stock is the sum over its ROASTED
@@ -114,5 +115,11 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 		return Dashboard{}, fmt.Errorf("orderflow: dashboard quota: %w", err)
 	}
 	out.Quota = Quota{Date: today, Used: int(used), Cap: snap.DailyOrderCap}
+
+	products, err := q.AdminProductSummary(ctx)
+	if err != nil {
+		return Dashboard{}, fmt.Errorf("orderflow: dashboard products: %w", err)
+	}
+	out.ProductsWithoutPhoto = int(products.WithoutPhoto)
 	return out, nil
 }

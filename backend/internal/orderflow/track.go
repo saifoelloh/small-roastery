@@ -55,6 +55,7 @@ type ClaimState struct {
 	ClaimCount        int
 	NextClaimAt       *time.Time
 	AdminNote         *string
+	Extended          bool // the payment window was already extended by a claim (claim_extended_at)
 }
 
 // View is the public order page. Personal data is masked and internal notes never appear (ORD-05).

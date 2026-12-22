@@ -1658,7 +1658,9 @@ components:
       - refund_required
       - refunded
       - complete
-      description: Actions the admin may take now (state machine, docs/trd.md section 5)
+      - edit_shipment
+      - edit_address
+      description: 'Actions the admin may take now. The first eight are state machine transitions (docs/trd.md section 5); edit_shipment (correct the courier or tracking number after shipping, SHP-15) and edit_address (change the address text before shipping, ORD-12) mirror what PATCH shipment and PATCH address accept.'
     Actor:
       type: string
       enum:
@@ -1865,6 +1867,17 @@ components:
         created_at:
           type: string
           format: date-time
+        cost_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 'INV-14: green cost of the batch in whole rupiah, green_g x price_per_kg_idr of its lot / 1000, rounded half up. Follows the lot''s current price.'
+        cost_per_kg_roasted_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          nullable: true
+          description: 'INV-14: cost of one roasted kilogram in whole rupiah, green_g x price_per_kg_idr / roasted_g, rounded half up once from the exact value (not from cost_idr). Null until the batch is roasted.'
       required:
       - id
       - green_lot_id
@@ -1879,6 +1892,8 @@ components:
       - profile
       - planned_for
       - created_at
+      - cost_idr
+      - cost_per_kg_roasted_idr
     BatchCompleteInput:
       type: object
       properties:
@@ -1982,6 +1997,16 @@ components:
         green_g:
           type: integer
           minimum: 0
+        cost_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 'INV-14: same as Batch.cost_idr'
+        cost_per_kg_roasted_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 'INV-14: same as Batch.cost_per_kg_roasted_idr; a reported batch is always roasted'
       required:
       - batch_id
       - product_id
@@ -1993,6 +2018,8 @@ components:
       - available_g
       - shrink_pct_actual
       - green_g
+      - cost_idr
+      - cost_per_kg_roasted_idr
     InventoryReport:
       type: object
       properties:
@@ -2559,6 +2586,9 @@ components:
           type: string
           nullable: true
           description: Note from the last return-to-pending (PAY-18)
+        extended:
+          type: boolean
+          description: True when the payment window was already extended by a claim (claim_extended_at); the extension happens once (PAY-15)
       required:
       - can_claim
       - can_undo
@@ -2566,6 +2596,7 @@ components:
       - claim_count
       - next_claim_at
       - admin_note
+      - extended
     OrderView:
       type: object
       properties:
@@ -3024,6 +3055,10 @@ components:
           - date
           - used
           - cap
+        products_without_photo:
+          type: integer
+          minimum: 0
+          description: Active products with no photo (same count as AdminSummary.without_photo)
       required:
       - awaiting_payment_count
       - payment_review_count
@@ -3032,6 +3067,7 @@ components:
       - late_shipping
       - roasted_stock
       - today_quota
+      - products_without_photo
     Settings:
       type: object
       properties: &id003

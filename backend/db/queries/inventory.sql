@@ -45,8 +45,9 @@ RETURNING id;
 
 -- name: GetBatch :one
 SELECT b.id, b.green_lot_id, b.product_id, p.name AS product_name, p.type AS product_type, b.status, b.green_g,
-       b.expected_roasted_g, b.roasted_g, b.shrink_pct_actual, b.roast_date, b.profile, b.planned_for, b.created_at
-FROM roast_batches b JOIN products p ON p.id = b.product_id
+       b.expected_roasted_g, b.roasted_g, b.shrink_pct_actual, b.roast_date, b.profile, b.planned_for, b.created_at,
+       l.price_per_kg_idr
+FROM roast_batches b JOIN products p ON p.id = b.product_id JOIN green_lots l ON l.id = b.green_lot_id
 WHERE b.id = $1;
 
 -- name: LockBatch :one
@@ -63,8 +64,9 @@ UPDATE roast_batches SET status = 'CANCELLED' WHERE id = $1 AND status = 'PLANNE
 
 -- name: ListBatches :many
 SELECT b.id, b.green_lot_id, b.product_id, p.name AS product_name, p.type AS product_type, b.status, b.green_g,
-       b.expected_roasted_g, b.roasted_g, b.shrink_pct_actual, b.roast_date, b.profile, b.planned_for, b.created_at
-FROM roast_batches b JOIN products p ON p.id = b.product_id
+       b.expected_roasted_g, b.roasted_g, b.shrink_pct_actual, b.roast_date, b.profile, b.planned_for, b.created_at,
+       l.price_per_kg_idr
+FROM roast_batches b JOIN products p ON p.id = b.product_id JOIN green_lots l ON l.id = b.green_lot_id
 WHERE (sqlc.narg('status')::text IS NULL OR b.status = sqlc.narg('status'))
   AND (sqlc.narg('lot_id')::uuid IS NULL OR b.green_lot_id = sqlc.narg('lot_id'))
   AND (sqlc.narg('product_id')::uuid IS NULL OR b.product_id = sqlc.narg('product_id'))
@@ -110,13 +112,14 @@ FROM green_lots l ORDER BY l.received_at, l.created_at, l.id;
 
 -- name: ReportBatches :many
 SELECT b.id AS batch_id, b.product_id, p.name AS product_name, b.roast_date, b.roasted_g, b.green_g,
-       b.shrink_pct_actual,
+       b.shrink_pct_actual, g.price_per_kg_idr,
        COALESCE(SUM(l.on_hand_delta_g), 0)::int AS on_hand_g,
        COALESCE(SUM(l.available_delta_g), 0)::int AS available_g
 FROM roast_batches b
 JOIN products p ON p.id = b.product_id
+JOIN green_lots g ON g.id = b.green_lot_id
 LEFT JOIN stock_ledger l ON l.batch_id = b.id
 WHERE b.status = 'ROASTED'
-GROUP BY b.id, p.name
+GROUP BY b.id, p.name, g.price_per_kg_idr
 HAVING $1::bool OR COALESCE(SUM(l.on_hand_delta_g), 0) > 0
 ORDER BY b.roast_date, b.created_at, b.id;

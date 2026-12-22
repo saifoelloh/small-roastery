@@ -88,7 +88,7 @@ func orderView(v orderflow.View) api.OrderView {
 		Timeline:     make([]api.TimelineEntry, len(v.Timeline)),
 		Claim: api.ClaimState{
 			CanClaim: v.Claim.CanClaim, CanUndo: v.Claim.CanUndo, UndoDeadline: v.Claim.UndoDeadline,
-			ClaimCount: v.Claim.ClaimCount, NextClaimAt: v.Claim.NextClaimAt, AdminNote: v.Claim.AdminNote,
+			ClaimCount: v.Claim.ClaimCount, NextClaimAt: v.Claim.NextClaimAt, AdminNote: v.Claim.AdminNote, Extended: v.Claim.Extended,
 		},
 	}
 	if v.EstShipDate != nil {

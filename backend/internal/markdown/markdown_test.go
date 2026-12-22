@@ -125,6 +125,25 @@ func TestPlainText(t *testing.T) {
 		}
 	})
 
+	t.Run("[CAT-12] decodes entities and escapes like the rendered page, but keeps code literal", func(t *testing.T) {
+		for src, want := range map[string]string{
+			"Tom &amp; Jerry":            "Tom & Jerry",
+			"a &lt; b &gt; c":            "a < b > c",
+			"it&#39;s &quot;fresh&quot;": `it's "fresh"`,
+			"caf&#xE9; &copy;":           "café ©",
+			"R&amp;lt;D":                 "R&lt;D",
+			`2 \* 3 \& 4`:                "2 * 3 & 4",
+			"use `&amp;` literally":      "use &amp; literally",
+			"```\n&lt;b&gt;\n```":        "&lt;b&gt;",
+			"[a &amp; b](/x)":            "a & b",
+			"AT&T &unknown; &#0;":        "AT&T &unknown; \ufffd",
+		} {
+			if got := markdown.PlainText(src); got != want {
+				t.Errorf("PlainText(%q) = %q, want %q", src, got, want)
+			}
+		}
+	})
+
 	t.Run("[CAT-12] does not execute or keep raw HTML text from the source", func(t *testing.T) {
 		got := markdown.PlainText("hello <script>alert(1)</script> world")
 		if strings.Contains(got, "<") {

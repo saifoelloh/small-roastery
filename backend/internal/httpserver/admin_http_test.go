@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -109,7 +110,7 @@ func TestAdminOrdersHTTP(t *testing.T) {
 		}
 		a := decodeJSON[adminOrderJSON](t, rec)
 		if a.ID != id || a.Customer.Phone != "6281234567890" || a.Customer.Email != "budi@example.com" || a.Address.Text != "Jl. Kopi No. 1, RT 02/RW 03" ||
-			len(a.AllowedActions) != 1 || a.AllowedActions[0] != "approve" || a.AmountDuplicates == nil || a.Shipment != nil {
+			!slices.Equal(a.AllowedActions, []string{"approve", "edit_address"}) || a.AmountDuplicates == nil || a.Shipment != nil {
 			t.Errorf("detail = %+v", a)
 		}
 	})
@@ -127,7 +128,7 @@ func TestAdminOrdersHTTP(t *testing.T) {
 			t.Fatalf("status %d %s", rec.Code, rec.Body)
 		}
 		a := decodeJSON[adminOrderJSON](t, rec)
-		if a.Status != "PAID" || len(a.AllowedActions) != 1 || a.AllowedActions[0] != "process" {
+		if a.Status != "PAID" || !slices.Equal(a.AllowedActions, []string{"process", "edit_address"}) {
 			t.Errorf("after approve = %s %v", a.Status, a.AllowedActions)
 		}
 		last := a.Timeline[len(a.Timeline)-1]
@@ -158,7 +159,7 @@ func TestAdminOrdersHTTP(t *testing.T) {
 			t.Fatalf("ship: %d %s", rec.Code, rec.Body)
 		}
 		a := decodeJSON[adminOrderJSON](t, rec)
-		if a.Status != "SHIPPED" || a.Shipment == nil || a.Shipment.TrackingNumber != "JNE123" || len(a.AllowedActions) != 1 || a.AllowedActions[0] != "complete" {
+		if a.Status != "SHIPPED" || a.Shipment == nil || a.Shipment.TrackingNumber != "JNE123" || !slices.Equal(a.AllowedActions, []string{"complete", "edit_shipment"}) {
 			t.Errorf("after ship = %s %+v %v", a.Status, a.Shipment, a.AllowedActions)
 		}
 		expectErr(t, f.admin("PATCH", base+"/address", `{"text":"Jl. Lain No. 5, Jakarta"}`), 409, "conflict")

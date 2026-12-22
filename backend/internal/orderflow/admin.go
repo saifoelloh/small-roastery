@@ -31,6 +31,8 @@ const (
 	ActionRefundRequired  Action = "refund_required"
 	ActionRefunded        Action = "refunded"
 	ActionComplete        Action = "complete"
+	ActionEditShipment    Action = "edit_shipment"
+	ActionEditAddress     Action = "edit_address"
 )
 
 type DuplicateRef struct {
@@ -69,7 +71,8 @@ type AdminOrder struct {
 	ClaimedTransferAt                         *time.Time
 	AmountDuplicates                          []DuplicateRef
 	Timeline                                  []AdminTimelineEntry
-	AllowedActions                            []Action
+	AllowedActions                            []Action // state machine transitions
+	EditActions                               []Action // field edits (edit_shipment, edit_address)
 }
 
 type Summary struct {
@@ -122,6 +125,21 @@ func actionFor(from, to orders.Status) Action {
 	return ""
 }
 
+// canEditAddress is the one rule for address edits (ORD-12): open until the order ships.
+func canEditAddress(status orders.Status) bool {
+	switch status {
+	case orders.AwaitingPayment, orders.PaymentReview, orders.Paid, orders.Processing:
+		return true
+	}
+	return false
+}
+
+// canCorrectShipment is the one rule for correcting a shipment after shipping (SHP-15); from PROCESSING the
+// same endpoint ships the order, which is the ship action.
+func canCorrectShipment(status orders.Status) bool {
+	return status == orders.Shipped || status == orders.Completed
+}
+
 // allowedActions is derived from the transition table, so the UI never duplicates the rules.
 func allowedActions(status orders.Status) []Action {
 	out := []Action{}
@@ -132,6 +150,18 @@ func allowedActions(status orders.Status) []Action {
 		if a := actionFor(r.From, r.To); !slices.Contains(out, a) {
 			out = append(out, a)
 		}
+	}
+	return out
+}
+
+// editActions lists the field edits the admin may make now, from the same rules the edit endpoints enforce.
+func editActions(status orders.Status) []Action {
+	out := []Action{}
+	if canCorrectShipment(status) {
+		out = append(out, ActionEditShipment)
+	}
+	if canEditAddress(status) {
+		out = append(out, ActionEditAddress)
 	}
 	return out
 }

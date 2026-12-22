@@ -89,6 +89,9 @@ type Batch struct {
 	Profile          string
 	PlannedFor       time.Time
 	CreatedAt        time.Time
+
+	CostIDR             int64  // green cost, see BatchCost
+	CostPerKgRoastedIDR *int64 // nil until the batch is roasted, see CostPerKgRoasted
 }
 
 type BatchFilter struct {
@@ -125,6 +128,7 @@ type BatchLine struct {
 	GreenG, RoastedG               int
 	OnHandG, ReservedG, AvailableG int
 	ShrinkPctActual                *float64
+	CostIDR, CostPerKgRoastedIDR   int64
 }
 
 type Report struct {

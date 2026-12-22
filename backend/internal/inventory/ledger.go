@@ -182,7 +182,9 @@ func (s *Service) Report(ctx context.Context, includeEmpty bool) (Report, error)
 			BatchID: b.BatchID, ProductID: b.ProductID, ProductName: b.ProductName, RoastDate: b.RoastDate.Time,
 			GreenG: int(b.GreenG), RoastedG: int(*b.RoastedG), OnHandG: int(b.OnHandG), ReservedG: int(b.OnHandG - b.AvailableG),
 			AvailableG: int(b.AvailableG), ShrinkPctActual: pct(b.ShrinkPctActual),
+			CostIDR: BatchCost(int(b.GreenG), b.PricePerKgIdr),
 		}
+		r.Batches[i].CostPerKgRoastedIDR, _ = CostPerKgRoasted(int(b.GreenG), b.PricePerKgIdr, int(*b.RoastedG))
 	}
 	return r, nil
 }

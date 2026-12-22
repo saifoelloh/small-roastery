@@ -367,13 +367,13 @@ func (s *Service) UpdateShipment(ctx context.Context, actor string, id uuid.UUID
 	}
 	status := orders.Status(o.Status)
 	action := Action("shipment_edit")
-	switch status {
-	case orders.Processing:
+	switch {
+	case status == orders.Processing:
 		action = ActionShip
 		if err := s.transition(ctx, tx, id, orders.Processing, orders.Shipped, ""); err != nil {
 			return AdminOrder{}, err
 		}
-	case orders.Shipped, orders.Completed:
+	case canCorrectShipment(status):
 	default:
 		return AdminOrder{}, fmt.Errorf("%w: shipment from %s", ErrInvalidTransition, status)
 	}
@@ -421,9 +421,7 @@ func (s *Service) UpdateAddress(ctx context.Context, actor string, id uuid.UUID,
 	if err != nil {
 		return AdminOrder{}, fmt.Errorf("orderflow: lock order: %w", err)
 	}
-	switch orders.Status(o.Status) {
-	case orders.AwaitingPayment, orders.PaymentReview, orders.Paid, orders.Processing:
-	default:
+	if !canEditAddress(orders.Status(o.Status)) {
 		return AdminOrder{}, fmt.Errorf("%w: order is %s", ErrAddressLocked, o.Status)
 	}
 	if err := q.SetOrderAddress(ctx, dbgen.SetOrderAddressParams{ID: id, Address: text}); err != nil {

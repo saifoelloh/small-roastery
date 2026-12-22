@@ -19,7 +19,7 @@ func (s *server) AdminDashboard(ctx context.Context, _ api.AdminDashboardRequest
 	}
 	out := api.Dashboard{
 		AwaitingPaymentCount: d.AwaitingPayment, PaymentReviewCount: d.PaymentReview, ToProcessCount: d.ToProcess,
-		LateShippingCount: d.LateCount, LateShipping: make([]api.DashboardOrderRef, len(d.Late)),
+		LateShippingCount: d.LateCount, LateShipping: make([]api.DashboardOrderRef, len(d.Late)), ProductsWithoutPhoto: d.ProductsWithoutPhoto,
 	}
 	for i, l := range d.Late {
 		out.LateShipping[i] = api.DashboardOrderRef{

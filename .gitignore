@@ -1,5 +1,6 @@
 .env
 .env.*
+!.env.example
 bin/
 node_modules/
 .next/
@@ -10,6 +11,7 @@ coverage/
 frontend/test-results/
 frontend/playwright-report/
 frontend/e2e/.auth/
+backend/uploads/
 
 # Raw research material, not part of the repo
 Blueprint*.pdf

@@ -22,9 +22,13 @@ func batchFrom(r dbgen.GetBatchRow) Batch {
 		GreenG: int(r.GreenG), ExpectedRoastedG: int(r.ExpectedRoastedG), ShrinkPctActual: pct(r.ShrinkPctActual),
 		RoastDate: fromDatePtr(r.RoastDate), Profile: r.Profile, PlannedFor: fromDate(r.PlannedFor), CreatedAt: r.CreatedAt,
 	}
+	b.CostIDR = BatchCost(b.GreenG, r.PricePerKgIdr)
 	if r.RoastedG != nil {
 		g := int(*r.RoastedG)
 		b.RoastedG = &g
+		if c, ok := CostPerKgRoasted(b.GreenG, r.PricePerKgIdr, g); ok {
+			b.CostPerKgRoastedIDR = &c
+		}
 	}
 	return b
 }

@@ -121,8 +121,9 @@ func (q *Queries) DeleteLot(ctx context.Context, id uuid.UUID) (int64, error) {
 
 const getBatch = `-- name: GetBatch :one
 SELECT b.id, b.green_lot_id, b.product_id, p.name AS product_name, p.type AS product_type, b.status, b.green_g,
-       b.expected_roasted_g, b.roasted_g, b.shrink_pct_actual, b.roast_date, b.profile, b.planned_for, b.created_at
-FROM roast_batches b JOIN products p ON p.id = b.product_id
+       b.expected_roasted_g, b.roasted_g, b.shrink_pct_actual, b.roast_date, b.profile, b.planned_for, b.created_at,
+       l.price_per_kg_idr
+FROM roast_batches b JOIN products p ON p.id = b.product_id JOIN green_lots l ON l.id = b.green_lot_id
 WHERE b.id = $1
 `
 
@@ -141,6 +142,7 @@ type GetBatchRow struct {
 	Profile          string
 	PlannedFor       pgtype.Date
 	CreatedAt        time.Time
+	PricePerKgIdr    int64
 }
 
 func (q *Queries) GetBatch(ctx context.Context, id uuid.UUID) (GetBatchRow, error) {
@@ -161,6 +163,7 @@ func (q *Queries) GetBatch(ctx context.Context, id uuid.UUID) (GetBatchRow, erro
 		&i.Profile,
 		&i.PlannedFor,
 		&i.CreatedAt,
+		&i.PricePerKgIdr,
 	)
 	return i, err
 }
@@ -265,8 +268,9 @@ func (q *Queries) InsertLedger(ctx context.Context, arg InsertLedgerParams) erro
 
 const listBatches = `-- name: ListBatches :many
 SELECT b.id, b.green_lot_id, b.product_id, p.name AS product_name, p.type AS product_type, b.status, b.green_g,
-       b.expected_roasted_g, b.roasted_g, b.shrink_pct_actual, b.roast_date, b.profile, b.planned_for, b.created_at
-FROM roast_batches b JOIN products p ON p.id = b.product_id
+       b.expected_roasted_g, b.roasted_g, b.shrink_pct_actual, b.roast_date, b.profile, b.planned_for, b.created_at,
+       l.price_per_kg_idr
+FROM roast_batches b JOIN products p ON p.id = b.product_id JOIN green_lots l ON l.id = b.green_lot_id
 WHERE ($1::text IS NULL OR b.status = $1)
   AND ($2::uuid IS NULL OR b.green_lot_id = $2)
   AND ($3::uuid IS NULL OR b.product_id = $3)
@@ -297,6 +301,7 @@ type ListBatchesRow struct {
 	Profile          string
 	PlannedFor       pgtype.Date
 	CreatedAt        time.Time
+	PricePerKgIdr    int64
 }
 
 func (q *Queries) ListBatches(ctx context.Context, arg ListBatchesParams) ([]ListBatchesRow, error) {
@@ -329,6 +334,7 @@ func (q *Queries) ListBatches(ctx context.Context, arg ListBatchesParams) ([]Lis
 			&i.Profile,
 			&i.PlannedFor,
 			&i.CreatedAt,
+			&i.PricePerKgIdr,
 		); err != nil {
 			return nil, err
 		}
@@ -540,14 +546,15 @@ func (q *Queries) OrderOutstanding(ctx context.Context, orderID pgtype.UUID) ([]
 
 const reportBatches = `-- name: ReportBatches :many
 SELECT b.id AS batch_id, b.product_id, p.name AS product_name, b.roast_date, b.roasted_g, b.green_g,
-       b.shrink_pct_actual,
+       b.shrink_pct_actual, g.price_per_kg_idr,
        COALESCE(SUM(l.on_hand_delta_g), 0)::int AS on_hand_g,
        COALESCE(SUM(l.available_delta_g), 0)::int AS available_g
 FROM roast_batches b
 JOIN products p ON p.id = b.product_id
+JOIN green_lots g ON g.id = b.green_lot_id
 LEFT JOIN stock_ledger l ON l.batch_id = b.id
 WHERE b.status = 'ROASTED'
-GROUP BY b.id, p.name
+GROUP BY b.id, p.name, g.price_per_kg_idr
 HAVING $1::bool OR COALESCE(SUM(l.on_hand_delta_g), 0) > 0
 ORDER BY b.roast_date, b.created_at, b.id
 `
@@ -560,6 +567,7 @@ type ReportBatchesRow struct {
 	RoastedG        *int32
 	GreenG          int32
 	ShrinkPctActual pgtype.Numeric
+	PricePerKgIdr   int64
 	OnHandG         int32
 	AvailableG      int32
 }
@@ -581,6 +589,7 @@ func (q *Queries) ReportBatches(ctx context.Context, dollar_1 bool) ([]ReportBat
 			&i.RoastedG,
 			&i.GreenG,
 			&i.ShrinkPctActual,
+			&i.PricePerKgIdr,
 			&i.OnHandG,
 			&i.AvailableG,
 		); err != nil {

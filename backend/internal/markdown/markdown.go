@@ -2,8 +2,10 @@
 package markdown
 
 import (
+	"bufio"
 	"bytes"
 	"errors"
+	stdhtml "html"
 	"strings"
 
 	"github.com/yuin/goldmark"
@@ -52,6 +54,20 @@ func Check(src string) error {
 	return nil
 }
 
+// textValue resolves backslash escapes and character references the way the HTML renderer does, so the
+// plain text matches the rendered page. Code span text is raw and stays literal.
+func textValue(t *ast.Text, src []byte) string {
+	v := t.Segment.Value(src)
+	if t.IsRaw() {
+		return string(v)
+	}
+	var buf bytes.Buffer
+	w := bufio.NewWriter(&buf)
+	html.DefaultWriter.Write(w, v)
+	_ = w.Flush()
+	return stdhtml.UnescapeString(buf.String())
+}
+
 // PlainText returns the readable text of src: no markup, blocks and line breaks separated by one space.
 func PlainText(src string) string {
 	b := []byte(src)
@@ -61,7 +77,7 @@ func PlainText(src string) string {
 		switch v := n.(type) {
 		case *ast.Text:
 			if entering {
-				sb.Write(v.Segment.Value(b))
+				sb.WriteString(textValue(v, b))
 				if v.SoftLineBreak() || v.HardLineBreak() {
 					sb.WriteByte(' ')
 				}

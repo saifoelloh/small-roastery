@@ -31,7 +31,7 @@ cd frontend && npm ci
 API_ORIGIN=http://127.0.0.1:8080 npm run dev
 ```
 
-Optional: `export PUBLIC_BASE_URL=http://localhost:3000` (storefront origin, no trailing slash) so order emails carry the tracking link; when empty they are sent without it. See [`.env.example`](.env.example). Background jobs (order expiry, claim alerts, auto-complete) run in a separate process: `go run ./cmd/server worker`; it needs `DATABASE_URL` and `PUBLIC_BASE_URL` too.
+Optional: `export PUBLIC_BASE_URL=http://localhost:3000` (storefront origin, no trailing slash) so order emails carry the tracking link; when empty they are sent without it. `ORDER_RATE_LIMIT_PER_HOUR` (default 10, integer 1 to 100000, invalid value stops the API at startup) sets how many orders one IP can create per hour. See [`.env.example`](.env.example). Background jobs (order expiry, claim alerts, auto-complete) run in a separate process: `go run ./cmd/server worker`; it needs `DATABASE_URL` and `PUBLIC_BASE_URL` too.
 
 Open http://localhost:3000 (redirects to `/en`) and http://localhost:3000/admin/login.
 

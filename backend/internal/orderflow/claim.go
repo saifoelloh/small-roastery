@@ -156,7 +156,7 @@ func undoAllowed(o dbgen.Order, snap settings.Snapshot, now time.Time) bool {
 
 // claimState is what the buyer's page offers (PAY-13, PAY-14, PAY-17).
 func claimState(o dbgen.Order, snap settings.Snapshot, now time.Time, adminNote *string) ClaimState {
-	c := ClaimState{ClaimCount: int(o.ClaimCount), AdminNote: adminNote}
+	c := ClaimState{ClaimCount: int(o.ClaimCount), AdminNote: adminNote, Extended: o.ClaimExtendedAt.Valid}
 	status := orders.Status(o.Status)
 	if undoAllowed(o, snap, now) {
 		c.CanUndo = true

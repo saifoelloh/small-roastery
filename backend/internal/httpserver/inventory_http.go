@@ -73,6 +73,7 @@ func batchToAPI(b inventory.Batch) api.Batch {
 		Id: b.ID, GreenLotId: b.LotID, ProductId: b.ProductID, ProductName: b.ProductName, Status: api.BatchStatus(b.Status),
 		GreenG: b.GreenG, ExpectedRoastedG: b.ExpectedRoastedG, RoastedG: b.RoastedG, ShrinkPctActual: f32(b.ShrinkPctActual),
 		Profile: b.Profile, PlannedFor: openapi_types.Date{Time: b.PlannedFor}, CreatedAt: b.CreatedAt,
+		CostIdr: b.CostIDR, CostPerKgRoastedIdr: b.CostPerKgRoastedIDR,
 	}
 	if b.RoastDate != nil {
 		out.RoastDate = &openapi_types.Date{Time: *b.RoastDate}
@@ -189,6 +190,7 @@ func (s *server) AdminInventoryReport(ctx context.Context, req api.AdminInventor
 		out.Batches[i] = api.InventoryBatchLine{
 			BatchId: b.BatchID, ProductId: b.ProductID, ProductName: b.ProductName, RoastDate: openapi_types.Date{Time: b.RoastDate},
 			GreenG: b.GreenG, RoastedG: b.RoastedG, OnHandG: b.OnHandG, ReservedG: b.ReservedG, AvailableG: b.AvailableG, ShrinkPctActual: f32(b.ShrinkPctActual),
+			CostIdr: b.CostIDR, CostPerKgRoastedIdr: b.CostPerKgRoastedIDR,
 		}
 	}
 	return api.AdminInventoryReport200JSONResponse(out), nil
