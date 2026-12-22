@@ -26,6 +26,18 @@ export function kgToGrams(raw: string): number | null {
   return Number(m[1]) * 1000 + Number((m[2] ?? "").padEnd(3, "0"));
 }
 
+/** Whole grams as the kg field shows them, the inverse of kgToGrams: 1005 -> "1,005", 1500 -> "1,5". */
+export function gramsToKg(g: number): string {
+  const frac = String(g % 1000).padStart(3, "0").replace(/0+$/, "");
+  return `${Math.floor(g / 1000)}${frac && `,${frac}`}`;
+}
+
+/** Grams the server says are already in batches when it refuses a lot weight (409); null for any other text. */
+export function committedFloorG(message: string): number | null {
+  const m = /weight_g \d+ is below the (\d+) g already committed to batches$/.exec(message);
+  return m ? Number(m[1]) : null;
+}
+
 /** What a typed kilogram weight comes to, e.g. "1500" -> "1.500 kg" (id); null while it is empty or not a weight yet. */
 export function kgPreview(raw: string, lang: Locale): string | null {
   const g = kgToGrams(raw.replace(/,$/, ""));

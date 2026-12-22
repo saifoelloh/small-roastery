@@ -160,6 +160,13 @@ export function adminListGreenLots(q: string | undefined, page: number, size = P
 
 export const adminCreateGreenLot = (csrf: string, input: GreenLotInput) => send<GreenLot>("POST", "/api/admin/green-lots", csrf, input);
 
+export const adminUpdateGreenLot = (csrf: string, id: string, input: GreenLotInput) => send<GreenLot>("PUT", `/api/admin/green-lots/${id}`, csrf, input);
+
+export async function adminDeleteGreenLot(csrf: string, id: string): Promise<void> {
+  const res = await fetch(`/api/admin/green-lots/${id}`, { method: "DELETE", credentials: "same-origin", headers: { "X-CSRF-Token": csrf } });
+  if (!res.ok) throw await toError(res);
+}
+
 export function adminListBatches(status: BatchStatus | undefined, page: number, size = PAGE_SIZE) {
   const p = new URLSearchParams({ page: String(page), page_size: String(size) });
   if (status) p.set("status", status);

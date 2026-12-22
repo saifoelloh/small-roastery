@@ -4,6 +4,8 @@ import {
   buildCompleteInput,
   buildGreenLotInput,
   buildPlanInput,
+  committedFloorG,
+  gramsToKg,
   kgPreview,
   kgToGrams,
   oldestLotWithGreen,
@@ -28,6 +30,29 @@ describe("kgToGrams", () => {
   });
   it("[INV-01] rejects more than 3 decimals, negatives, text, and empty", () => {
     for (const bad of ["1.0005", "-1", "abc", "", "1e3", "1.2.3"]) expect(kgToGrams(bad), bad).toBeNull();
+  });
+});
+
+describe("gramsToKg", () => {
+  it("[INV-01] fills the kg field from stored grams in the field's own format (comma, no trailing zeros)", () => {
+    expect([1005, 60000, 1500, 1, 999, 12345, 10_000_000].map(gramsToKg)).toEqual(["1,005", "60", "1,5", "0,001", "0,999", "12,345", "10000"]);
+  });
+  it("[INV-01] round-trips every gram weight exactly, so an untouched edit form saves the same weight", () => {
+    for (const g of [1, 9, 10, 99, 100, 101, 999, 1000, 1001, 1005, 1050, 1500, 9999, 12_345, 60_000, 9_999_999, 10_000_000]) expect(kgToGrams(gramsToKg(g)), String(g)).toBe(g);
+  });
+  it("[INV-01] a prefilled value passes the same weight check as a typed one", () => {
+    const d = fd({ supplier: "A", weight_kg: gramsToKg(1005), price_per_kg_idr: "1", received_at: "2026-12-01" });
+    expect(buildGreenLotInput(d)).toEqual({ input: { supplier: "A", weight_g: 1005, price_per_kg_idr: 1, received_at: "2026-12-01" } });
+  });
+});
+
+describe("committedFloorG", () => {
+  it("[INV-15] reads the committed grams out of the server's refusal of a lot weight, with the prefix the API adds", () => {
+    expect(committedFloorG("conflict: weight_g 500 is below the 800 g already committed to batches")).toBe(800);
+    expect(committedFloorG("weight_g 500 is below the 800 g already committed to batches")).toBe(800);
+  });
+  it("[INV-15] ignores any other text, including other conflicts", () => {
+    for (const m of ["conflict: the lot has 2 batch(es)", "weight_g is required", "", "weight_g 500 is below the abc g already committed to batches"]) expect(committedFloorG(m), m).toBeNull();
   });
 });
 

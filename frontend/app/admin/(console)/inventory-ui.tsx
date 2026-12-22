@@ -43,7 +43,8 @@ export function useInvForm(i: Inv) {
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function run<T>(el: HTMLFormElement, built: { input: T } | { errors: InvErrors }, send: (csrf: string, input: T) => Promise<unknown>, success: string): Promise<boolean> {
+  /** `refuse` words a server refusal in the page's own text; undefined falls back to the API's message. */
+  async function run<T>(el: HTMLFormElement, built: { input: T } | { errors: InvErrors }, send: (csrf: string, input: T) => Promise<unknown>, success: string, refuse?: (err: ApiError) => string | undefined): Promise<boolean> {
     setDone(null);
     setServerError(null);
     if ("errors" in built) {
@@ -59,7 +60,7 @@ export function useInvForm(i: Inv) {
       setDone(success);
       return true;
     } catch (err) {
-      setServerError(err instanceof ApiError && err.status === 401 ? i.errSession : err instanceof ApiError && err.status >= 400 && err.status < 500 && err.message ? localizeApiMessage(err.code, err.message, lang, t.admin.apiErrors) : i.errSave);
+      setServerError((err instanceof ApiError && refuse?.(err)) || (err instanceof ApiError && err.status === 401 ? i.errSession : err instanceof ApiError && err.status >= 400 && err.status < 500 && err.message ? localizeApiMessage(err.code, err.message, lang, t.admin.apiErrors) : i.errSave));
       requestAnimationFrame(() => el.querySelector<HTMLElement>("[data-summary]")?.focus());
       return false;
     } finally {
@@ -70,10 +71,15 @@ export function useInvForm(i: Inv) {
   /** Editing a field drops its own error so a fixed value never sits next to a stale message. */
   const clearField = (name: string) => setErrors((prev) => (name in prev ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name)) : prev));
   const onChange = (ev: React.ChangeEvent<HTMLFormElement>) => clearField(ev.target.name);
+  const reset = () => {
+    setErrors({});
+    setServerError(null);
+    setDone(null);
+  };
 
   const count = Object.keys(errors).length;
   const summary = serverError ?? (count > 0 ? fmt(count === 1 ? i.errSummary : i.errSummaryMany, { n: count }) : null);
-  return { onChange, errors, setErrors, done, setDone, busy, run, summary, count };
+  return { onChange, errors, setErrors, done, setDone, busy, run, reset, summary, count };
 }
 
 export function Summary({ text }: { text: string | null }) {
