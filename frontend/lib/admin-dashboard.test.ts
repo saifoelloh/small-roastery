@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { LOW_STOCK_G, quotaLevel, stockLevel } from "./admin-dashboard";
+import { LOW_STOCK_G, formatShipDate, quotaLevel, stockLevel } from "./admin-dashboard";
+
+describe("formatShipDate", () => {
+  it("[SHP-12] shows the calendar date as given, whatever the browser time zone", () => {
+    expect(formatShipDate("2026-12-31", "en")).toBe("31 Dec 2026");
+    expect(formatShipDate("2026-01-01", "id")).toBe("1 Jan 2026");
+  });
+  it("[SHP-12] a malformed date shows a dash instead of Invalid Date", () => {
+    expect(formatShipDate("", "en")).toBe("-");
+    expect(formatShipDate("soon", "id")).toBe("-");
+  });
+});
 
 describe("stockLevel", () => {
   it("[ADM-03] zero available is empty, below the threshold is low, otherwise ok", () => {

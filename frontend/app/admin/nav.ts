@@ -24,7 +24,7 @@ export const navGroups: NavGroup[] = [
       { key: "orders", icon: ClipboardList, href: "/admin/orders" },
       { key: "payments", icon: Banknote },
       { key: "shipping", icon: Truck },
-      { key: "discounts", icon: Tag },
+      { key: "discounts", icon: Tag, href: "/admin/vouchers" },
     ],
   },
   { key: "store", items: [{ key: "settings", icon: Settings, href: "/admin/settings" }] },

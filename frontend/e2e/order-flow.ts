@@ -19,7 +19,7 @@ export type Placed = {
 export type Tracked = components["schemas"]["OrderView"];
 
 /** Creates a real order through the public API: first area match for "tebet", its first REGULAR rate, fake captcha. */
-export async function placeOrder(request: APIRequestContext, product: Product, buyer: Buyer, opts: { note?: string } = {}): Promise<Placed> {
+export async function placeOrder(request: APIRequestContext, product: Product, buyer: Buyer, opts: { note?: string; voucher?: string } = {}): Promise<Placed> {
   const variant = product.variants.find((v) => v.weight_g === 100)!;
   const areas = await request.get("/api/shipping/areas?q=tebet");
   expect(areas.status()).toBe(200);
@@ -36,6 +36,7 @@ export async function placeOrder(request: APIRequestContext, product: Product, b
       shipping: { courier: rate.courier, service: rate.service, class: rate.class },
       captcha_token: "dev-ok",
       ...(opts.note ? { note: opts.note } : {}),
+      ...(opts.voucher ? { voucher_code: opts.voucher } : {}),
     },
   });
   expect(res.status()).toBe(201);

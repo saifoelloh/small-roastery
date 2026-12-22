@@ -1,43 +1,42 @@
 "use client";
 
-import { Check, CircleDashed, Plus } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { type AdminProductPage, adminListProducts } from "@/lib/api/admin";
+import { type Dashboard as DashboardData, adminDashboard } from "@/lib/api/admin";
+import { formatShipDate, quotaLevel, stockLevel } from "@/lib/admin-dashboard";
+import { formatAdminTime } from "@/lib/admin-orders";
+import { formatNumber } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
 import { useT } from "../i18n";
+import { ghostBtn } from "./inventory-ui";
 
-type Step = { title: string; detail: string; done?: boolean; href?: string; cta?: string };
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-2xl border border-sand bg-white p-5">
-      <h2 className="mb-3 font-medium text-bean">{title}</h2>
-      {children}
-    </section>
-  );
-}
+const section = "space-y-3 border-t border-sand pt-5";
+const h2 = "font-medium text-bean";
+const mono = "font-mono tabular-nums";
+const row = "inline-flex min-h-11 items-center gap-3 rounded-lg border border-sand bg-white px-4 text-bean hover:border-bean";
 
 export function Dashboard() {
-  const { t } = useT();
+  const { lang, t } = useT();
   const d = t.admin.dashboard;
-  const [data, setData] = useState<AdminProductPage | null>(null);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    // Only the catalog-wide counts are needed, not the products themselves.
-    adminListProducts({ status: "all", sort: "newest", page: 1, size: 10 }).then(setData, () => setError(true));
-  }, []);
+  const [reload, setReload] = useState(0);
+  const [res, setRes] = useState<{ reload: number; data: DashboardData | null; error: boolean } | null>(null);
 
-  const s = data?.summary;
-  const steps: Step[] = s
-    ? [
-        { title: d.addFirst, detail: s.all ? fmt(d.addFirstDetail, { count: s.all }) : d.addFirstNone, done: s.all > 0, href: "/admin/products/new", cta: d.addFirstCta },
-        { title: d.photos, detail: s.without_photo ? fmt(d.photosDetail, { count: s.without_photo }) : d.photosDone, done: s.all > 0 && s.without_photo === 0, href: "/admin/products", cta: d.photosCta },
-        { title: d.sizes, detail: s.without_active_variant ? fmt(d.sizesDetail, { count: s.without_active_variant }) : d.sizesDone, done: s.all > 0 && s.without_active_variant === 0, href: "/admin/products", cta: d.sizesCta },
-        { title: d.green, detail: d.greenDetail },
-        { title: d.bank, detail: d.bankDetail },
-      ]
-    : [];
+  useEffect(() => {
+    let current = true;
+    adminDashboard().then(
+      (data) => current && setRes({ reload, data, error: false }),
+      () => current && setRes((prev) => ({ reload, data: prev?.data ?? null, error: true })),
+    );
+    return () => {
+      current = false;
+    };
+  }, [reload]);
+
+  const data = res?.data ?? null;
+  const error = !!res?.error && res.reload === reload;
+  const g = (n: number) => formatNumber(n, lang);
+  const quota = data ? quotaLevel(data.today_quota.used, data.today_quota.cap) : null;
 
   return (
     <div className="space-y-6">
@@ -46,61 +45,116 @@ export function Dashboard() {
         <p className="text-sm text-muted">{d.subtitle}</p>
       </header>
 
-      <Card title={d.todoTitle}>
-        {error && <p role="alert" className="text-sm text-red-600">{d.loadError}</p>}
-        {!data && !error && <p className="text-sm text-muted">{t.admin.loading}</p>}
-        <ol className="divide-y divide-sand">
-          {steps.map((st) => (
-            <li key={st.title} className="flex flex-wrap items-center gap-3 py-3">
-              <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${st.done ? "bg-green-700 text-white" : st.href ? "border-2 border-bean text-bean" : "text-muted"}`}>
-                {st.done ? <Check size={16} /> : st.href ? null : <CircleDashed size={20} />}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-medium text-bean">{st.title}{st.done && <span className="sr-only"> {d.done}</span>}</p>
-                <p className="text-sm text-muted">{st.detail}</p>
-              </div>
-              {st.href && !st.done && (
-                <Link href={st.href} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-bean px-4 text-sm font-medium text-cream hover:bg-bean/90">
-                  {st.href.endsWith("/new") && <Plus aria-hidden size={16} />}
-                  {st.cta}
-                </Link>
-              )}
-              {!st.href && <span className="rounded-full bg-sand px-2.5 py-0.5 text-xs text-bean">{t.admin.sidebar.soon}</span>}
-            </li>
-          ))}
-        </ol>
-      </Card>
+      {error && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-700">
+          <p>{d.loadError}</p>
+          <button type="button" onClick={() => setReload((n) => n + 1)} className={ghostBtn}>{d.retry}</button>
+        </div>
+      )}
+      {!data && !error && <p className="text-muted">{t.admin.loading}</p>}
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card title={d.catalogTitle}>
-          {s ? (
-            <>
-              <dl className="grid grid-cols-3 gap-3 text-center">
-                {[[d.onSale, s.active], [d.archived, s.archived], [d.inactive, s.inactive]].map(([k, v]) => (
-                  <div key={k} className="rounded-xl bg-cream p-3">
-                    <dd className="font-serif text-2xl text-bean">{v}</dd>
-                    <dt className="text-xs text-muted">{k}</dt>
-                  </div>
-                ))}
-              </dl>
-              <Link href="/admin/products" className="mt-4 inline-flex min-h-11 items-center text-sm text-clay underline">{d.manage}</Link>
-            </>
-          ) : (
-            <p className="text-sm text-muted">{t.admin.loading}</p>
-          )}
-        </Card>
-        <Card title={d.workflowTitle}>
-          <ol className="space-y-2">
-            {d.workflow.map((it, i) => (
-              <li key={it.title} className="flex gap-3 text-sm">
-                <span className="font-serif text-lg leading-5 text-clay" aria-hidden>{i + 1}</span>
-                <span><span className="font-medium text-bean">{it.title}.</span> <span className="text-muted">{it.body}</span></span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 text-xs text-muted">{d.workflowNote}</p>
-        </Card>
-      </div>
+      {data && quota && (
+        <>
+          <section aria-labelledby="dash-action" className={section}>
+            <h2 id="dash-action" className={h2}>{d.actionTitle}</h2>
+            <ul className="grid gap-2 sm:grid-cols-3">
+              {([
+                [d.review, data.payment_review_count, "PAYMENT_REVIEW"],
+                [d.awaiting, data.awaiting_payment_count, "AWAITING_PAYMENT"],
+                [d.toProcess, data.to_process_count, "PAID"],
+              ] as const).map(([label, count, status]) => (
+                <li key={status}>
+                  <Link href={`/admin/orders?status=${status}`} className={`${row} w-full`}>
+                    <span className={`${mono} font-serif text-2xl ${count > 0 ? "font-bold" : "text-muted"}`}>{count}</span>
+                    <span className="min-w-0 flex-1 text-sm">{label}</span>
+                    <ChevronRight aria-hidden size={18} className="shrink-0 text-muted" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="dash-late" className={section}>
+            <h2 id="dash-late" className={h2}>{d.lateTitle}</h2>
+            {data.late_shipping.length === 0 ? (
+              <p className="text-sm text-muted">{d.lateNone}</p>
+            ) : (
+              <>
+                {data.late_shipping_count > data.late_shipping.length && (
+                  <p className="text-sm text-muted">{fmt(d.lateCut, { shown: data.late_shipping.length, total: data.late_shipping_count })}</p>
+                )}
+                <ul className="divide-y divide-sand border-y border-sand">
+                  {data.late_shipping.map((o) => (
+                    <li key={o.id}>
+                      <Link href={`/admin/orders/${o.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-0.5 py-2 text-bean hover:underline">
+                        <span className={`${mono} font-medium`}>{o.order_number}</span>
+                        <span className="text-sm text-muted">
+                          {fmt(d.promised, { date: formatShipDate(o.promised_ship_date, lang) })}
+                          {o.paid_at ? ` · ${fmt(d.paidAt, { time: formatAdminTime(o.paid_at, lang) })}` : ""}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+
+          <section aria-labelledby="dash-quota" className={section}>
+            <h2 id="dash-quota" className={h2}>{d.quotaTitle}</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className={`${mono} text-bean`}>{fmt(d.quotaUsed, { used: g(data.today_quota.used), cap: g(data.today_quota.cap) })}</p>
+              {quota.level === "full" ? (
+                <span className="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-900">{d.quotaFull}</span>
+              ) : (
+                <p className="text-sm text-muted">{fmt(d.quotaLeft, { left: g(data.today_quota.cap - data.today_quota.used) })}</p>
+              )}
+            </div>
+            <div
+              role="progressbar"
+              aria-label={d.quotaLabel}
+              aria-valuemin={0}
+              aria-valuemax={data.today_quota.cap}
+              aria-valuenow={Math.min(data.today_quota.used, data.today_quota.cap)}
+              className="h-2 overflow-hidden rounded-full bg-sand"
+            >
+              <div className={`h-full ${quota.level === "full" ? "bg-red-800" : "bg-bean"}`} style={{ width: `${quota.percent}%` }} />
+            </div>
+            {quota.level === "full" && <p className="text-sm text-muted">{d.quotaFullNote}</p>}
+            <Link href="/admin/settings" className="inline-flex min-h-11 items-center text-sm text-clay underline">{d.quotaChange}</Link>
+          </section>
+
+          <section aria-labelledby="dash-stock" className={section}>
+            <h2 id="dash-stock" className={h2}>{d.stockTitle}</h2>
+            {data.roasted_stock.length === 0 ? (
+              <p className="text-sm text-muted">{d.stockNone}</p>
+            ) : (
+              <ul className="divide-y divide-sand border-y border-sand">
+                {data.roasted_stock.map((s) => {
+                  const level = stockLevel(s.available_g);
+                  return (
+                    <li key={s.product_id} className="space-y-0.5 py-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="min-w-0 break-words font-medium text-bean">{s.product_name}</p>
+                        {level !== "ok" && (
+                          <span className={`inline-flex shrink-0 rounded-full px-3 py-1 text-xs font-medium ${level === "empty" ? "bg-red-100 text-red-900" : "bg-amber-100 text-amber-900"}`}>
+                            {level === "empty" ? d.empty : d.low}
+                          </span>
+                        )}
+                      </div>
+                      <p className={`${mono} text-sm text-bean`}>{fmt(d.available, { g: g(s.available_g) })}</p>
+                      <p className="text-xs text-muted">
+                        {fmt(d.onHand, { g: g(s.on_hand_g) })} · {fmt(d.reserved, { g: g(s.reserved_g) })}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <Link href="/admin/stock" className="inline-flex min-h-11 items-center text-sm text-clay underline">{d.manageStock}</Link>
+          </section>
+        </>
+      )}
     </div>
   );
 }

@@ -13,9 +13,10 @@ test.describe("[ADM-02][ADM-03] admin navigation and dashboard", () => {
       await expect(nav(page).getByText(group, { exact: true })).toBeVisible();
     }
     const planned = nav(page).locator("[aria-disabled=true]");
-    expect(await planned.count()).toBe(3); // payments, shipping, discounts; the stock modules and orders are links now
+    expect(await planned.count()).toBe(2); // payments, shipping; the stock modules, orders and discounts are links now
     await expect(planned.first()).toContainText("Soon");
     await expect(nav(page).getByRole("link", { name: "Orders" })).toBeVisible();
+    await expect(nav(page).getByRole("link", { name: "Discounts" })).toHaveAttribute("href", "/admin/vouchers");
     for (const name of ["Green bean lots", "Roast batches", "Roasted stock"]) await expect(nav(page).getByRole("link", { name })).toBeVisible();
 
     await nav(page).getByRole("link", { name: "Products" }).click();
@@ -105,21 +106,6 @@ test.describe("[ADM-02][ADM-03] admin navigation and dashboard", () => {
     await nav(page).getByRole("link", { name: "Products" }).click();
     await expect(page).toHaveURL(/\/admin\/products$/);
     await expect(nav(page)).toBeHidden();
-  });
-
-  test("the dashboard tells the owner what to do next, from real data", async ({ page, request }) => {
-    const { csrf_token } = await (await request.get("/api/admin/me")).json();
-    const res = await request.post("/api/admin/products", {
-      headers: { "X-CSRF-Token": csrf_token },
-      data: { slug: "dash-no-photo", name: "Dash No Photo", type: "FILTER", series: "DAILY", origin: "Guji", process: "Washed", roast_level: "Light", tasting_notes: "Jasmine", variants: [{ weight_g: 100, price_idr: 1000 }] },
-    });
-    expect([201, 409]).toContain(res.status());
-    await page.goto("/admin");
-    const todo = page.locator("section", { hasText: "What needs doing" });
-    await expect(todo.getByText(/products? (have|has) no photo/)).toBeVisible();
-    await expect(todo.getByRole("link", { name: "Open product list" })).toBeVisible();
-    await expect(todo.getByText("Soon").first()).toBeVisible();
-    await expect(page.getByText("Daily workflow")).toBeVisible();
   });
 
   test("the product form is split into labelled sections with a clear save action", async ({ page }) => {

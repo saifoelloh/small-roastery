@@ -4,7 +4,7 @@ import { fmt } from "@/lib/i18n";
 import type { Dict } from "@/lib/i18n/dict";
 import type { FieldError, FieldErrors } from "@/lib/settings-form";
 
-export const input = "mt-1 w-full min-h-11 rounded-lg border border-sand bg-white px-3 py-2 aria-[invalid=true]:border-red-700";
+export const input = "mt-1 w-full min-h-11 rounded-lg border border-sand bg-white px-3 py-2 aria-[invalid=true]:border-red-700 read-only:bg-sand/30 disabled:bg-sand/30";
 export const label = "block text-sm text-bean";
 
 /** Field name -> localized message. */
@@ -42,7 +42,7 @@ type FieldProps = {
   hint?: string;
   messages: Messages;
   defaultValue: string | number | undefined;
-  type?: "text" | "number" | "time" | "tel" | "date";
+  type?: "text" | "number" | "time" | "tel" | "date" | "datetime-local";
   attrs?: React.InputHTMLAttributes<HTMLInputElement>;
   className?: string;
 };
@@ -64,7 +64,7 @@ export function Field({ name, text, hint, messages, defaultValue, type = "text",
         aria-invalid={err ? true : undefined}
         aria-describedby={describedBy}
         inputMode={numeric ? (attrs?.step && attrs.step !== 1 ? "decimal" : "numeric") : undefined}
-        className={`${input} ${numeric || type === "time" || type === "date" ? "font-mono tabular-nums" : ""}`}
+        className={`${input} ${numeric || type === "time" || type === "date" || type === "datetime-local" ? "font-mono tabular-nums" : ""}`}
         {...attrs}
       />
       {hint && <p id={`${name}-hint`} className="mt-1 text-xs text-muted">{hint}</p>}

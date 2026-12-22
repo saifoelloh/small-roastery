@@ -200,6 +200,8 @@ export function adminListVouchers(q: string | undefined, isActive: boolean | und
   return send<Paged<Voucher>>("GET", `/api/admin/vouchers?${p}`, null);
 }
 
+export const adminGetVoucher = (id: string) => send<Voucher>("GET", `/api/admin/vouchers/${id}`, null);
+
 export const adminCreateVoucher = (csrf: string, input: VoucherInput) => send<Voucher>("POST", "/api/admin/vouchers", csrf, input);
 
 export const adminUpdateVoucher = (csrf: string, id: string, input: VoucherInput) => send<Voucher>("PUT", `/api/admin/vouchers/${id}`, csrf, input);

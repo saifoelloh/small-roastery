@@ -68,16 +68,6 @@ test.describe("[NFR-05] readable and touchable", () => {
     expect(await contrast(page, "[aria-disabled=true] span")).toBeGreaterThanOrEqual(4.5);
   });
 
-  test("the dashboard's 'Soon' badges keep 4.5:1 contrast", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/admin");
-    const badges = page.locator("main span", { hasText: /^Soon$/ });
-    await expect(badges.first()).toBeVisible();
-    for (let i = 0; i < (await badges.count()); i++) {
-      expect(await contrast(page, "main span:text-is('Soon')", i)).toBeGreaterThanOrEqual(4.5);
-    }
-  });
-
   test("login fields and the sidebar brand are at least 44px tall", async ({ page, browser }) => {
     const fresh = await browser.newContext();
     const p = await fresh.newPage();

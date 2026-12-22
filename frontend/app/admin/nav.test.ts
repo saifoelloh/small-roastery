@@ -32,6 +32,12 @@ describe("activeHref", () => {
     expect(activeHref("/admin/orders/abc-123")).toBe("/admin/orders");
     expect(hrefs.payments).toBeUndefined();
   });
+  it("[ADM-04][DSC-01] Discounts links to the voucher list and stays active on its pages", () => {
+    const hrefs = Object.fromEntries(navGroups.flatMap((g) => g.items).map((i) => [i.key, i.href]));
+    expect(hrefs.discounts).toBe("/admin/vouchers");
+    expect(activeHref("/admin/vouchers/new")).toBe("/admin/vouchers");
+    expect(activeHref("/admin/vouchers/abc-123")).toBe("/admin/vouchers");
+  });
   it("[ADM-02][I18N-01] every item has an icon, and a label and hint in both languages", () => {
     for (const item of navGroups.flatMap((g) => g.items)) {
       expect(item.icon, item.key).toBeTruthy();
