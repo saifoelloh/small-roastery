@@ -38,7 +38,7 @@ P0 = jalur kritis checkout -> kirim. P1 = perlu sebelum rilis. P2 = sesudahnya.
 ### Wave 3
 - [x] W3-A FE-40 admin order, admin voucher UI, dashboard asli selesai (P0). Catatan regresi: lihat CR-14.
 - [x] W3-B FE-41 halaman statis + banner + janji kirim (P1). Teks kebijakan masih DRAFT.
-- [ ] W3-C E2E-01..05 (P0).
+- [x] W3-C E2E-01..05 (P0): `frontend/e2e/flow-0{1..5}-*.spec.ts`; full Playwright 341 lolos. CI belum pernah dijalankan (belum push).
 - [ ] W3-D Audit UI/UX nyata (3 perspektif), perbaiki temuan (P0).
 - [ ] W3-E `make ci` penuh + mutation run paket uang/stok + review akhir (P0).
 

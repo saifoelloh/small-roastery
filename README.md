@@ -54,7 +54,7 @@ npm run typecheck && npm run lint && npm test
 npm run build && npm run e2e   # Playwright against a running API + `npm start -p 3100`
 ```
 
-E2E needs `E2E_BASE_URL`, `E2E_ADMIN_EMAIL`, and `E2E_ADMIN_PASSWORD`. CI runs everything: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+E2E needs `E2E_BASE_URL`, `E2E_ADMIN_EMAIL`, and `E2E_ADMIN_PASSWORD`. The flow specs (`flow-*.spec.ts`) also need `E2E_SERVER_BIN` (the built server binary, run as `worker` to expire orders) and `E2E_PSQL` (a psql command for the e2e database, used to move payment deadlines into the past); `scripts/dev/e2e.sh` and CI set both, and raise `ORDER_RATE_LIMIT_PER_HOUR` on the API because the suite places more than the default 10 orders per hour. CI runs everything: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Conventions
 

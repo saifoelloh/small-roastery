@@ -88,6 +88,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Build and start the API
         working-directory: backend
+        env:
+          ORDER_RATE_LIMIT_PER_HOUR: "1000"
         run: |
           go build -o "$RUNNER_TEMP/server" ./cmd/server
           "$RUNNER_TEMP/server" migrate
@@ -108,6 +110,8 @@ jobs:
         working-directory: frontend
         env:
           E2E_BASE_URL: http://127.0.0.1:3100
+          E2E_SERVER_BIN: ${{ runner.temp }}/server
+          E2E_PSQL: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q -At
         run: |
           npx playwright install --with-deps chromium
           npm run e2e

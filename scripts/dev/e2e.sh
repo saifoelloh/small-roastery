@@ -24,10 +24,12 @@ $S/server-e2e admin-create --email e2e@roastery.id > $S/admin-out.txt 2>&1 || ex
 PW=$(sed -n 's/^Password (shown once): //p' $S/admin-out.txt | head -1)
 [ -z "$PW" ] && { echo "no admin password parsed"; exit 1; }
 export E2E_ADMIN_EMAIL=e2e@roastery.id E2E_ADMIN_PASSWORD="$PW"
-API_ADDR=:18080 COOKIE_SECURE=false $S/server-e2e api > $S/api-e2e.log 2>&1 &
+API_ADDR=:18080 COOKIE_SECURE=false ORDER_RATE_LIMIT_PER_HOUR=1000 $S/server-e2e api > $S/api-e2e.log 2>&1 &
 API_PID=$!
 cd $ROOT/frontend
 export API_ORIGIN=http://127.0.0.1:18080 E2E_BASE_URL=http://127.0.0.1:3100 SITE_URL=http://127.0.0.1:3100
+# flow specs run the real worker binary and move payment deadlines with this psql command
+export E2E_SERVER_BIN=$S/server-e2e E2E_PSQL="docker exec -i local-postgresql-1 psql -U ${U:-postgres} -d $DB -v ON_ERROR_STOP=1 -X -q -At"
 npm run build > $S/web-build.log 2>&1 || { echo "build failed"; tail -20 $S/web-build.log; exit 1; }
 npx next start -p 3100 > $S/web-e2e.log 2>&1 &
 WEB_PID=$!
