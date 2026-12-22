@@ -69,7 +69,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://roastery:dev@127.0.0.1:5432/roastery?sslmode=disable
-      API_ADDR: 127.0.0.1:18080
+      API_ADDR: ":18080" # dual-stack: admin specs also call [::1]
       API_ORIGIN: http://127.0.0.1:18080
       COOKIE_SECURE: "false"
       UPLOAD_DIR: /tmp/roastery-uploads
