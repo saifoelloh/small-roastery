@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Pagination } from "@/components/pagination";
+import { parsePage } from "@/lib/admin-list-query";
 import { ApiError, type Batch, type BatchStatus, type GreenLot, type Paged, adminCancelBatch, adminCompleteBatch, adminListBatches, adminListGreenLots, adminListProducts, adminPlanBatch, fetchAll } from "@/lib/api/admin";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { localizeApiMessage } from "@/lib/api-error";
@@ -35,7 +36,7 @@ export function Batches() {
   const b = i.batches;
   const sp = useSearchParams();
   const status = parseStatus(sp.get("status"));
-  const page = Math.max(1, Math.floor(Number(sp.get("page"))) || 1);
+  const page = parsePage(sp.get("page"));
   const [reload, setReload] = useState(0);
   const [res, setRes] = useState<{ key: string; data: Paged<Batch> | null; error: boolean } | null>(null);
   const [options, setOptions] = useState<{ lots: GreenLot[]; products: Product[] } | null>(null);

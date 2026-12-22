@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Pagination } from "@/components/pagination";
+import { parsePage } from "@/lib/admin-list-query";
 import { type GreenLot, type Paged, adminCreateGreenLot, adminListGreenLots } from "@/lib/api/admin";
 import { formatKg, formatRupiah } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
@@ -29,7 +30,7 @@ export function GreenLots() {
   const router = useRouter();
   const sp = useSearchParams();
   const q = sp.get("q")?.trim().slice(0, 100) || undefined;
-  const page = Math.max(1, Math.floor(Number(sp.get("page"))) || 1);
+  const page = parsePage(sp.get("page"));
   const [reload, setReload] = useState(0);
   const [res, setRes] = useState<{ key: string; data: Paged<GreenLot> | null; error: boolean } | null>(null);
   const [text, setText] = useState(q ?? "");

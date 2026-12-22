@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminListHref, parseAdminListParams } from "./admin-list-query";
+import { adminListHref, parseAdminListParams, parsePage } from "./admin-list-query";
 
 describe("parseAdminListParams", () => {
   it("[ADM-09] defaults: all products, newest, page 1, 20 per page", () => {
@@ -29,5 +29,12 @@ describe("adminListHref", () => {
   it("[ADM-09] round-trips through the parser", () => {
     const p = { q: "kenya", status: "active", sort: "name", page: 7, size: 10 } as const;
     expect(parseAdminListParams(new URL("http://x" + adminListHref(p)).searchParams)).toEqual(p);
+  });
+});
+
+describe("[ADM-09] parsePage", () => {
+  it("accepts whole pages from 1 and falls back to 1 for anything else", () => {
+    expect(parsePage("3")).toBe(3);
+    for (const v of ["Infinity", "2.7", "0", "-1", "abc", null]) expect(parsePage(v), String(v)).toBe(1);
   });
 });
