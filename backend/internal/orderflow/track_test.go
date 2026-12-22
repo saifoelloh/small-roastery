@@ -22,15 +22,6 @@ func mustTrack(t *testing.T, e *orderflowtest.Env, token string) orderflow.View 
 	return v
 }
 
-func tokenOf(t *testing.T, e *orderflowtest.Env, number string) string {
-	t.Helper()
-	var tok string
-	if err := e.Pool.QueryRow(e.Ctx, `SELECT tracking_token FROM orders WHERE order_number = $1`, number).Scan(&tok); err != nil {
-		t.Fatal(err)
-	}
-	return tok
-}
-
 func TestTrackView(t *testing.T) {
 	e := orderflowtest.NewStocked(t)
 	o := e.Order()
