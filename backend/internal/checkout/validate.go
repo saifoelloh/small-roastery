@@ -15,6 +15,7 @@ import (
 
 	"smallroastery/internal/discount"
 	"smallroastery/internal/shipping"
+	"smallroastery/internal/textutil"
 )
 
 const (
@@ -52,28 +53,12 @@ func invalid(format string, args ...any) *Failure {
 	return fail(ErrValidation, fmt.Sprintf(format, args...))
 }
 
-// clean reports whether s is valid UTF-8 without control characters; multiline text may keep \n, \r and \t.
-func clean(s string, multiline bool) bool {
-	if !utf8.ValidString(s) {
-		return false
-	}
-	for _, r := range s {
-		if multiline && (r == '\n' || r == '\r' || r == '\t') {
-			continue
-		}
-		if r < 0x20 || r == 0x7f {
-			return false
-		}
-	}
-	return true
-}
-
 func textField(name, s string, minRunes, maxRunes int, multiline bool) (string, error) {
 	s = strings.TrimSpace(s)
 	if n := utf8.RuneCountInString(s); n < minRunes || n > maxRunes {
 		return "", invalid("%s harus %d sampai %d karakter", name, minRunes, maxRunes)
 	}
-	if !clean(s, multiline) {
+	if !textutil.Clean(s, multiline) {
 		return "", invalid("%s memuat karakter yang tidak diizinkan", name)
 	}
 	return s, nil
@@ -97,7 +82,7 @@ func validate(in Input) (normalized, error) {
 		return n, invalid("nomor HP bukan nomor seluler Indonesia")
 	}
 	email := strings.TrimSpace(in.Email)
-	if utf8.RuneCountInString(email) > maxEmailLen || !clean(email, false) {
+	if utf8.RuneCountInString(email) > maxEmailLen || !textutil.Clean(email, false) {
 		return n, invalid("email tidak valid")
 	}
 	if n.emailNorm, err = discount.NormalizeEmail(email); err != nil {
@@ -136,12 +121,12 @@ func validate(in Input) (normalized, error) {
 	}
 	if in.VoucherCode != "" {
 		code := strings.ToUpper(strings.TrimSpace(in.VoucherCode))
-		if runes := utf8.RuneCountInString(code); runes < 1 || runes > maxVoucher || !clean(code, false) {
+		if runes := utf8.RuneCountInString(code); runes < 1 || runes > maxVoucher || !textutil.Clean(code, false) {
 			return n, invalid("kode voucher harus 1 sampai %d karakter", maxVoucher)
 		}
 		n.voucher = code
 	}
-	if utf8.RuneCountInString(in.Note) > maxNote || !clean(in.Note, true) {
+	if utf8.RuneCountInString(in.Note) > maxNote || !textutil.Clean(in.Note, true) {
 		return n, invalid("catatan maksimal %d karakter", maxNote)
 	}
 	n.in.Note = strings.TrimSpace(in.Note)
