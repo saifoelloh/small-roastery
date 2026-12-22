@@ -109,7 +109,7 @@ export function ProductList() {
         </div>
       </div>
 
-      {error && <p role="alert" className="text-sm text-red-600">{l.loadError}</p>}
+      {error && <p role="alert" className="text-sm text-red-700">{l.loadError}</p>}
       {!data && !error && <p className="text-muted">{t.admin.loading}</p>}
 
       {data && (

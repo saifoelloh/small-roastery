@@ -43,7 +43,7 @@ export function LoginForm() {
           <input name="password" type="password" required autoComplete="current-password" className="mt-1 min-h-11 w-full rounded border border-sand px-3 py-2" />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-red-700">
             {error}
           </p>
         )}

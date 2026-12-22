@@ -67,7 +67,7 @@ export function ProductEditor({ id }: { id?: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  if (id && !product) return error ? <p role="alert" className="text-red-600">{error}</p> : <p className="text-muted">{t.admin.loading}</p>;
+  if (id && !product) return error ? <p role="alert" className="text-red-700">{error}</p> : <p className="text-muted">{t.admin.loading}</p>;
   const csrf = session.csrf_token;
 
   function fieldsFrom(data: FormData) {
@@ -260,7 +260,7 @@ export function ProductEditor({ id }: { id?: string }) {
         <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-sand bg-cream/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
           <button type="submit" className="min-h-11 rounded-lg bg-bean px-6 font-medium text-cream hover:bg-bean/90">{e.save}</button>
           <Link href="/admin/products" className="inline-flex min-h-11 items-center text-sm text-muted underline">{e.cancel}</Link>
-          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           {saved && <p role="status" className="text-sm text-green-700">{e.saved}</p>}
         </div>
       </form>
