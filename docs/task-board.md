@@ -42,41 +42,22 @@ P0 = jalur kritis checkout -> kirim. P1 = perlu sebelum rilis. P2 = sesudahnya.
 - [x] W3-D Audit UI/UX nyata (3 perspektif), perbaiki temuan (P0). Temuan terberat: "50.000" di field admin tersimpan 50 (voucher, harga produk, lot); diperbaiki 37140b8. Sisanya e491d59 (admin) dan c7dab7e (storefront). KEPUTUSAN OWNER 2026-12-23: field angka menolak karakter non-angka saat diketik (berat lot kg: koma untuk desimal); banner pengumuman dapat kolom Inggris; halaman order menampilkan kecamatan/kota (dua terakhir: ubah openapi disetujui). MENUNGGU OWNER: pangkas/ekstrak kode dari dua review (backend ~550 baris, frontend ~700).
 - [x] W3-F Lengkapi sisa fitur: input angka/atribut (a5e7232), banner dua bahasa dan kecamatan/kota (sudah commit), satuan gram, layar stok, teks screen reader.
 - Mutation 2026-12-23 (semua >= 80%): pricing 94, payment 97, orders 96, shipping 95, inventory 85, checkout 89, orderflow 92, discount 99 (39 timeout: 1 sampel terbukti test panic lalu pool.Close() menggantung).
-- [ ] W3-G Review mendetail dari sisi pengguna (pembeli di HP, owner; nyaman, mudah, betah, a11y, tampilan). Setelah W3-F. Laporan dulu, tanpa mengubah kode sampai owner memilih.
-- [ ] W3-E `make ci` penuh + mutation run paket uang/stok + review akhir (P0).
+- [x] W3-G Review dari sisi pengguna, 4 penilai: `docs/ux-review-2026-12-23.md` (bernomor, menunggu pilihan owner; belum ada kode yang diubah dari temuannya).
+- [x] W3-E gate penuh + mutation uang/stok + review akhir (P0). Sisa merah: `make traceability` untuk NFR-01/02 dan NTF-06 (butuh server).
 
-## State (disimpan 2026-12-22, untuk melanjutkan di sesi lain)
-- Semua kerja W0-W3-A sudah di-commit di branch master (lihat `git log`). Gerbang terakhir hijau: backend `-race` semua paket, vitest 314, e2e 279. Tes uang/stok jalan di Postgres lokal lewat `TESTPG_DSN` (override di `internal/testutil/pg.go`); jangan bikin container testcontainers.
-- Alat bantu ada di `scripts/dev/` (disalin dari scratch Hermes yang bisa terhapus): `gotest.sh <repo-root> [pkg...]` (go test -race ke Postgres lokal, kredensial diambil dari `docker inspect` ke variabel shell, tidak dicetak) dan `e2e.sh [spec...]` (DB sementara, API :18080, build produksi :3100, bersih-bersih otomatis; hanya SATU proses e2e pada satu waktu). Path scratch di dalam skrip perlu disesuaikan bila dipindah mesin.
-- Rentang migrasi: inventori 00100-199, diskon 00200-299, order 00300-399 (sampai 00304), adapter 00500-599.
-- E2E: build produksi seperti CI; spec yang butuh stok menyiapkannya lewat API inventori (tanpa DEMO_STOCK). Anggaran rate limit: 10 POST /api/orders per IP per jam, 20 lookup per jam; spec admin memakai bucket IP lain (API dual-stack, `API_ADDR=:18080`).
-- Aturan untuk agent: jangan `grep -r` di folder besar, pakai search_files; beri timeout tiap perintah; e2e penuh dijalankan background; tidak boleh menghapus atau melemahkan test.
+## State (2026-12-23 pagi)
+- Semua sudah di-commit di `master`, belum di-push; CI belum pernah jalan.
+- Gate terakhir: backend `-race` 24 paket, vitest 418, Playwright penuh (372 lolos + 1 kasus yang diperbaiki lalu diulang bersama 47 spec terkait).
+- Alat: `scripts/dev/gotest.sh <repo-root> [pkg...]`, `scripts/dev/e2e.sh [spec...]` (satu proses e2e pada satu waktu). Jangan bikin container testcontainers.
+- Disk laptop hampir penuh: mutation run butuh `go clean -cache` antar paket dan pengawas disk, kalau tidak Postgres lokal ikut terancam.
+- Migrasi: inventori 00100-199, diskon 00200-299, order 00300-399 (sampai 00305), adapter 00500-599.
 
-### Sesi obrolan 2026-12-22 (belum ada kode yang diubah)
-- DIPUTUSKAN owner: blog lewat admin, dikerjakan SETELAH rilis. Nanti AI diberi satu key khusus hanya untuk menulis artikel, tanpa akses lain (usulan: hanya membuat DRAFT sesuai BLG-02, belum dikonfirmasi). `prd.md` belum diubah: BLG-01..08 masih bertanda MVP (bikin `make traceability` merah).
-- Editor: usul pasang TableKit (`@tiptap/extension-table` 3.35.3) untuk tabel CAT-12, plus test bolak-balik Markdown. Tiptap Diagrams diusulkan dilewat (alpha, registry privat). Belum dikonfirmasi.
-- Belum dites: tabel hilang saat deskripsi disimpan ulang di editor; `markdown.PlainText` mungkin membiarkan `&amp;` mentah.
-- SEO: `docs/seo-research.md` (checklist + sumber) dan `docs/seo-audit.md` (kondisi kode), belum di-commit. Usul sebelum deploy: SITE_URL wajib di produksi dan masuk .env.example; meta description produk pakai `description_text` (CAT-12); Open Graph home/katalog + gambar default; optimasi gambar; status 404 produk tak dikenal (CR-05); mode noindex staging; halaman kebijakan/kontak (FE-41).
-- MENUNGGU OWNER: (a) kode unik tetap menambah atau jadi potongan (Merchant Center melarang total naik saat checkout; mengubahnya berarti ubah PAY-01 dan kode uang); (b) ada tempat yang bisa didatangi pembeli dengan jam buka (syarat Google Business Profile); (c) domain dan nama brand final.
-- Menunggu "gas" owner untuk mulai mengerjakan.
-
-### Dikerjakan 2026-12-22 sore (di-commit setelah gate ulang: backend -race 24 paket, vitest 359, full Playwright 321)
-- Selesai: TableKit (CAT-12), FE-41 (teks kebijakan masih DRAFT), SEO pra-deploy, CR-12, CR-13, CR-14 (hanya peringatan produk tanpa foto, tanpa checklist), batch openapi (biaya batch, `claim.extended`, `edit_*` di `allowed_actions`, `products_without_photo`), UI-nya, BLG jadi [P2].
-- Gate ulang setelah perbaikan review (`images.localPatterns.search`, `SITE_URL` di ci.yml, .gitignore): hijau.
-- Keputusan owner: kode unik tetap tambahan; green write-off dibiarkan; lot green manual, default tertua.
-- Belum: E2E-01..05, audit UI/UX, W3-E (make ci, mutation, review akhir). `make lint` masih 2 temuan di file yang tidak diubah (ST1005 api.gen.go, `tokenOf` tak terpakai di track_test.go).
-- Terbuka: biaya batch ikut harga lot terkini (usul: kunci saat roasting selesai); `canEditAddress`/`canEditShipment` tinggal dipakai test.
-
-## CARA LANJUT (urutan kerja berikutnya)
-1. FE-41: halaman kebijakan (NFR-06, teks DRAFT sampai owner mengisi), banner pengumuman, janji kirim di footer. Sekalian perbaikan SEO dan TableKit di atas.
-2. E2E alur penuh (W3-C, E2E-01..05): checkout -> transfer -> klaim -> admin approve -> proses -> kirim dengan resi -> pembeli melihat tracking sampai COMPLETED; juga jalur expire dan recover.
-3. Audit UI/UX nyata (W3-D) oleh agent terpisah dari penulis kode, 3 perspektif, terhadap checklist di `docs/ux.md`; perbaiki temuan.
-4. W3-E: `make ci` penuh (gen-check, traceability), mutation run paket uang/stok (pricing, discount, inventory, checkout, orders, payment), review akhir.
-5. Keputusan owner yang menunggu (blog sudah diputuskan: setelah rilis): satu batch perubahan `openapi.yaml` (CR-06 biaya per batch, `claim.extended`, CR-11 setup checklist dashboard, `edit_shipment`/`edit_address` di `allowed_actions`); batas order per IP lewat env (CR-12).
-6. Di luar kode: HTTPS/backup (NFR-01/02), SPF/DKIM (NTF-06), teks kebijakan, teks instruksi simpan + aturan label PIRT, kredensial asli Biteship/email/Turnstile (LIVE-01..03).
+## CARA LANJUT
+1. Owner memilih dari `docs/ux-review-2026-12-23.md` (saran: semua A dulu).
+2. Owner memutuskan pangkas/ekstrak kode (sekitar 550 baris backend, 700 frontend); helper test `internal/testutil/pg.go` menggantung saat test gagal dengan transaksi terbuka.
+3. Sebelum rilis: HTTPS, backup, SPF/DKIM, isi halaman kebijakan, nama brand dan domain, foto produk, kredensial asli Biteship/email/Turnstile (LIVE-01..03).
+4. Blog (BLG-01..08) setelah rilis.
 - CR-14 [FE regresi] Dashboard baru menghapus kartu "What needs doing" (peringatan produk tanpa foto + "Daily workflow") dan dua test lamanya (`admin-shell.spec` dan `a11y.spec` Soon badges). ADM-03 dan docs/ux.md:18 terpenuhi oleh dashboard baru, tapi penghapusan test itu tidak disetujui owner: putuskan pulihkan peringatan "produk tanpa foto" (butuh data produk di dashboard) atau terima penghapusannya.
-- Catatan lama (sudah tidak berlaku): worktree sr-wt/*, snapshot 30df655, patch sr-wt/patches.
-- Rentang migrasi, baris lama: inventori 00100-199, diskon 00200-299, order 00300-399, adapter 00500-599.
 
 ## Alur wave (disepakati owner)
 Agent utama jadi orkestrator. Tiap wave menjalankan agent per peran (BE, FE, product, design, tech-lead, QA; tidak semua tiap wave). Agent peran lapor ke orkestrator. Gerbang: orkestrator memverifikasi ulang sendiri (build, vet, test penuh, diff); lanjut ke wave berikut hanya jika hijau. Ada isu atau ambigu: debat 3 sudut pandang (penjaga integritas test, maintainer pragmatis, reviewer keamanan/keandalan), orkestrator memutuskan dan mencatat di bawah. QA terpisah dari penulis kode (fungsional, E2E, visual/UI terhadap checklist designer, a11y/performa).
