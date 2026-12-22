@@ -19,6 +19,7 @@ import (
 	"smallroastery/internal/orders"
 	"smallroastery/internal/scheduler"
 	"smallroastery/internal/settings"
+	"smallroastery/internal/shipping"
 )
 
 // workerJobs are the periodic order jobs (TRD section 6) and the cleanup of expired rows.
@@ -46,10 +47,15 @@ func workerJobs(flow *orderflow.Service, pool *pgxpool.Pool) []scheduler.Job {
 			return err
 		}},
 		{Name: "cleanup-expired", Every: time.Hour, Run: func(ctx context.Context) error {
-			q, now := dbgen.New(pool), clock.System{}.Now()
-			_, sessions := q.DeleteExpiredSessions(ctx, now)
-			_, rates := q.DeleteExpiredRateCache(ctx, now)
-			return errors.Join(sessions, rates)
+			sessions, errSessions := dbgen.New(pool).DeleteExpiredSessions(ctx, clock.System{}.Now())
+			if errSessions != nil {
+				errSessions = fmt.Errorf("delete expired sessions: %w", errSessions)
+			}
+			rates, errRates := shipping.NewPostgresRateCache(pool, clock.System{}).DeleteExpired(ctx)
+			if sessions+rates > 0 {
+				slog.InfoContext(ctx, "expired rows deleted", "sessions", sessions, "rates", rates)
+			}
+			return errors.Join(errSessions, errRates)
 		}},
 	}
 }
