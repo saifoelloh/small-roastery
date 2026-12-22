@@ -46,6 +46,9 @@ func (s *Service) ClaimPayment(ctx context.Context, token string, in ClaimInput)
 	if utf8.RuneCountInString(name) > maxSenderName {
 		return View{}, fmt.Errorf("%w: sender_name is at most %d characters", ErrValidation, maxSenderName)
 	}
+	if err := checkText("sender_name", name, false); err != nil {
+		return View{}, err
+	}
 	snap, err := s.d.Settings.Get(ctx)
 	if err != nil {
 		return View{}, fmt.Errorf("orderflow: load settings: %w", err)

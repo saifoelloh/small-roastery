@@ -20,6 +20,7 @@ import (
 	"smallroastery/internal/notify"
 	"smallroastery/internal/orders"
 	"smallroastery/internal/shipping"
+	"smallroastery/internal/textutil"
 )
 
 const (
@@ -50,6 +51,9 @@ type opSpec struct {
 func (s *Service) op(ctx context.Context, sp opSpec) (AdminOrder, error) {
 	if sp.noteRequired && strings.TrimSpace(sp.note) == "" {
 		return AdminOrder{}, fmt.Errorf("%w: a note is required for %s", ErrValidation, sp.action)
+	}
+	if err := checkText("note", sp.note, true); err != nil {
+		return AdminOrder{}, err
 	}
 	tx, err := s.d.Pool.Begin(ctx)
 	if err != nil {
@@ -103,6 +107,14 @@ func (s *Service) op(ctx context.Context, sp opSpec) (AdminOrder, error) {
 		s.afterCommit(ctx, string(sp.action), number, send)
 	}
 	return s.AdminGet(ctx, sp.id)
+}
+
+// checkText refuses control characters; Postgres rejects a NUL byte, which would surface as a server error.
+func checkText(field, s string, multiline bool) error {
+	if !textutil.Clean(s, multiline) {
+		return fmt.Errorf("%w: %s has characters that are not allowed", ErrValidation, field)
+	}
+	return nil
 }
 
 // transition runs orders.Transition as the admin and maps its errors to this package's.
@@ -194,6 +206,9 @@ func (s *Service) Refunded(ctx context.Context, actor string, id uuid.UUID, note
 // daily counter (taken by the slot upsert), order row, product rows. A failure rolls everything back, so a refused
 // recover leaves no slot, ledger row or voucher use behind.
 func (s *Service) Recover(ctx context.Context, actor string, id uuid.UUID, note string) (AdminOrder, error) {
+	if err := checkText("note", note, true); err != nil {
+		return AdminOrder{}, err
+	}
 	now := s.d.Clock.Now()
 	tx, err := s.d.Pool.Begin(ctx)
 	if err != nil {
@@ -351,6 +366,9 @@ func (s *Service) UpdateShipment(ctx context.Context, actor string, id uuid.UUID
 	case utf8.RuneCountInString(in.TrackingNumber) > maxTrackingLen:
 		return AdminOrder{}, fmt.Errorf("%w: tracking number is at most %d characters", ErrValidation, maxTrackingLen)
 	}
+	if err := checkText("shipment", in.Courier+in.Service+in.TrackingNumber, false); err != nil {
+		return AdminOrder{}, err
+	}
 	now := s.d.Clock.Now()
 	tx, err := s.d.Pool.Begin(ctx)
 	if err != nil {
@@ -407,6 +425,9 @@ func (s *Service) UpdateAddress(ctx context.Context, actor string, id uuid.UUID,
 	text = strings.TrimSpace(text)
 	if n := utf8.RuneCountInString(text); n < minAddressLen || n > maxAddressLen {
 		return AdminOrder{}, fmt.Errorf("%w: address must be %d to %d characters", ErrValidation, minAddressLen, maxAddressLen)
+	}
+	if err := checkText("address", text, true); err != nil {
+		return AdminOrder{}, err
 	}
 	tx, err := s.d.Pool.Begin(ctx)
 	if err != nil {

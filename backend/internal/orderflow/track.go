@@ -100,6 +100,9 @@ var last4Re = regexp.MustCompile(`^[0-9]{4}$`)
 func (s *Service) Lookup(ctx context.Context, number, email, phoneLast4 string) (string, error) {
 	number = strings.ToUpper(strings.TrimSpace(number))
 	email, phoneLast4 = strings.TrimSpace(email), strings.TrimSpace(phoneLast4)
+	if err := checkText("order number", number, false); err != nil {
+		return "", err
+	}
 	switch {
 	case number == "":
 		return "", fmt.Errorf("%w: order number is required", ErrValidation)
