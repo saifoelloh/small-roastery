@@ -14,6 +14,7 @@ test("[CAT-13] a product price typed as 75.000 is saved as Rp 75,000", async ({ 
   expect(product.variants.map((v: { price_idr: number }) => v.price_idr)).toEqual([75000]);
 
   await page.getByRole("textbox", { name: "New price for 100 g" }).fill("82.50");
+  await expect(page.getByRole("textbox", { name: "New price for 100 g" })).toHaveValue("");
   await page.getByRole("button", { name: "Change price" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "whole number" })).toBeVisible();
 });

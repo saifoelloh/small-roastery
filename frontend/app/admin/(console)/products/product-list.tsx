@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pagination } from "@/components/pagination";
 import { type AdminProductPage, adminListProducts } from "@/lib/api/admin";
 import { type AdminListParams, type AdminStatus, adminListHref, adminPageSizes, adminSorts, adminStatuses, parseAdminListParams } from "@/lib/admin-list-query";
-import { formatRupiah } from "@/lib/format";
+import { formatGrams, formatRupiah } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
 import { pageCount, pageRange } from "@/lib/pagination";
 import { useT } from "../../i18n";
@@ -96,11 +96,11 @@ export function ProductList() {
         <div className="flex flex-wrap items-center gap-3">
           <form role="search" onSubmit={(e) => { e.preventDefault(); go({ q: text.trim() || undefined }); }} className="relative min-w-0 flex-1 basis-64">
             <Search aria-hidden size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input type="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} placeholder={l.searchPlaceholder} aria-label={l.searchLabel} className="min-h-11 w-full rounded-lg border border-sand bg-white pl-10 pr-3 text-sm" />
+            <input type="search" name="q" autoComplete="off" enterKeyHint="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} placeholder={l.searchPlaceholder} aria-label={l.searchLabel} className="min-h-11 w-full rounded-lg border border-sand bg-white pl-10 pr-3 text-sm" />
           </form>
           <label className="flex items-center gap-2 text-sm text-muted">
             {l.sortLabel}
-            <select value={params.sort} onChange={(e) => go({ sort: e.target.value as AdminListParams["sort"] })} className={select}>
+            <select name="sort" value={params.sort} onChange={(e) => go({ sort: e.target.value as AdminListParams["sort"] })} className={select}>
               {adminSorts.map((s) => (
                 <option key={s} value={s}>{l.sorts[s]}</option>
               ))}
@@ -152,7 +152,7 @@ export function ProductList() {
                             <span className="text-red-700">{l.noActiveSize}</span>
                           ) : (
                             active.map((v) => (
-                              <span key={v.id} className="whitespace-nowrap">{v.weight_g} g · {formatRupiah(v.price_idr, lang)}</span>
+                              <span key={v.id} className="whitespace-nowrap">{formatGrams(v.weight_g, lang)} · {formatRupiah(v.price_idr, lang)}</span>
                             ))
                           )}
                         </span>
@@ -172,7 +172,7 @@ export function ProductList() {
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <label className="flex items-center gap-2 text-sm text-muted">
               {t.pagination.perPage}
-              <select value={params.size} onChange={(e) => go({ size: Number(e.target.value) })} className={select}>
+              <select name="size" value={params.size} onChange={(e) => go({ size: Number(e.target.value) })} className={select}>
                 {adminPageSizes.map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}

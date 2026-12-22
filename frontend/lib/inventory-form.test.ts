@@ -4,6 +4,7 @@ import {
   buildCompleteInput,
   buildGreenLotInput,
   buildPlanInput,
+  kgPreview,
   kgToGrams,
   oldestLotWithGreen,
   shrinkNeedsConfirm,
@@ -189,5 +190,17 @@ describe("oldestLotWithGreen", () => {
     const input = [lot("new", "2026-12-10", 5), lot("old", "2026-11-01", 5)];
     oldestLotWithGreen(input);
     expect(input.map((l) => l.id)).toEqual(["new", "old"]);
+  });
+});
+
+describe("kgPreview", () => {
+  it("[INV-01] shows the typed weight as the app will read it, in the language's format", () => {
+    expect([kgPreview("1500", "id"), kgPreview("1500", "en"), kgPreview("1,5", "id"), kgPreview("1,5", "en"), kgPreview("0,125", "id")]).toEqual(["1.500 kg", "1,500 kg", "1,5 kg", "1.5 kg", "0,125 kg"]);
+  });
+  it("[INV-01] shows nothing for an empty or unreadable weight", () => {
+    for (const v of ["", ",5", "abc", "1,2345"]) expect(kgPreview(v, "id"), v).toBeNull();
+  });
+  it("[INV-01] a trailing comma does not hide the weight typed so far", () => {
+    expect(kgPreview("12,", "id")).toBe("12 kg");
   });
 });

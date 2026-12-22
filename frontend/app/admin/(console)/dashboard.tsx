@@ -68,7 +68,12 @@ export function Dashboard() {
               ] as const).map(([label, count, status]) => (
                 <li key={status}>
                   <Link href={`/admin/orders?status=${status}`} className={`${row} w-full`}>
-                    <span className={`${mono} font-serif text-2xl ${count ? "font-bold" : "text-muted"}`}>{count ?? "–"}</span>
+                    <span className={`${mono} font-serif text-2xl ${count ? "font-bold" : "text-muted"}`}>{count ?? (
+                      <>
+                        <span aria-hidden>–</span>
+                        <span className="sr-only">{d.countUnavailable}</span>
+                      </>
+                    )}</span>
                     <span className="min-w-0 flex-1 text-sm">{label}</span>
                     <ChevronRight aria-hidden size={18} className="shrink-0 text-muted" />
                   </Link>

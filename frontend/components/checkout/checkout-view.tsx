@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cartStore, subtotal } from "@/lib/cart";
+import { type InputKind, guardInput } from "@/lib/number-input";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/checkout-draft";
 import { ShopError, createOrder, fetchStore, getRates, validateVoucher } from "@/lib/api/checkout";
 import {
@@ -173,7 +174,8 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
     );
   }
 
-  const set = (name: keyof Values) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const set = (name: keyof Values, kind?: InputKind) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (kind) guardInput(e.target as HTMLInputElement, kind);
     setValues((v) => ({ ...v, [name]: e.target.value }));
     setErrors((prev) => (name in prev ? { ...prev, [name]: undefined } : prev));
   };
@@ -327,13 +329,13 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
 
           <Section n="01" id="sec-customer" title={t.sectionCustomer}>
             <TextField id="name" label={t.name} error={fieldMessage("name")}>
-              {(p) => <input {...p} name="name" autoComplete="name" value={values.name} onChange={set("name")} maxLength={100} />}
+              {(p) => <input {...p} name="name" required autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={values.name} onChange={set("name")} maxLength={100} />}
             </TextField>
             <TextField id="phone" label={t.phone} hint={t.phoneHint} error={fieldMessage("phone")}>
-              {(p) => <input {...p} name="phone" type="tel" autoComplete="tel" value={values.phone} onChange={set("phone")} className={`${p.className} font-mono tabular-nums`} />}
+              {(p) => <input {...p} name="phone" type="tel" inputMode="tel" required autoComplete="tel" enterKeyHint="next" value={values.phone} onChange={set("phone", "phone")} className={`${p.className} font-mono tabular-nums`} />}
             </TextField>
             <TextField id="email" label={t.email} hint={t.emailHint} error={fieldMessage("email")}>
-              {(p) => <input {...p} name="email" type="email" autoComplete="email" value={values.email} onChange={set("email")} />}
+              {(p) => <input {...p} name="email" type="email" required autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" maxLength={254} value={values.email} onChange={set("email")} />}
             </TextField>
           </Section>
 
@@ -353,10 +355,10 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
               errorId="area-err"
             />
             <TextField id="address" label={t.address} hint={t.addressHint} error={fieldMessage("address")}>
-              {(p) => <textarea {...p} name="address" rows={3} autoComplete="street-address" value={values.address} onChange={set("address")} maxLength={500} />}
+              {(p) => <textarea {...p} name="address" rows={3} required minLength={10} autoComplete="street-address" value={values.address} onChange={set("address")} maxLength={500} />}
             </TextField>
             <TextField id="postal" label={t.postal} error={fieldMessage("postal")}>
-              {(p) => <input {...p} name="postal" inputMode="numeric" autoComplete="postal-code" maxLength={5} value={values.postal} onChange={set("postal")} className={`${p.className} max-w-40 font-mono tabular-nums`} />}
+              {(p) => <input {...p} name="postal" type="text" inputMode="numeric" pattern="[0-9]{5}" required autoComplete="postal-code" enterKeyHint="next" maxLength={5} value={values.postal} onChange={set("postal", "digits")} className={`${p.className} max-w-40 font-mono tabular-nums`} />}
             </TextField>
             {area && (
               <div className="space-y-1">
@@ -401,7 +403,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
 
           <div className="border-t border-sand pt-6">
             <TextField id="note" label={t.note} hint={fmt(t.noteHint, { max: NOTE_MAX })} error={fieldMessage("note")}>
-              {(p) => <textarea {...p} name="note" rows={3} value={values.note} onChange={set("note")} />}
+              {(p) => <textarea {...p} name="note" rows={3} maxLength={NOTE_MAX} value={values.note} onChange={set("note")} />}
             </TextField>
           </div>
         </div>
@@ -436,7 +438,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
               <p className="text-sm text-muted">{t.captchaPlaceholder}</p>
               <div className="flex flex-wrap items-center gap-x-4">
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 text-bean">
-                  <input type="checkbox" checked={captcha !== null} onChange={(e) => setCaptcha(e.target.checked ? FAKE_CAPTCHA_TOKEN : null)} className="size-5 accent-clay" />
+                  <input type="checkbox" name="captcha" checked={captcha !== null} onChange={(e) => setCaptcha(e.target.checked ? FAKE_CAPTCHA_TOKEN : null)} className="size-5 accent-clay" />
                   {t.captchaVerify}
                 </label>
                 <p role="status" className="text-sm text-muted empty:hidden">{captcha ? t.captchaDone : null}</p>

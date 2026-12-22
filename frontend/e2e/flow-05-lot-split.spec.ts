@@ -154,7 +154,7 @@ test("[E2E-05][INV-07][INV-09][INV-13][ADM-03][PAY-08][CHK-06] both products are
   // batches, green, roasted, on hand, reserved, available
   await expect(cells(PE.name)).toHaveText(["1", "4,000 g", "3,400 g", "2,900 g", "0 g", "2,900 g"]);
   await expect(cells(PF.name)).toHaveText(["1", "5,000 g", "4,300 g", "4,000 g", "250 g", "3,750 g"]);
-  await expect(page.getByRole("table", { name: "Green left per lot" }).getByRole("row").filter({ hasText: SUPPLIER })).toContainText("1 kg");
+  await expect(page.getByRole("table", { name: "Green left per lot" }).getByRole("row").filter({ hasText: SUPPLIER })).toContainText("1,000 g");
   await expect(page.getByRole("table", { name: "Batches, oldest first" }).getByRole("row").filter({ hasText: PE.name })).toContainText("15%");
 
   expect(await isAvailable(request, PE.slug)).toBe(true);

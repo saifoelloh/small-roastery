@@ -647,7 +647,7 @@ test.describe("[CHK-02] form validation", () => {
     await expect(page.locator("#email-err")).toHaveText("Email: enter a valid address, for example name@example.com.");
     await expect(page.locator("#address-err")).toHaveText("Full address: use between 10 and 500 characters.");
     await expect(page.locator("#postal-err")).toHaveText("Postal code: use exactly 5 digits.");
-    await expect(page.locator("#note-err")).toHaveText("Note: use at most 500 characters.");
+    await expect(page.getByLabel("Note for the roaster (optional)"), "the note stops at 500").toHaveValue("n".repeat(500));
     await expect(page.locator("#name-err")).toHaveCount(0);
     await expect(page.getByLabel("WhatsApp number")).toHaveAttribute("type", "tel");
     await expect(page.getByText("08xx or +62", { exact: true })).toBeVisible();

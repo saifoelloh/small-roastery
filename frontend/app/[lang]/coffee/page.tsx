@@ -47,7 +47,7 @@ function Toolbar({ params, lang, children }: { params: CatalogParams; lang: Loca
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">{t.searchLabel}</span>
             <Search aria-hidden size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input name="q" type="search" defaultValue={params.q} maxLength={100} placeholder={t.searchPlaceholder} className="h-11 w-full rounded-lg border border-sand bg-white pl-10 pr-3 text-sm" />
+            <input name="q" type="search" defaultValue={params.q} maxLength={100} autoComplete="off" enterKeyHint="search" placeholder={t.searchPlaceholder} className="h-11 w-full rounded-lg border border-sand bg-white pl-10 pr-3 text-sm" />
           </label>
           <button type="submit" className="min-h-11 rounded-lg bg-bean px-5 text-sm font-medium text-cream hover:bg-bean/90">{t.searchButton}</button>
         </div>

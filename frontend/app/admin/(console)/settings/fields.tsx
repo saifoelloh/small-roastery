@@ -2,6 +2,7 @@
 
 import { fmt } from "@/lib/i18n";
 import type { Dict } from "@/lib/i18n/dict";
+import { type InputKind, groupedLength, numericProps } from "@/lib/number-input";
 import type { FieldError, FieldErrors } from "@/lib/settings-form";
 
 export const input = "mt-1 w-full min-h-11 rounded-lg border border-sand bg-white px-3 py-2 aria-[invalid=true]:border-red-700 read-only:bg-sand/30 disabled:bg-sand/30";
@@ -45,15 +46,22 @@ type FieldProps = {
   type?: "text" | "number" | "time" | "tel" | "date" | "datetime-local";
   attrs?: React.InputHTMLAttributes<HTMLInputElement>;
   className?: string;
+  /** Refuses bad characters as they are typed; defaults from type (number -> whole or decimal1 by step, tel -> phone). */
+  kind?: InputKind;
+  /** The value as understood, shown under the field. */
+  preview?: string | null;
 };
 
 /** A labelled input wired to its hint and error so screen readers read them with the field. */
-export function Field({ name, text, hint, messages, defaultValue, type = "text", attrs, className }: FieldProps) {
+export function Field({ name, text, hint, messages, defaultValue, type = "text", attrs, className, kind: kindProp, preview }: FieldProps) {
   const err = messages[name];
-  const describedBy = [hint ? `${name}-hint` : "", err ? `${name}-err` : ""].filter(Boolean).join(" ") || undefined;
-  const numeric = type === "number";
-  // type="number" reads "50.000" as 50 and drops "1.500.000", so whole numbers are typed as text and parsed by wholeNumber.
-  const whole = numeric && (attrs?.step ?? 1) === 1;
+  const describedBy = [hint ? `${name}-hint` : "", preview ? `${name}-preview` : "", err ? `${name}-err` : ""].filter(Boolean).join(" ") || undefined;
+  const kind = kindProp ?? (type === "number" ? ((attrs?.step ?? 1) === 1 ? "whole" : "decimal1") : type === "tel" ? "phone" : undefined);
+  // type="number" reads "50.000" as 50 and drops "1.500.000", so whole numbers are typed as text and refuse bad characters as typed.
+  const guard = kind ? numericProps(kind) : undefined;
+  const { onChange, onFocus, onKeyDown, min, max, step, ...rest } = attrs ?? {};
+  const native = (rest.type ?? guard?.type ?? type) === "number";
+  const mono = guard && kind !== "phone";
   return (
     <div className={className}>
       <label htmlFor={name} className={label}>{text}</label>
@@ -61,15 +69,25 @@ export function Field({ name, text, hint, messages, defaultValue, type = "text",
         id={name}
         name={name}
         data-field={name}
-        type={whole ? "text" : type}
+        type={guard?.type ?? type}
         defaultValue={defaultValue}
         aria-invalid={err ? true : undefined}
         aria-describedby={describedBy}
-        inputMode={numeric ? (whole ? "numeric" : "decimal") : undefined}
-        className={`${input} ${numeric || type === "time" || type === "date" || type === "datetime-local" ? "font-mono tabular-nums" : ""}`}
-        {...attrs}
+        inputMode={guard?.inputMode}
+        pattern={guard?.pattern}
+        autoComplete={guard?.autoComplete}
+        maxLength={kind === "whole" && typeof max === "number" && !native ? groupedLength(max) : undefined}
+        className={`${input} ${mono || type === "time" || type === "date" || type === "datetime-local" ? "font-mono tabular-nums" : ""}`}
+        onFocus={(e) => { guard?.onFocus(e); onFocus?.(e); }}
+        onChange={(e) => { guard?.onChange(e); onChange?.(e); }}
+        onKeyDown={(e) => { guard?.onKeyDown(e); onKeyDown?.(e); }}
+        onPaste={guard?.onPaste}
+        onDrop={guard?.onDrop}
+        {...(native ? { min, max, step } : {})}
+        {...rest}
       />
       {hint && <p id={`${name}-hint`} className="mt-1 text-xs text-muted">{hint}</p>}
+      {preview && <p id={`${name}-preview`} aria-live="polite" className="mt-1 font-mono text-xs tabular-nums text-bean">= {preview}</p>}
       <ErrorText id={`${name}-err`} message={err} />
     </div>
   );

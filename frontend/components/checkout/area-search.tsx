@@ -68,8 +68,13 @@ export function AreaSearch({ lang, t, area, onPick, error, errorId }: { lang: Lo
       <input
         ref={input}
         id="area-q"
+        name="area_q"
         type="search"
         autoComplete="off"
+        minLength={3}
+        maxLength={100}
+        enterKeyHint="search"
+        spellCheck={false}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         aria-invalid={error ? true : undefined}

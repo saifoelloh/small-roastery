@@ -32,13 +32,13 @@ async function save<T>(form: Form, el: HTMLFormElement, built: Built<T>, call: (
   if (ok && got.order) onSaved(got.order, message);
 }
 
-function TextBox({ name, text, hint, defaultValue, rows, max, messages }: { name: string; text: string; hint?: string; defaultValue: string; rows: number; max: number; messages: Record<string, string | undefined> }) {
+function TextBox({ name, text, hint, defaultValue, rows, min, max, messages }: { name: string; text: string; hint?: string; defaultValue: string; rows: number; min?: number; max: number; messages: Record<string, string | undefined> }) {
   const err = messages[name];
   const describedBy = [hint ? `${name}-hint` : "", err ? `${name}-err` : ""].filter(Boolean).join(" ") || undefined;
   return (
     <div>
       <label htmlFor={name} className={label}>{text}</label>
-      <textarea id={name} name={name} data-field={name} rows={rows} maxLength={max} defaultValue={defaultValue} autoFocus aria-invalid={err ? true : undefined} aria-describedby={describedBy} className={input} />
+      <textarea id={name} name={name} data-field={name} rows={rows} minLength={min} maxLength={max} defaultValue={defaultValue} autoFocus aria-invalid={err ? true : undefined} aria-describedby={describedBy} className={input} />
       {hint && <p id={`${name}-hint`} className="mt-1 text-xs text-muted">{hint}</p>}
       <ErrorText id={`${name}-err`} message={err} />
     </div>
@@ -114,7 +114,7 @@ export function ShipForm({ order, mode, onSaved, onCancel }: FormProps & { mode:
           <Field name="courier" text={d.courier} messages={messages} defaultValue={cur.courier} attrs={{ maxLength: 60, autoComplete: "off", required: true }} />
           <Field name="service" text={d.service} messages={messages} defaultValue={cur.service} attrs={{ maxLength: 60, autoComplete: "off", required: true }} />
         </div>
-        <Field name="tracking_number" text={d.tracking} messages={messages} defaultValue={mode === "edit" ? (order.shipment?.tracking_number ?? "") : ""} attrs={{ maxLength: 100, autoComplete: "off", autoCapitalize: "characters", required: true, autoFocus: true }} />
+        <Field name="tracking_number" text={d.tracking} messages={messages} defaultValue={mode === "edit" ? (order.shipment?.tracking_number ?? "") : ""} attrs={{ maxLength: 100, autoComplete: "off", autoCapitalize: "characters", spellCheck: false, required: true, autoFocus: true }} />
       </FormShell>
     </form>
   );
@@ -133,7 +133,7 @@ export function AddressForm({ order, onSaved, onCancel }: FormProps) {
   return (
     <form aria-label={o.act.changeAddress} method="post" onSubmit={onSubmit} onChange={form.onChange} noValidate className="mt-3 space-y-3">
       <FormShell name={o.act.changeAddress} submit={o.act.saveAddress} onCancel={onCancel} form={form}>
-        <TextBox name="text" text={o.act.addressLabel} hint={o.act.addressHint} defaultValue={order.address.text} rows={4} max={500} messages={messages} />
+        <TextBox name="text" text={o.act.addressLabel} hint={o.act.addressHint} defaultValue={order.address.text} rows={4} min={10} max={500} messages={messages} />
       </FormShell>
     </form>
   );

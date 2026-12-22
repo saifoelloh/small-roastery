@@ -52,6 +52,9 @@ export function OrderSummary({
         <div className="flex gap-2">
           <input
             id="voucher"
+            name="voucher_code"
+            type="text"
+            enterKeyHint="done"
             value={voucherInput}
             maxLength={32}
             autoComplete="off"

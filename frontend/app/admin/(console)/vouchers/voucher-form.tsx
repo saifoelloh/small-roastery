@@ -86,8 +86,8 @@ function VoucherForm({ initial, onSaved }: { initial: Voucher | null; onSaved?: 
     const name = ev.target.name;
     setErrors((prev) => (name in prev ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name)) : prev));
   };
-  const num = (name: string, text: string, value: number | null | undefined, hint?: string) => (
-    <Field name={name} text={text} hint={hint} messages={messages} type="number" defaultValue={value ?? ""} />
+  const num = (name: string, text: string, value: number | null | undefined, max: number, hint?: string, required?: boolean) => (
+    <Field name={name} text={text} hint={hint} messages={messages} type="number" defaultValue={value ?? ""} attrs={{ max, required }} />
   );
   const when = (name: string, text: string, value: string | null | undefined, hint: string) => (
     <Field name={name} text={text} hint={hint} messages={messages} type="datetime-local" defaultValue={isoToLocalInput(value)} />
@@ -98,27 +98,27 @@ function VoucherForm({ initial, onSaved }: { initial: Voucher | null; onSaved?: 
       {locked && <p className="text-sm text-bean">{plural(lang, f.locked, used)}</p>}
 
       <Section id="voucher-offer" title={f.offerTitle} hint={f.offerHint}>
-        <Field name="code" text={f.code} hint={f.codeHint} messages={messages} defaultValue={initial?.code ?? ""} attrs={{ readOnly: locked, autoCapitalize: "characters", autoComplete: "off", spellCheck: false }} />
+        <Field name="code" text={f.code} hint={f.codeHint} messages={messages} defaultValue={initial?.code ?? ""} attrs={{ readOnly: locked, required: true, minLength: 3, maxLength: 32, pattern: "[A-Za-z0-9_\\-]+", autoCapitalize: "characters", autoComplete: "off", spellCheck: false }} />
         <div>
           <label htmlFor="type" className={label}>{f.type}</label>
-          <select id="type" data-field="type" value={type} disabled={locked} onChange={(e) => setType(e.target.value as VoucherType)} aria-invalid={messages.type ? true : undefined} className={`${input} text-sm`}>
+          <select id="type" name="type" data-field="type" value={type} disabled={locked} onChange={(e) => setType(e.target.value as VoucherType)} aria-invalid={messages.type ? true : undefined} className={`${input} text-sm`}>
             {TYPES.map((x) => <option key={x} value={x}>{f.types[x]}</option>)}
           </select>
-          <input type="hidden" name="type" value={type} />
+          {locked && <input type="hidden" name="type" value={type} />}
           <ErrorText id="type-err" message={messages.type} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          {type === "PERCENT" && num("percent", f.percent, initial?.percent)}
-          {type === "FIXED" && num("amount_idr", f.amount, initial?.amount_idr)}
-          {type !== "FIXED" && num("max_discount_idr", f.cap, initial?.max_discount_idr, f.capHint)}
+          {type === "PERCENT" && num("percent", f.percent, initial?.percent, 100, undefined, true)}
+          {type === "FIXED" && num("amount_idr", f.amount, initial?.amount_idr, 100_000_000, undefined, true)}
+          {type !== "FIXED" && num("max_discount_idr", f.cap, initial?.max_discount_idr, 100_000_000, f.capHint)}
         </div>
       </Section>
 
       <Section id="voucher-rules" title={f.rulesTitle} hint={f.rulesHint}>
         <div className="grid gap-4 sm:grid-cols-2">
-          {num("min_spend_idr", f.minSpend, initial?.min_spend_idr ?? 0, f.minSpendHint)}
-          {num("max_total_uses", f.quota, initial?.max_total_uses, f.quotaHint)}
-          {num("max_per_buyer", f.perBuyer, initial?.max_per_buyer, f.perBuyerHint)}
+          {num("min_spend_idr", f.minSpend, initial?.min_spend_idr ?? 0, 1_000_000_000, f.minSpendHint)}
+          {num("max_total_uses", f.quota, initial?.max_total_uses, 1_000_000, f.quotaHint)}
+          {num("max_per_buyer", f.perBuyer, initial?.max_per_buyer, 1000, f.perBuyerHint)}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {when("starts_at", f.starts, initial?.starts_at, f.startsHint)}

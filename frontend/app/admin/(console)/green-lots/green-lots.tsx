@@ -7,9 +7,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Pagination } from "@/components/pagination";
 import { parsePage } from "@/lib/admin-list-query";
 import { type GreenLot, type Paged, adminCreateGreenLot, adminListGreenLots } from "@/lib/api/admin";
-import { formatKg, formatRupiah } from "@/lib/format";
+import { formatGrams, formatRupiah } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
-import { buildGreenLotInput, todayJakarta } from "@/lib/inventory-form";
+import { buildGreenLotInput, kgPreview, todayJakarta } from "@/lib/inventory-form";
 import { pageCount, pageRange } from "@/lib/pagination";
 import { useT } from "../../i18n";
 import { Field } from "../settings/fields";
@@ -34,6 +34,7 @@ export function GreenLots() {
   const [reload, setReload] = useState(0);
   const [res, setRes] = useState<{ key: string; data: Paged<GreenLot> | null; error: boolean } | null>(null);
   const [text, setText] = useState(q ?? "");
+  const [kg, setKg] = useState("");
   const form = useInvForm(i);
   const messages = messagesFor(form.errors, i, lang);
 
@@ -65,6 +66,7 @@ export function GreenLots() {
     const el = ev.currentTarget;
     if (await form.run(el, buildGreenLotInput(new FormData(el)), adminCreateGreenLot, l.saved)) {
       el.reset();
+      setKg("");
       setReload((n) => n + 1);
     }
   }
@@ -85,7 +87,7 @@ export function GreenLots() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field name="supplier" text={l.supplier} messages={messages} defaultValue="" attrs={{ maxLength: 120, autoComplete: "off", required: true }} />
             <Field name="received_at" text={l.received} messages={messages} type="date" defaultValue={todayJakarta()} attrs={{ required: true }} />
-            <Field name="weight_kg" text={l.weight} hint={l.weightHint} messages={messages} defaultValue="" attrs={{ inputMode: "decimal", autoComplete: "off", required: true }} />
+            <Field name="weight_kg" text={l.weight} hint={l.weightHint} messages={messages} kind="kg" defaultValue="" preview={kgPreview(kg, lang)} attrs={{ maxLength: 15, required: true, onChange: (e) => setKg(e.target.value) }} />
             <Field name="price_per_kg_idr" text={l.price} messages={messages} type="number" defaultValue="" attrs={{ min: 1, max: 100000000, step: 1, required: true }} />
           </div>
           <Field name="note" text={l.note} messages={messages} defaultValue="" attrs={{ maxLength: 500, autoComplete: "off" }} />
@@ -100,7 +102,7 @@ export function GreenLots() {
       <section aria-labelledby="lot-list" className="space-y-3">
         <h2 id="lot-list" className="font-medium text-bean">{l.listTitle}</h2>
         <form role="search" onSubmit={(e) => { e.preventDefault(); go(text.trim() || undefined); }}>
-          <input type="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} placeholder={l.searchPlaceholder} aria-label={l.searchLabel} className="min-h-11 w-full rounded-lg border border-sand bg-white px-3 text-sm sm:max-w-sm" />
+          <input type="search" name="q" autoComplete="off" enterKeyHint="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} placeholder={l.searchPlaceholder} aria-label={l.searchLabel} className="min-h-11 w-full rounded-lg border border-sand bg-white px-3 text-sm sm:max-w-sm" />
         </form>
         {res?.error && !loading && <p role="alert" className="text-sm text-red-700">{i.loadError}</p>}
         {!data && !res?.error && <p className="text-muted">{t.admin.loading}</p>}
@@ -128,10 +130,10 @@ export function GreenLots() {
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
                       {(
                         [
-                          [l.weightCol, formatKg(lot.weight_g, lang)],
+                          [l.weightCol, formatGrams(lot.weight_g, lang)],
                           [l.priceCol, formatRupiah(lot.price_per_kg_idr, lang)],
-                          [l.usedCol, formatKg(lot.committed_g, lang)],
-                          [l.leftCol, formatKg(lot.remaining_g, lang)],
+                          [l.usedCol, formatGrams(lot.committed_g, lang)],
+                          [l.leftCol, formatGrams(lot.remaining_g, lang)],
                         ] as const
                       ).map(([k, v]) => (
                         <div key={k}>

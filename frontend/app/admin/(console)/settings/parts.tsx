@@ -4,6 +4,7 @@ import { Plus, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { type ShippingArea, searchShippingAreas } from "@/lib/api/admin";
 import { fmt } from "@/lib/i18n";
+import { guardInput } from "@/lib/number-input";
 import { type BankRow, MAX_BANKS, addBankRow, removeBankRow } from "@/lib/settings-form";
 import { useT } from "../../i18n";
 import { type Messages, ErrorText, input, label } from "./fields";
@@ -22,7 +23,7 @@ export function BankAccounts({ rows, onChange, messages }: { rows: BankRow[]; on
     return (
       <div>
         <label htmlFor={name} className={label}>{text}</label>
-        <input id={name} data-field={name} value={r[f]} onChange={(ev) => edit(r.key, f, ev.target.value)} aria-invalid={err ? true : undefined} aria-describedby={describedBy} className={input} {...extra} />
+        <input id={name} name={name} data-field={name} value={r[f]} onChange={(ev) => { if (f === "account_number") guardInput(ev.target, "account"); edit(r.key, f, ev.target.value); }} aria-invalid={err ? true : undefined} aria-describedby={describedBy} className={input} {...extra} />
         {hint && <p id={`${name}-hint`} className="mt-1 text-xs text-muted">{hint}</p>}
         <ErrorText id={`${name}-err`} message={err} />
       </div>
@@ -40,7 +41,7 @@ export function BankAccounts({ rows, onChange, messages }: { rows: BankRow[]; on
                 {field(r, "bank", s.bankName, { maxLength: 40, autoComplete: "off" })}
                 {field(r, "account_name", s.bankHolder, { maxLength: 100, autoComplete: "off" })}
               </div>
-              {field(r, "account_number", s.bankNumber, { maxLength: 30, inputMode: "numeric", autoComplete: "off", className: `${input} font-mono tabular-nums` }, s.bankNumberHint)}
+              {field(r, "account_number", s.bankNumber, { minLength: 5, maxLength: 30, type: "text", inputMode: "numeric", pattern: "[0-9][0-9 .\\-]*[0-9]", autoComplete: "off", className: `${input} font-mono tabular-nums` }, s.bankNumberHint)}
               <button
                 type="button"
                 disabled={rows.length <= 1}
@@ -107,7 +108,10 @@ export function AreaPicker({ areaId, areaName, onPick, error }: { areaId: string
           <input
             id="origin-search"
             data-field="origin_area_id"
+            name="origin_q"
             type="search"
+            enterKeyHint="search"
+            spellCheck={false}
             value={q}
             onChange={(ev) => setQ(ev.target.value)}
             onKeyDown={(ev) => {
@@ -119,6 +123,7 @@ export function AreaPicker({ areaId, areaName, onPick, error }: { areaId: string
             aria-invalid={error ? true : undefined}
             aria-describedby={`origin-area-hint origin-chosen${error ? " origin-area-err" : ""}`}
             autoComplete="off"
+            minLength={3}
             maxLength={100}
             className={input}
           />

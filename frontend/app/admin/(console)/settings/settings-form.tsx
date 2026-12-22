@@ -120,7 +120,7 @@ function Loaded({ initial }: { initial: Settings }) {
             {messages.announcement && <p id="announcement-err" className="mt-1 text-sm text-red-700">{messages.announcement}</p>}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field name="order_prefix" text={s.orderPrefix} hint={s.orderPrefixHint} messages={messages} defaultValue={settings.order_prefix} attrs={{ maxLength: 6, autoComplete: "off", required: true }} />
+            <Field name="order_prefix" text={s.orderPrefix} hint={s.orderPrefixHint} messages={messages} defaultValue={settings.order_prefix} attrs={{ minLength: 2, maxLength: 6, pattern: "[A-Za-z]{2,6}", autoComplete: "off", autoCapitalize: "characters", spellCheck: false, required: true }} />
             <Field name="daily_order_cap" text={s.dailyCap} hint={s.dailyCapHint} messages={messages} type="number" defaultValue={settings.daily_order_cap} attrs={{ min: 1, max: 1000, step: 1, required: true }} />
             <Field name="rest_days" text={s.restDays} hint={s.restDaysHint} messages={messages} type="number" defaultValue={settings.rest_days} attrs={{ min: 0, max: 30, step: 1, required: true }} />
             <Field name="completed_after_days" text={s.completedAfter} hint={s.completedAfterHint} messages={messages} type="number" defaultValue={settings.completed_after_days} attrs={{ min: 1, max: 60, step: 1, required: true }} />
@@ -137,7 +137,7 @@ function Loaded({ initial }: { initial: Settings }) {
           <AreaPicker areaId={area.id} areaName={area.name} onPick={(a) => setArea({ id: a.id, name: a.name })} error={messages.origin_area_id} />
           <div className="grid gap-4 sm:grid-cols-3">
             <Field name="origin_address" text={s.originAddress} messages={messages} defaultValue={settings.origin.address} className="sm:col-span-2" attrs={{ maxLength: 300, autoComplete: "off", required: true }} />
-            <Field name="origin_postal_code" text={s.originPostal} hint={s.originPostalHint} messages={messages} defaultValue={settings.origin.postal_code ?? ""} attrs={{ maxLength: 5, inputMode: "numeric", autoComplete: "off" }} />
+            <Field name="origin_postal_code" text={s.originPostal} hint={s.originPostalHint} messages={messages} kind="digits" defaultValue={settings.origin.postal_code ?? ""} attrs={{ maxLength: 5, pattern: "[0-9]{5}", autoComplete: "postal-code" }} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field name="packaging_tare_g" text={s.tare} hint={s.tareHint} messages={messages} type="number" defaultValue={settings.packaging_tare_g} className="sm:col-span-2" attrs={{ min: 0, max: 5000, step: 1, required: true }} />
@@ -195,7 +195,7 @@ function Loaded({ initial }: { initial: Settings }) {
 
         <Section id="sec-contact" title={s.groups.contact.title} hint={s.groups.contact.hint}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field name="whatsapp_number" text={s.whatsapp} hint={s.whatsappHint} messages={messages} type="tel" defaultValue={settings.whatsapp_number} attrs={{ maxLength: 20, autoComplete: "off" }} />
+            <Field name="whatsapp_number" text={s.whatsapp} hint={s.whatsappHint} messages={messages} type="tel" defaultValue={settings.whatsapp_number} attrs={{ minLength: 8, maxLength: 20, autoComplete: "off" }} />
             <Field name="pirt_number" text={s.pirt} hint={s.pirtHint} messages={messages} defaultValue={settings.pirt_number} attrs={{ maxLength: 60, autoComplete: "off" }} />
           </div>
         </Section>

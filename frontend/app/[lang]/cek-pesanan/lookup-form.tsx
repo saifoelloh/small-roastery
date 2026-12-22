@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { TextField } from "@/components/checkout/ui";
+import { numericProps } from "@/lib/number-input";
 import type { Dict } from "@/lib/i18n/dict";
 import type { LookupState } from "@/lib/order";
 import { lookupAction } from "./actions";
@@ -25,7 +26,7 @@ export function LookupForm({ lang, t }: { lang: string; t: Dict["lookup"] }) {
     <form ref={form} action={action} noValidate className="lookup-form mt-8 max-w-md space-y-6">
       <input type="hidden" name="lang" value={lang} />
       <TextField id="order-number" label={t.numberLabel} error={f.order ? t.fields[f.order === "required" ? "orderRequired" : "orderFormat"] : undefined}>
-        {(p) => <input {...p} name="order_number" type="text" defaultValue={v?.orderNumber ?? ""} placeholder={t.numberPlaceholder} autoComplete="off" autoCapitalize="characters" spellCheck={false} className={`${p.className} font-mono placeholder:text-muted`} />}
+        {(p) => <input {...p} name="order_number" type="text" required minLength={5} maxLength={40} enterKeyHint="next" defaultValue={v?.orderNumber ?? ""} placeholder={t.numberPlaceholder} autoComplete="off" autoCapitalize="characters" spellCheck={false} className={`${p.className} font-mono placeholder:text-muted`} />}
       </TextField>
 
       <fieldset className="space-y-3">
@@ -44,12 +45,12 @@ export function LookupForm({ lang, t }: { lang: string; t: Dict["lookup"] }) {
 
       <div className="lookup-email">
         <TextField id="email" label={t.emailLabel} error={f.email ? t.fields[f.email === "required" ? "emailRequired" : "emailFormat"] : undefined}>
-          {(p) => <input {...p} name="email" type="email" defaultValue={v?.email ?? ""} autoComplete="email" />}
+          {(p) => <input {...p} name="email" type="email" maxLength={254} autoCapitalize="none" spellCheck={false} enterKeyHint="go" defaultValue={v?.email ?? ""} autoComplete="email" />}
         </TextField>
       </div>
       <div className="lookup-phone">
         <TextField id="phone" label={t.phoneLabel} hint={t.phoneHint} error={f.phone ? t.fields[f.phone === "required" ? "phoneRequired" : "phoneFormat"] : undefined}>
-          {(p) => <input {...p} name="phone_last4" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={4} defaultValue={v?.phoneLast4 ?? ""} autoComplete="off" className={`${p.className} font-mono`} />}
+          {(p) => <input {...p} {...numericProps("digits")} name="phone_last4" pattern="[0-9]{4}" minLength={4} maxLength={4} enterKeyHint="go" defaultValue={v?.phoneLast4 ?? ""} className={`${p.className} font-mono`} />}
         </TextField>
       </div>
 

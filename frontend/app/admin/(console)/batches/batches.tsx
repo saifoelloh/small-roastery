@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pagination } from "@/components/pagination";
 import { parsePage } from "@/lib/admin-list-query";
 import { ApiError, type Batch, type BatchStatus, type GreenLot, type Paged, adminCancelBatch, adminCompleteBatch, adminListBatches, adminListGreenLots, adminListProducts, adminPlanBatch, fetchAll } from "@/lib/api/admin";
-import { formatNumber, formatRupiah } from "@/lib/format";
+import { formatGrams, formatNumber, formatRupiah } from "@/lib/format";
 import { localizeApiMessage } from "@/lib/api-error";
 import { fmt } from "@/lib/i18n";
 import { buildCompleteInput, buildPlanInput, oldestLotWithGreen, shrinkNeedsConfirm, shrinkPercent, todayJakarta } from "@/lib/inventory-form";
@@ -105,7 +105,7 @@ export function Batches() {
             <Select key={reload} name="green_lot_id" text={b.lot} messages={messages} value={lotId} onChange={setPicked} hint={lot ? fmt(b.lotLeft, { left: formatNumber(lot.remaining_g, lang) }) : undefined}>
               <option value="">{b.lotPlaceholder}</option>
               {options?.lots.map((l) => (
-                <option key={l.id} value={l.id}>{fmt(b.lotOption, { supplier: l.supplier, left: formatNumber(l.remaining_g / 1000, lang) })}</option>
+                <option key={l.id} value={l.id}>{fmt(b.lotOption, { supplier: l.supplier, left: formatNumber(l.remaining_g, lang) })}</option>
               ))}
             </Select>
             <Select name="product_id" text={b.product} messages={messages}>
@@ -210,11 +210,11 @@ function BatchItem({ batch, i, onChanged }: { batch: Batch; i: Inv; onChanged: (
     }
   }
 
-  const facts: [string, string][] = [[b.greenIn, `${n(batch.green_g)} g`]];
+  const facts: [string, string][] = [[b.greenIn, formatGrams(batch.green_g, lang)]];
   if (batch.status === "ROASTED") {
-    facts.push([b.roastedOut, `${n(batch.roasted_g ?? 0)} g`], [b.shrink, `${n(batch.shrink_pct_actual ?? 0)}%`], [b.roastDate, batch.roast_date ?? "–"]);
+    facts.push([b.roastedOut, formatGrams(batch.roasted_g ?? 0, lang)], [b.shrink, `${n(batch.shrink_pct_actual ?? 0)}%`], [b.roastDate, batch.roast_date ?? "–"]);
   } else {
-    facts.push([b.expected, `${n(batch.expected_roasted_g)} g`]);
+    facts.push([b.expected, formatGrams(batch.expected_roasted_g, lang)]);
   }
   facts.push([b.greenCost, formatRupiah(batch.cost_idr, lang)], [b.costPerKg, batch.cost_per_kg_roasted_idr === null ? "–" : formatRupiah(batch.cost_per_kg_roasted_idr, lang)]);
   facts.push([b.planDate, batch.planned_for]);

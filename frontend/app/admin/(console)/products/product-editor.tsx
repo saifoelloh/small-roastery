@@ -16,7 +16,7 @@ import {
   adminUploadImage,
 } from "@/lib/api/admin";
 import { MarkdownEditor } from "@/components/markdown-editor";
-import { formatNumber, formatRupiah, slugify } from "@/lib/format";
+import { formatGrams, formatNumber, formatRupiah, slugify } from "@/lib/format";
 import { type Dict } from "@/lib/i18n/dict";
 import { fmt, type Locale } from "@/lib/i18n";
 import { type ApiErrorText, localizeApiMessage } from "@/lib/api-error";
@@ -25,7 +25,7 @@ import { useT } from "../../i18n";
 import { useAdminSession } from "../../session-context";
 import { Field, input, label, type Messages } from "../settings/fields";
 import type { Inv } from "../inventory-ui";
-import { wholeNumber } from "@/lib/number-input";
+import { groupedLength, numericProps, wholeNumber } from "@/lib/number-input";
 
 
 /** First failed native constraint of each Field, worded in the admin's language. The constraint attributes stay on the inputs. */
@@ -223,8 +223,8 @@ export function ProductEditor({ id }: { id?: string }) {
       <form method="post" onSubmit={onSubmit} onChange={clearField} noValidate className="space-y-5">
         <section className={section} aria-labelledby="sec-basic">
           <h2 id="sec-basic" className={heading}>{e.basic}</h2>
-          <Field name="name" text={e.name} messages={errors} defaultValue={p?.name} attrs={{ required: true, maxLength: limits.name, onChange: (ev) => { if (!id && !slugTouched) setSlug(slugify(ev.target.value)); } }} />
-          <Field name="slug" text={e.slug} hint={fmt(e.slugHint, { slug: slug || "…" })} messages={errors} defaultValue={undefined} attrs={{ required: true, maxLength: limits.slug, value: slug, pattern: "[a-z0-9]+(-[a-z0-9]+)*", onChange: (ev) => { setSlug(ev.target.value); setSlugTouched(true); } }} />
+          <Field name="name" text={e.name} messages={errors} defaultValue={p?.name} attrs={{ required: true, maxLength: limits.name, autoComplete: "off", onChange: (ev) => { if (!id && !slugTouched) setSlug(slugify(ev.target.value)); } }} />
+          <Field name="slug" text={e.slug} hint={fmt(e.slugHint, { slug: slug || "…" })} messages={errors} defaultValue={undefined} attrs={{ required: true, maxLength: limits.slug, autoComplete: "off", autoCapitalize: "none", spellCheck: false, value: slug, pattern: "[a-z0-9]+(-[a-z0-9]+)*", onChange: (ev) => { setSlug(ev.target.value); setSlugTouched(true); } }} />
           <div className="grid grid-cols-2 gap-3">
             <label className={label}>{e.type}
               <select name="type" defaultValue={p?.type ?? "FILTER"} className={input}>
@@ -248,7 +248,7 @@ export function ProductEditor({ id }: { id?: string }) {
           <h2 id="sec-photo" className={heading}>{e.photos}</h2>
           <label className={label}>
             <span className="inline-flex items-center gap-1.5"><ImagePlus aria-hidden size={16} /> {e.photoField}</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={onPickImage} disabled={uploading || images.length >= limits.images} className={input} />
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" onChange={onPickImage} disabled={uploading || images.length >= limits.images} className={input} />
           </label>
           {uploading && <p className="text-sm text-muted">{e.uploading}</p>}
           {images.length >= limits.images && <p className="text-sm text-muted">{fmt(e.photosFull, { max: limits.images })}</p>}
@@ -269,13 +269,13 @@ export function ProductEditor({ id }: { id?: string }) {
           <h2 id="sec-coffee" className={heading}>{e.details}</h2>
           <p className="text-xs text-muted">{e.requiredHint}</p>
           <div className="grid grid-cols-2 gap-3">
-            <Field name="origin" text={e.origin} messages={errors} defaultValue={p?.origin} attrs={{ required: active, maxLength: limits.fact }} />
-            <Field name="process" text={e.process} messages={errors} defaultValue={p?.process} attrs={{ required: active, maxLength: limits.fact }} />
-            <Field name="roast_level" text={e.roast} messages={errors} defaultValue={p?.roast_level} attrs={{ required: active, maxLength: limits.fact }} />
+            <Field name="origin" text={e.origin} messages={errors} defaultValue={p?.origin} attrs={{ required: active, maxLength: limits.fact, autoComplete: "off" }} />
+            <Field name="process" text={e.process} messages={errors} defaultValue={p?.process} attrs={{ required: active, maxLength: limits.fact, autoComplete: "off" }} />
+            <Field name="roast_level" text={e.roast} messages={errors} defaultValue={p?.roast_level} attrs={{ required: active, maxLength: limits.fact, autoComplete: "off" }} />
             {/* A native number input, so min and max are enforced by the browser's own checks too. */}
             <Field name="rest_days_hint" text={e.restDays} type="number" messages={errors} defaultValue={p?.rest_days_hint ?? ""} attrs={{ type: "number", min: 0, max: limits.restDays, step: 1 }} />
           </div>
-          <Field name="tasting_notes" text={e.notes} messages={errors} defaultValue={p?.tasting_notes} attrs={{ required: active, maxLength: limits.notes }} />
+          <Field name="tasting_notes" text={e.notes} messages={errors} defaultValue={p?.tasting_notes} attrs={{ required: active, maxLength: limits.notes, autoComplete: "off" }} />
           <label className={label}>{e.recipe}<textarea name="brew_recipe" maxLength={limits.recipe} defaultValue={p?.brew_recipe} rows={2} className={input} /></label>
         </section>
 
@@ -286,7 +286,7 @@ export function ProductEditor({ id }: { id?: string }) {
             <div className="grid grid-cols-2 gap-3">
               {[100, 200].map((w) => (
                 <label key={w} className={label}>{fmt(e.priceLabel, { weight: w })}
-                  <input name={`price_${w}`} type="text" inputMode="numeric" min={1} max={limits.priceIdr} step={1} className={input} />
+                  <input name={`price_${w}`} {...numericProps("whole")} min={1} max={limits.priceIdr} step={1} maxLength={groupedLength(limits.priceIdr)} className={input} />
                 </label>
               ))}
             </div>
@@ -315,7 +315,7 @@ export function ProductEditor({ id }: { id?: string }) {
           <ul className="space-y-2">
             {p.variants.map((v) => (
               <li key={v.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-sand p-3 text-sm ${v.is_active ? "bg-white" : "bg-cream opacity-70"}`}>
-                <span className="w-16 font-medium">{v.weight_g} g</span>
+                <span className="w-20 font-medium">{formatGrams(v.weight_g, lang)}</span>
                 <span className="w-28 text-muted">{formatRupiah(v.price_idr, lang)}</span>
                 <form noValidate className="flex flex-wrap gap-2" onSubmit={(ev) => {
                   ev.preventDefault();
@@ -323,7 +323,7 @@ export function ProductEditor({ id }: { id?: string }) {
                   const price_idr = whole(new FormData(ev.currentTarget), "price", limits.priceIdr);
                   if (price_idr !== null) changeVariant(v.id, { price_idr });
                 }}>
-                  <input name="price" type="text" inputMode="numeric" min={1} max={limits.priceIdr} step={1} required aria-label={fmt(e.newPrice, { weight: v.weight_g })} className="min-h-11 w-28 rounded-lg border border-sand bg-white px-2" />
+                  <input name="price" {...numericProps("whole")} min={1} max={limits.priceIdr} step={1} maxLength={groupedLength(limits.priceIdr)} required aria-label={fmt(e.newPrice, { weight: v.weight_g })} className="min-h-11 w-28 rounded-lg border border-sand bg-white px-2" />
                   <button className="min-h-11 px-2 underline">{e.changePrice}</button>
                 </form>
                 <button className="ml-auto min-h-11 px-2 underline" onClick={() => changeVariant(v.id, { is_active: !v.is_active })}>
@@ -333,8 +333,8 @@ export function ProductEditor({ id }: { id?: string }) {
             ))}
           </ul>
           <form onSubmit={addVariant} noValidate className="flex flex-wrap items-end gap-3 border-t border-sand pt-4 text-sm">
-            <label className={label}>{e.weight}<input name="weight_g" type="text" inputMode="numeric" min={1} max={limits.weightG} step={1} required className={`${input} w-32`} /></label>
-            <label className={label}>{e.priceRp}<input name="price_idr" type="text" inputMode="numeric" min={1} max={limits.priceIdr} step={1} required className={`${input} w-40`} /></label>
+            <label className={label}>{e.weight}<input name="weight_g" {...numericProps("whole")} min={1} max={limits.weightG} step={1} maxLength={groupedLength(limits.weightG)} required className={`${input} w-32`} /></label>
+            <label className={label}>{e.priceRp}<input name="price_idr" {...numericProps("whole")} min={1} max={limits.priceIdr} step={1} maxLength={groupedLength(limits.priceIdr)} required className={`${input} w-40`} /></label>
             <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-bean px-4 text-cream"><Plus aria-hidden size={16} /> {e.addSize}</button>
           </form>
         </section>

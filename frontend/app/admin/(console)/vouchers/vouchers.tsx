@@ -24,7 +24,7 @@ function SearchBox({ initial, label, placeholder, button, onSearch }: { initial:
   const [text, setText] = useState(initial);
   return (
     <form role="search" onSubmit={(e) => { e.preventDefault(); onSearch(text); }} className="flex gap-2">
-      <input type="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} placeholder={placeholder} aria-label={label} className="min-h-11 min-w-0 flex-1 rounded-lg border border-sand bg-white px-3 text-sm sm:max-w-md" />
+      <input type="search" name="q" autoComplete="off" enterKeyHint="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} placeholder={placeholder} aria-label={label} className="min-h-11 min-w-0 flex-1 rounded-lg border border-sand bg-white px-3 text-sm sm:max-w-md" />
       <button type="submit" className={`${primaryBtn} px-5`}>{button}</button>
     </form>
   );
@@ -137,7 +137,7 @@ export function Vouchers() {
             {data.total > 0 ? <p role="status" className="text-sm text-muted">{fmt(v.showing, { ...range, total: data.total })}</p> : <span />}
             <label className="flex items-center gap-2 text-sm text-muted">
               {t.pagination.perPage}
-              <select value={params.size} onChange={(e) => router.push(voucherListHref({ ...params, size: Number(e.target.value), page: 1 }))} className="min-h-11 rounded-lg border border-sand bg-white px-2 text-bean">
+              <select name="size" value={params.size} onChange={(e) => router.push(voucherListHref({ ...params, size: Number(e.target.value), page: 1 }))} className="min-h-11 rounded-lg border border-sand bg-white px-2 text-bean">
                 {voucherPageSizes.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>

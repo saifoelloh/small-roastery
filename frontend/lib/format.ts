@@ -10,6 +10,9 @@ export function formatRupiah(amount: number, lang: Locale = "en"): string {
 
 export const formatNumber = (n: number, lang: Locale = "en"): string => new Intl.NumberFormat(intlTag[lang]).format(n);
 
+/** Every admin weight: whole grams with the language's thousands separator, 60000 -> "60,000 g". */
+export const formatGrams = (g: number, lang: Locale = "en"): string => `${formatNumber(g, lang)} g`;
+
 /** Grams as kilograms, up to 3 decimals: 60000 -> "60 kg". */
 export const formatKg = (g: number, lang: Locale = "en"): string => `${formatNumber(g / 1000, lang)} kg`;
 

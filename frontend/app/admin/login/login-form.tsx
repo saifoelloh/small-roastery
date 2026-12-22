@@ -36,11 +36,11 @@ export function LoginForm() {
         <h1 className="text-xl font-semibold text-bean">{l.title}</h1>
         <label className="block text-sm text-bean/80">
           {l.email}
-          <input name="email" type="email" required autoComplete="username" className="mt-1 min-h-11 w-full rounded border border-sand px-3 py-2" />
+          <input name="email" type="email" required autoComplete="username" autoCapitalize="none" spellCheck={false} enterKeyHint="next" className="mt-1 min-h-11 w-full rounded border border-sand px-3 py-2" />
         </label>
         <label className="block text-sm text-bean/80">
           {l.password}
-          <input name="password" type="password" required autoComplete="current-password" className="mt-1 min-h-11 w-full rounded border border-sand px-3 py-2" />
+          <input name="password" type="password" required autoComplete="current-password" enterKeyHint="go" className="mt-1 min-h-11 w-full rounded border border-sand px-3 py-2" />
         </label>
         {error && (
           <p role="alert" className="text-sm text-red-700">

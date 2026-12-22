@@ -218,3 +218,9 @@ describe("[SHP-16] delivery estimate words follow the page language", () => {
     expect(localizeEtd("Holidays 2 days", "id")).toBe("Holidays 2 hari");
   });
 });
+
+describe("[CHK-03] cleanPhone", () => {
+  it("drops the parentheses the field lets through, as the server does", () => {
+    expect(cleanPhone("(0812) 3456-7890")).toBe("081234567890");
+  });
+});

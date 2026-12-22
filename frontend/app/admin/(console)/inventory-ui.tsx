@@ -90,7 +90,7 @@ export function Select({ name, text, messages, children, onChange, hint, disable
   return (
     <div>
       <label htmlFor={name} className={label}>{text}</label>
-      <select id={name} name={name} data-field={name} disabled={disabled} value={value} onChange={(e) => onChange?.(e.target.value)} aria-invalid={err ? true : undefined} aria-describedby={describedBy} className={`${input} text-sm`}>
+      <select id={name} name={name} data-field={name} required disabled={disabled} value={value} onChange={(e) => onChange?.(e.target.value)} aria-invalid={err ? true : undefined} aria-describedby={describedBy} className={`${input} text-sm`}>
         {children}
       </select>
       {hint && <p id={`${name}-hint`} className="mt-1 text-xs text-muted" aria-live="polite">{hint}</p>}
@@ -105,7 +105,7 @@ export function TextArea({ name, text, hint, messages }: { name: string; text: s
   return (
     <div>
       <label htmlFor={name} className={label}>{text}</label>
-      <textarea id={name} name={name} data-field={name} rows={2} maxLength={300} aria-invalid={err ? true : undefined} aria-describedby={describedBy} className={input} />
+      <textarea id={name} name={name} data-field={name} rows={2} required minLength={3} maxLength={300} aria-invalid={err ? true : undefined} aria-describedby={describedBy} className={input} />
       {hint && <p id={`${name}-hint`} className="mt-1 text-xs text-muted">{hint}</p>}
       <ErrorText id={`${name}-err`} message={err} />
     </div>

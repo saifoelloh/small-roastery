@@ -146,6 +146,8 @@ test.describe("[ADM-04][DSC-01][DSC-02] admin vouchers: create and edit", () => 
     await page.getByLabel("Type").selectOption("PERCENT");
     await page.getByLabel("Percent", { exact: true }).fill("101");
     await page.getByLabel("Total quota").fill("1.5");
+    await expect(page.getByLabel("Total quota"), "a decimal cannot be entered").toHaveValue("");
+    await page.getByLabel("Total quota").fill("0");
     await page.getByLabel("Starts").fill("2030-02-01T10:00");
     await page.getByLabel("Ends").fill("2030-01-01T10:00");
     await page.getByRole("button", { name: "Create voucher" }).click();
@@ -153,7 +155,7 @@ test.describe("[ADM-04][DSC-01][DSC-02] admin vouchers: create and edit", () => 
     await expect(page.getByLabel("Code")).toBeFocused();
     await expect(page.getByLabel("Code")).toHaveAccessibleDescription(/letters, numbers/i);
     await expect(page.getByLabel("Percent", { exact: true })).toHaveAccessibleDescription(/between 1 and 100/);
-    await expect(page.getByLabel("Total quota")).toHaveAccessibleDescription(/whole number/i);
+    await expect(page.getByLabel("Total quota")).toHaveAccessibleDescription(/between 1 and/i);
     await expect(page.getByLabel("Ends")).toHaveAccessibleDescription(/after the start/i);
     await shots(page, "form-errors");
 

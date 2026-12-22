@@ -8,7 +8,7 @@ import { ApiError, adminGetOrder } from "@/lib/api/admin";
 import { type AdminOrder, displayPhone, formatAdminTime } from "@/lib/admin-orders";
 import { formatShipDate } from "@/lib/admin-dashboard";
 import { whatsappLink } from "@/lib/checkout";
-import { formatNumber, formatRupiah } from "@/lib/format";
+import { formatGrams, formatRupiah } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
 import { useT } from "../../i18n";
 import { ghostBtn } from "../inventory-ui";
@@ -159,14 +159,14 @@ export function OrderDetail({ id }: { id: string }) {
               {order.items.map((it, i) => (
                 <li key={i} className="flex items-baseline justify-between gap-4 py-2">
                   <p className="min-w-0 break-words text-bean">
-                    {it.name} <span className={`${mono} text-muted`}>{formatNumber(it.weight_g, lang)} g</span>
+                    {it.name} <span className={`${mono} text-muted`}>{formatGrams(it.weight_g, lang)}</span>
                     <span className="block text-muted">{d.qty} <span className={mono}>{it.quantity}</span> × <span className={mono}>{rp(it.unit_price_idr)}</span></span>
                   </p>
                   <p className={`${mono} shrink-0 text-bean`}>{rp(it.line_total_idr)}</p>
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-muted">{d.weight}: <span className={mono}>{formatNumber(order.total_weight_g, lang)} g</span></p>
+            <p className="text-sm text-muted">{d.weight}: <span className={mono}>{formatGrams(order.total_weight_g, lang)}</span></p>
           </section>
 
           <section aria-labelledby="buyer" className={section}>

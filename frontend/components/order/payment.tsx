@@ -87,10 +87,10 @@ function ClaimForm({ t, a }: { t: T; a: Actions }) {
   return (
     <form onSubmit={submit} className="space-y-4">
       <TextField id="sender" label={t.claim.sender} hint={t.claim.senderHint}>
-        {(p) => <input {...p} type="text" maxLength={100} value={sender} onChange={(e) => setSender(e.target.value)} autoComplete="off" />}
+        {(p) => <input {...p} name="sender_name" type="text" maxLength={100} autoCapitalize="words" enterKeyHint="next" value={sender} onChange={(e) => setSender(e.target.value)} autoComplete="off" />}
       </TextField>
       <TextField id="transferred-at" label={t.claim.transferredAt} hint={t.claim.transferredAtHint}>
-        {(p) => <input {...p} type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />}
+        {(p) => <input {...p} name="transferred_at" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />}
       </TextField>
       <button type="submit" disabled={a.acting !== null} className={primary}>
         {a.acting === "claim" ? t.claim.sending : t.claim.submit}

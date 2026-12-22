@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatKg, formatNumber, formatRupiah, roastedLabel, slugify, startingPrice } from "./format";
+import { formatGrams, formatKg, formatNumber, formatRupiah, roastedLabel, slugify, startingPrice } from "./format";
 
 describe("formatRupiah", () => {
   it("[CAT-02] formats integer rupiah with the separators of the language", () => {
@@ -63,5 +63,14 @@ describe("formatNumber and formatKg", () => {
     expect(formatKg(60000, "en")).toBe("60 kg");
     expect(formatKg(12500, "id")).toBe("12,5 kg");
     expect(formatKg(1005, "en")).toBe("1.005 kg");
+  });
+});
+
+describe("formatGrams", () => {
+  it("[INV-01] shows every admin weight in grams with the language's thousands separator", () => {
+    expect(formatGrams(60000, "en")).toBe("60,000 g");
+    expect(formatGrams(60000, "id")).toBe("60.000 g");
+    expect(formatGrams(0, "en")).toBe("0 g");
+    expect(formatGrams(250, "en")).toBe("250 g");
   });
 });

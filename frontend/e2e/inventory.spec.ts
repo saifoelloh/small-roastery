@@ -63,7 +63,7 @@ test.describe("[INV-01] green lots", () => {
     await page.getByRole("button", { name: "Save lot" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Lot saved." })).toBeVisible();
     const row = lotList(page).getByRole("listitem").filter({ hasText: SUPPLIER });
-    await expect(row).toContainText("60 kg");
+    await expect(row).toContainText("60,000 g");
     await expect(row).toContainText("Rp 120,000");
     await page.screenshot({ path: test.info().outputPath("green-lots-desktop.png"), fullPage: true });
     const stored = await lotNow(request);
@@ -81,9 +81,9 @@ test.describe("[INV-01] green lots", () => {
     await expect(page.getByLabel("Supplier", { exact: true })).toHaveAttribute("aria-invalid", "true");
     await expect(page.getByLabel("Price per kg (Rp)")).toHaveAttribute("aria-invalid", "true");
     expect(await page.getByLabel("Weight (kg)").getAttribute("aria-describedby")).toContain("weight_kg-err");
+    // A dot cannot be entered in the kg field, so the refused value leaves the old one.
     await page.getByLabel("Weight (kg)").fill("1.0005");
-    await page.getByRole("button", { name: "Save lot" }).click();
-    await expect(page.getByText("Use at most 3 decimals.")).toBeVisible();
+    await expect(page.getByLabel("Weight (kg)")).toHaveValue("0");
     expect(posted).toEqual([]);
   });
 
@@ -289,7 +289,7 @@ test.describe("[INV-13] roasted stock report and [INV-08] adjustments", () => {
     expect([api.cost_idr, api.cost_per_kg_roasted_idr]).toEqual([600000, 141176]);
     await expect(page.getByText(/display estimate|accounting figure/i)).toHaveCount(0);
     const lots = page.getByRole("table", { name: "Green left per lot" }).getByRole("row").filter({ hasText: SUPPLIER });
-    await expect(lots).toContainText("55 kg");
+    await expect(lots).toContainText("55,000 g");
     await page.screenshot({ path: test.info().outputPath("stock-desktop.png"), fullPage: true });
   });
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { type InventoryReport, adminAdjustStock, adminInventoryReport } from "@/lib/api/admin";
-import { formatKg, formatNumber } from "@/lib/format";
+import { formatGrams, formatNumber } from "@/lib/format";
 import { fmt } from "@/lib/i18n";
 import { buildAdjustInput, totalsByProduct } from "@/lib/inventory-form";
 import { useT } from "../../i18n";
@@ -20,7 +20,7 @@ type Col<R> = { label: string; num?: boolean; mono?: boolean; head?: boolean; ce
 function DataTable<R>({ id, title, hint, cols, rows, rowKey, minW }: { id: string; title: string; hint?: string; cols: Col<R>[]; rows: R[]; rowKey: (r: R) => string; minW: string }) {
   return (
     <section className="space-y-2">
-      <h2 id={id} className="font-medium text-bean">{title}</h2>
+      <h2 id={id} className="scroll-mt-16 font-medium text-bean">{title}</h2>
       {hint && <p className="text-sm text-muted">{hint}</p>}
       <div role="region" aria-labelledby={id} tabIndex={0} className="overflow-x-auto border-y border-sand">
         <table role="table" aria-labelledby={id} className={`w-full text-sm max-md:block ${minW}`}>
@@ -120,8 +120,14 @@ export function Stock() {
 
       {view && data && (
         <>
+          <nav aria-label={s.jumpLabel} className="flex flex-wrap gap-x-5 text-sm">
+            {[...(view.products.length > 0 ? ([["stock-products", s.jumpProducts], ["stock-batches", s.jumpBatches]] as const) : []), ["adjust-form", s.jumpAdjust], ["stock-lots", s.jumpLots]].map(([target, text]) => (
+              <a key={target} href={`#${target}`} className="inline-flex min-h-11 items-center text-bean underline hover:text-clay">{text}</a>
+            ))}
+          </nav>
+
           <label className="flex min-h-11 items-center gap-3 text-sm text-bean">
-            <input type="checkbox" checked={includeEmpty} onChange={(e) => setIncludeEmpty(e.target.checked)} className="h-6 w-6 shrink-0 accent-bean" />
+            <input type="checkbox" name="include_empty" checked={includeEmpty} onChange={(e) => setIncludeEmpty(e.target.checked)} className="h-6 w-6 shrink-0 accent-bean" />
             {s.showEmpty}
           </label>
 
@@ -138,11 +144,11 @@ export function Stock() {
                 cols={[
                   { label: s.productCol, head: true, cell: (p) => p.product_name },
                   { label: s.batchesCol, num: true, cell: (p) => n(p.batches) },
-                  { label: s.greenCol, num: true, cell: (p) => `${n(p.green_g)} g` },
-                  { label: s.roastedCol, num: true, cell: (p) => `${n(p.roasted_g)} g` },
-                  { label: s.onHand, num: true, cell: (p) => `${n(p.on_hand_g)} g` },
-                  { label: s.reserved, num: true, cell: (p) => `${n(p.reserved_g)} g` },
-                  { label: s.available, num: true, cell: (p) => `${n(p.available_g)} g` },
+                  { label: s.greenCol, num: true, cell: (p) => formatGrams(p.green_g, lang) },
+                  { label: s.roastedCol, num: true, cell: (p) => formatGrams(p.roasted_g, lang) },
+                  { label: s.onHand, num: true, cell: (p) => formatGrams(p.on_hand_g, lang) },
+                  { label: s.reserved, num: true, cell: (p) => formatGrams(p.reserved_g, lang) },
+                  { label: s.available, num: true, cell: (p) => formatGrams(p.available_g, lang) },
                 ]}
               />
               <DataTable
@@ -155,14 +161,14 @@ export function Stock() {
                 cols={[
                   { label: s.productCol, head: true, cell: (r) => r.b.product_name },
                   { label: s.roastDate, mono: true, cell: (r) => r.b.roast_date },
-                  { label: s.greenIn, num: true, cell: (r) => `${n(r.b.green_g)} g` },
-                  { label: s.roastedOut, num: true, cell: (r) => `${n(r.b.roasted_g)} g` },
+                  { label: s.greenIn, num: true, cell: (r) => formatGrams(r.b.green_g, lang) },
+                  { label: s.roastedOut, num: true, cell: (r) => formatGrams(r.b.roasted_g, lang) },
                   { label: s.shrink, num: true, cell: (r) => (r.b.shrink_pct_actual === null ? none : `${n(r.b.shrink_pct_actual)}%`) },
                   { label: s.greenCost, num: true, cell: (r) => n(r.b.cost_idr) },
                   { label: s.costPerKg, num: true, cell: (r) => n(r.b.cost_per_kg_roasted_idr) },
-                  { label: s.onHand, num: true, cell: (r) => `${n(r.b.on_hand_g)} g` },
-                  { label: s.reserved, num: true, cell: (r) => `${n(r.b.reserved_g)} g` },
-                  { label: s.available, num: true, cell: (r) => `${n(r.b.available_g)} g` },
+                  { label: s.onHand, num: true, cell: (r) => formatGrams(r.b.on_hand_g, lang) },
+                  { label: s.reserved, num: true, cell: (r) => formatGrams(r.b.reserved_g, lang) },
+                  { label: s.available, num: true, cell: (r) => formatGrams(r.b.available_g, lang) },
                 ]}
               />
             </>
@@ -170,7 +176,7 @@ export function Stock() {
 
           <section aria-labelledby="adjust-form" className={panel}>
             <div className="space-y-1">
-              <h2 id="adjust-form" className="font-medium text-bean">{s.adjustTitle}</h2>
+              <h2 id="adjust-form" className="scroll-mt-16 font-medium text-bean">{s.adjustTitle}</h2>
               <p className="text-sm text-muted">{s.adjustHint}</p>
             </div>
             <form method="post" onSubmit={onAdjust} onChange={form.onChange} noValidate className="space-y-4">
@@ -206,7 +212,7 @@ export function Stock() {
 
           {data.report.lots.length === 0 ? (
             <section aria-labelledby="stock-lots" className="space-y-2">
-              <h2 id="stock-lots" className="font-medium text-bean">{s.lotsTitle}</h2>
+              <h2 id="stock-lots" className="scroll-mt-16 font-medium text-bean">{s.lotsTitle}</h2>
               <p className="border-y border-sand py-6 text-center text-muted">{s.noLots}</p>
             </section>
           ) : (
@@ -219,9 +225,9 @@ export function Stock() {
               cols={[
                 { label: s.supplier, head: true, cell: (l) => l.supplier },
                 { label: s.received, mono: true, cell: (l) => l.received_at },
-                { label: s.weight, num: true, cell: (l) => formatKg(l.weight_g, lang) },
-                { label: s.used, num: true, cell: (l) => formatKg(l.committed_g, lang) },
-                { label: s.left, num: true, cell: (l) => formatKg(l.remaining_g, lang) },
+                { label: s.weight, num: true, cell: (l) => formatGrams(l.weight_g, lang) },
+                { label: s.used, num: true, cell: (l) => formatGrams(l.committed_g, lang) },
+                { label: s.left, num: true, cell: (l) => formatGrams(l.remaining_g, lang) },
               ]}
             />
           )}

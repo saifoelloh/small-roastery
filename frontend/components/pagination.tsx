@@ -63,7 +63,7 @@ export function Pagination({
             <input key={k} type="hidden" name={k} value={v} />
           ))}
           <label htmlFor="jump-page">{t.goTo}</label>
-          <input key={page} id="jump-page" name="page" type="number" inputMode="numeric" min={1} max={last} required defaultValue={page} className="h-11 w-20 rounded-lg border border-sand bg-white px-2 text-center text-bean" />
+          <input key={page} id="jump-page" name="page" type="number" inputMode="numeric" min={1} max={last} step={1} enterKeyHint="go" required defaultValue={page} className="h-11 w-20 rounded-lg border border-sand bg-white px-2 text-center text-bean" />
           <span aria-hidden>/ {last}</span>
           <button type="submit" className="h-11 rounded-lg border border-bean px-4 font-medium text-bean hover:bg-bean hover:text-cream">{t.go}</button>
         </form>

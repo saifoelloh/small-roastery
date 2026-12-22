@@ -1,4 +1,6 @@
 import type { components } from "./api/schema";
+import { formatKg } from "./format";
+import type { Locale } from "./i18n";
 import { wholeNumber } from "./number-input";
 
 export type GreenLotInput = components["schemas"]["GreenLotInput"];
@@ -22,6 +24,12 @@ export function kgToGrams(raw: string): number | null {
   const m = /^(\d+)(?:[.,](\d{1,3}))?$/.exec(raw.trim());
   if (!m) return null;
   return Number(m[1]) * 1000 + Number((m[2] ?? "").padEnd(3, "0"));
+}
+
+/** What a typed kilogram weight comes to, e.g. "1500" -> "1.500 kg" (id); null while it is empty or not a weight yet. */
+export function kgPreview(raw: string, lang: Locale): string | null {
+  const g = kgToGrams(raw.replace(/,$/, ""));
+  return g === null ? null : formatKg(g, lang);
 }
 
 function isDate(v: string): boolean {

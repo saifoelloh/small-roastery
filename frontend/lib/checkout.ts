@@ -34,7 +34,7 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const len = (s: string) => [...s].length;
 
 /** Spaces, dots and dashes are formatting only; the API pattern sees digits and a leading +. */
-export const cleanPhone = (raw: string): string => raw.replace(/[\s.-]/g, "");
+export const cleanPhone = (raw: string): string => raw.replace(/[\s.()-]/g, "");
 
 /** Client-side mirror of the order contract's field rules; the server stays the authority (CHK-04). */
 export function validate(v: Values, areaId: string | null, hasRate: boolean): FieldErrors {
