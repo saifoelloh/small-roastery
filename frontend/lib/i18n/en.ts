@@ -130,6 +130,7 @@ export const en = {
     tryOther: "Try another keyword or remove some filters.",
     pageEmpty: "This page is empty.",
     seeAll: "View all coffee",
+    goLast: "Go to the last page",
     noProducts: "No products yet.",
     loading: "Loading...",
   },

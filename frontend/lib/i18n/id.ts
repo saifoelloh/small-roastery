@@ -132,6 +132,7 @@ export const id: Dict = {
     tryOther: "Coba kata kunci lain atau kurangi filter.",
     pageEmpty: "Halaman ini kosong.",
     seeAll: "Lihat semua kopi",
+    goLast: "Ke halaman terakhir",
     noProducts: "Belum ada produk.",
     loading: "Memuat...",
   },

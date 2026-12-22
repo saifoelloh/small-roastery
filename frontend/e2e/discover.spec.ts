@@ -52,6 +52,9 @@ test.describe.serial("[CAT-10] search, filter, sort, and paging", () => {
   test("a page past the end explains itself instead of showing a blank page", async ({ page }) => {
     await page.goto(`/en/coffee?q=${PREFIX}&page=9`);
     await expect(page.getByText("This page is empty.").first()).toBeVisible();
+    await page.getByRole("link", { name: "Go to the last page" }).click();
+    await expect(cards(page).first()).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`q=${PREFIX}`));
   });
 
   test("sort by price orders the cards both ways, from the sort menu", async ({ page }) => {

@@ -116,7 +116,9 @@ async function Results({ lang, searchParams }: { lang: Locale; searchParams: Sea
               <SearchX aria-hidden size={32} className="mb-3 text-muted" />
               <p className="text-bean">{res.total === 0 ? t.none : t.pageEmpty}</p>
               <p className="mt-1 text-sm text-muted">{res.total === 0 ? t.tryOther : ""}</p>
-              <Link href={localePath(lang, "/coffee")} className="mt-3 inline-flex min-h-11 items-center text-clay underline">{t.seeAll}</Link>
+              <Link href={res.total === 0 ? localePath(lang, "/coffee") : catalogHref(withChange(params, { page: last }), lang)} className="mt-3 inline-flex min-h-11 items-center text-clay underline">
+                {res.total === 0 ? t.seeAll : t.goLast}
+              </Link>
             </div>
           ) : (
             <ul className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3">
