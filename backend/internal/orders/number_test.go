@@ -199,3 +199,23 @@ func TestInsertWithUniqueNumberDoesNotSwallowOtherErrors(t *testing.T) { // PAY-
 		t.Fatalf("tx unusable after the failed attempt (savepoint not rolled back): %v", err)
 	}
 }
+
+func TestInsertWithUniqueNumberReturnsPlainErrorsUnretried(t *testing.T) { // ORD-09
+	f := newFx(t)
+	ctx := f.ctx
+	tx, err := f.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	boom := errors.New("boom")
+	calls := 0
+	insert := func(context.Context, pgx.Tx, string) error { calls++; return boom }
+	_, err = orders.InsertWithUniqueNumber(ctx, tx, scriptedGen("RST-261222-DDDD", "RST-261222-EEEE"), insert)
+	if !errors.Is(err, boom) || errors.Is(err, orders.ErrNumberExhausted) {
+		t.Fatalf("err = %v, want the insert error unchanged", err)
+	}
+	if calls != 1 {
+		t.Fatalf("insert called %d times, want 1 (only a number collision is retried)", calls)
+	}
+}

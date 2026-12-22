@@ -193,6 +193,110 @@ func TestRateCache_SHP05(t *testing.T) {
 			t.Fatalf("recovered provider result expected, got %+v", r)
 		}
 	})
+
+	t.Run("nil cache disables caching without panic", func(t *testing.T) {
+		e := newEnv(t, nil, func(c *shipping.Config) { c.Cache = nil })
+		for range 2 {
+			if r, err := e.svc.Rates(ctx, in(destBDG, 1000, nil)); err != nil || r.CacheHit || len(r.Rates) == 0 {
+				t.Fatalf("got %+v, %v", r, err)
+			}
+		}
+		if e.fake.RateCalls() != 2 {
+			t.Fatalf("provider calls = %d, want 2", e.fake.RateCalls())
+		}
+	})
+
+	t.Run("TTL <= 0 never touches the cache", func(t *testing.T) {
+		for _, ttl := range []time.Duration{0, -time.Second} {
+			spy := &spyCache{}
+			e := newEnv(t, nil, func(c *shipping.Config) { spy.RateCache = c.Cache; c.Cache = spy; c.CacheTTL = ttl })
+			if _, err := e.svc.Rates(ctx, in(destBDG, 1000, nil)); err != nil {
+				t.Fatal(err)
+			}
+			if spy.gets != 0 || spy.sets != 0 {
+				t.Fatalf("ttl %v: cache used (gets=%d sets=%d)", ttl, spy.gets, spy.sets)
+			}
+		}
+	})
+
+	t.Run("empty provider answer is not cached", func(t *testing.T) {
+		sp := &stubProvider{}
+		e := newEnv(t, nil, func(c *shipping.Config) { c.Provider = sp })
+		r, _ := e.svc.Rates(ctx, in(destBDG, 1000, nil))
+		if len(r.Rates) != 1 || !r.Rates[0].IsFallback {
+			t.Fatalf("empty answer must fall back, got %+v", r)
+		}
+		sp.set(nil, []shipping.Rate{{Courier: "JNE", Service: "REG", Class: shipping.ClassRegular, CostIDR: 18000}})
+		r, _ = e.svc.Rates(ctx, in(destBDG, 1000, nil))
+		if r.CacheHit || len(r.Rates) != 1 || r.Rates[0].IsFallback || r.Rates[0].CostIDR != 18000 {
+			t.Fatalf("recovered provider result expected, got %+v", r)
+		}
+	})
+}
+
+type spyCache struct {
+	shipping.RateCache
+	gets, sets int
+}
+
+func (s *spyCache) Get(ctx context.Context, key string) ([]shipping.Rate, bool, error) {
+	s.gets++
+	return s.RateCache.Get(ctx, key)
+}
+
+func (s *spyCache) Set(ctx context.Context, key string, rates []shipping.Rate, ttl time.Duration) error {
+	s.sets++
+	return s.RateCache.Set(ctx, key, rates, ttl)
+}
+
+// No PRD ID covers display order; it follows the SHP-05/SHP-10 result shape:
+// regular rates first, cheapest first, instant after them.
+func TestRatesOrder_SHP10(t *testing.T) {
+	ctx := context.Background()
+	names := func(rs []shipping.Rate) string {
+		var out []string
+		for _, r := range rs {
+			out = append(out, r.Courier)
+		}
+		return strings.Join(out, ",")
+	}
+
+	t.Run("regular before instant, cheapest first, ties keep provider order", func(t *testing.T) {
+		sp := &stubProvider{rates: []shipping.Rate{
+			{Courier: "JNE", Class: shipping.ClassRegular, CostIDR: 18000},
+			{Courier: "SiCepat", Class: shipping.ClassRegular, CostIDR: 15000},
+			{Courier: "J&T", Class: shipping.ClassRegular, CostIDR: 15000},
+			{Courier: "Gojek", Class: shipping.ClassInstant, CostIDR: 20000},
+			{Courier: "Grab", Class: shipping.ClassInstant, CostIDR: 12000},
+		}}
+		e := newEnv(t, nil, func(c *shipping.Config) { c.Provider = sp })
+		r, err := e.svc.Rates(ctx, in(destBDG, 1000, nearCoord))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := names(r.Rates), "SiCepat,J&T,JNE,Grab,Gojek"; got != want {
+			t.Fatalf("order = %s, want %s", got, want)
+		}
+	})
+
+	t.Run("cached rates are sorted whatever order the cache returns", func(t *testing.T) {
+		e := newEnv(t, nil, nil)
+		seed := []shipping.Rate{
+			{Courier: "Grab", Class: shipping.ClassInstant, CostIDR: 9000},
+			{Courier: "JNE", Class: shipping.ClassRegular, CostIDR: 18000},
+			{Courier: "SiCepat", Class: shipping.ClassRegular, CostIDR: 15000},
+		}
+		if err := e.cache.Set(ctx, shipping.CacheKey(in(destBDG, 1000, nil)), seed, cacheTTL); err != nil {
+			t.Fatal(err)
+		}
+		r, err := e.svc.Rates(ctx, in(destBDG, 1000, nil))
+		if err != nil || !r.CacheHit {
+			t.Fatalf("expected cache hit: %+v, %v", r, err)
+		}
+		if got, want := names(r.Rates), "SiCepat,JNE,Grab"; got != want {
+			t.Fatalf("order = %s, want %s", got, want)
+		}
+	})
 }
 
 func TestInstantNotCached_SHP10(t *testing.T) {
@@ -411,6 +515,38 @@ func TestProviderErrorFallback_SHP06(t *testing.T) {
 		r, err := e.svc.Rates(ctx, in(destBDG, 1000, nil))
 		if err != nil || !r.NeedManualConfirmation || len(r.Rates) != 0 {
 			t.Fatalf("got %+v, %v", r, err)
+		}
+	})
+
+	t.Run("fallback that errors is ignored even if it returned rates", func(t *testing.T) {
+		fb := &stubProvider{err: errors.New("fallback down"), rates: []shipping.Rate{{Courier: "Flat", Class: shipping.ClassRegular, CostIDR: flatCost}}}
+		e := newEnv(t, []shipping.FakeOption{shipping.FakeWithError(boom)}, func(c *shipping.Config) { c.Fallback = fb })
+		r, err := e.svc.Rates(ctx, in(destBDG, 1000, nil))
+		if err != nil || !r.NeedManualConfirmation || len(r.Rates) != 0 {
+			t.Fatalf("got %+v, %v", r, err)
+		}
+	})
+
+	t.Run("fallback with only instant rates -> manual confirmation", func(t *testing.T) {
+		fb := &stubProvider{rates: []shipping.Rate{{Courier: "Gojek", Class: shipping.ClassInstant, CostIDR: 15000}}}
+		e := newEnv(t, []shipping.FakeOption{shipping.FakeWithError(boom)}, func(c *shipping.Config) { c.Fallback = fb })
+		r, err := e.svc.Rates(ctx, in(destBDG, 1000, nearCoord))
+		if err != nil || !r.NeedManualConfirmation || len(r.Rates) != 0 {
+			t.Fatalf("got %+v, %v", r, err)
+		}
+	})
+
+	t.Run("provider answering with nothing falls back; instant-only answer does not", func(t *testing.T) {
+		sp := &stubProvider{}
+		e := newEnv(t, nil, func(c *shipping.Config) { c.Provider = sp })
+		r, err := e.svc.Rates(ctx, in(destBDG, 1000, nil))
+		if err != nil || len(r.Rates) != 1 || !r.Rates[0].IsFallback || r.NeedManualConfirmation {
+			t.Fatalf("empty answer: got %+v, %v", r, err)
+		}
+		sp.set(nil, []shipping.Rate{{Courier: "Gojek", Service: "Instant", Class: shipping.ClassInstant, CostIDR: 15000}})
+		r, err = e.svc.Rates(ctx, in(destBDG, 1000, nearCoord))
+		if err != nil || len(r.Rates) != 1 || r.Rates[0].IsFallback || r.Rates[0].Courier != "Gojek" || r.NeedManualConfirmation {
+			t.Fatalf("instant-only answer: got %+v, %v", r, err)
 		}
 	})
 

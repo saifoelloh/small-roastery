@@ -93,6 +93,23 @@ func TestFakeRates_SHP01(t *testing.T) {
 		t.Error("weight is billed per started kilogram")
 	}
 
+	// Exact values: (base + per_kg*ceil(kg)) * (300+km) / 300 rounded up to 100, km = round(haversine
+	// from Cilandak): BDG 112 km, SBY 666 km, Tebet 9 km (computed independently of the Go code).
+	for _, g := range []struct {
+		dest    string
+		w       int
+		courier string
+		want    int64
+	}{
+		{destBDG, 1000, "JNE", 19300}, {destBDG, 1000, "SiCepat", 18600}, {destBDG, 1000, "J&T", 18900},
+		{destSBY, 1000, "JNE", 45100}, {destSBY, 1000, "SiCepat", 43500},
+		{"FAKE-JKT-TEBET", 2500, "JNE", 28900}, {"FAKE-JKT-TEBET", 2500, "J&T", 29000},
+	} {
+		if got := cost(g.dest, g.w, g.courier); got != g.want {
+			t.Errorf("%s %dg %s = %d, want %d", g.dest, g.w, g.courier, got, g.want)
+		}
+	}
+
 	if _, err := f.GetRates(ctx, in("NOPE", 1000, nil)); !errors.Is(err, shipping.ErrUnknownArea) {
 		t.Errorf("unknown dest: %v", err)
 	}
@@ -114,6 +131,33 @@ func TestFakeInstant_SHP10(t *testing.T) {
 		if (r.Courier != "Gojek" && r.Courier != "Grab") || r.CostIDR <= 0 || r.ETDText == "" {
 			t.Errorf("bad instant rate %+v", r)
 		}
+	}
+
+	// exact: base + per_km*ceil(km) from Cilandak; 3.50 km -> 4, 9.36 km -> 10
+	for _, g := range []struct {
+		c           *shipping.Coord
+		gojek, grab int64
+	}{
+		{nearCoord, 18000, 18300}, {&shipping.Coord{Lat: -6.2275, Lng: 106.854}, 33000, 34500},
+	} {
+		got := map[string]int64{}
+		rs, _ = f.GetRates(ctx, in("FAKE-JKT-TEBET", 1000, g.c))
+		for _, r := range classes(rs, shipping.ClassInstant) {
+			got[r.Courier] = r.CostIDR
+		}
+		if got["Gojek"] != g.gojek || got["Grab"] != g.grab {
+			t.Errorf("instant at %+v = %v, want Gojek %d Grab %d", *g.c, got, g.gojek, g.grab)
+		}
+	}
+
+	// weight limit is inclusive: 20 kg gets instant, 20.001 kg does not
+	rs, _ = f.GetRates(ctx, in("FAKE-JKT-TEBET", 20000, nearCoord))
+	if len(classes(rs, shipping.ClassInstant)) != 2 {
+		t.Error("instant missing at exactly 20 kg")
+	}
+	rs, _ = f.GetRates(ctx, in("FAKE-JKT-TEBET", 20001, nearCoord))
+	if len(classes(rs, shipping.ClassInstant)) != 0 {
+		t.Error("instant offered above 20 kg")
 	}
 
 	// negative: no coordinate
@@ -172,6 +216,15 @@ func TestBiteshipWireSample_SHP01(t *testing.T) {
 	}
 	if _, err := shipping.ParseBiteshipRates([]byte("{not json")); err == nil {
 		t.Error("invalid JSON must error")
+	}
+
+	// either `type` or `service_type` alone marks an instant courier (SHP-10)
+	cls, err := shipping.ParseBiteshipRates([]byte(`{"pricing":[
+		{"courier_name":"A","type":"instant","service_type":"standard","price":1},
+		{"courier_name":"B","type":"reg","service_type":"same_day","price":1},
+		{"courier_name":"C","type":"reg","service_type":"standard","price":1}]}`))
+	if err != nil || len(cls) != 3 || cls[0].Class != shipping.ClassInstant || cls[1].Class != shipping.ClassInstant || cls[2].Class != shipping.ClassRegular {
+		t.Errorf("class mapping: %+v, %v", cls, err)
 	}
 
 	var envelope struct {

@@ -431,6 +431,9 @@ func TestAllocateValidatesInput(t *testing.T) { // PAY-01
 	if _, err := payment.AllocateUniqueCode(e.ctx, tx, 0, payment.Config{Primary: payment.Range{Min: 101, Max: 101}}, ins); err != nil {
 		t.Fatalf("base 0 with a valid range must work: %v", err)
 	}
+	if a, err := payment.AllocateUniqueCode(e.ctx, tx, 0, payment.Config{Primary: payment.Range{Min: 1, Max: 1}}, ins); err != nil || a.Code != 1 {
+		t.Fatalf("Min 1 is the lowest valid code: %+v, %v", a, err)
+	}
 }
 
 func TestAllocateHonoursCancelledContext(t *testing.T) { // PAY-01

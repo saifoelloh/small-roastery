@@ -119,10 +119,14 @@ func TestParse_SHP11(t *testing.T) {
 	if v, err := shipping.ParseTimeOfDay("14:30"); err != nil || v != shipping.TimeOfDay(14*time.Hour+30*time.Minute) {
 		t.Fatalf("ParseTimeOfDay(14:30) = %v, %v", v, err)
 	}
-	for _, bad := range []string{"", "24:00", "7:5", "12:60", "ab:cd", "-1:00"} {
+	for _, bad := range []string{"", "24:00", "7:5", "12:60", "ab:cd", "-1:00", "7:05", "07:5", "ab:30", "10:cd"} {
 		if _, err := shipping.ParseTimeOfDay(bad); err == nil {
 			t.Errorf("ParseTimeOfDay(%q) expected error", bad)
 		}
+	}
+	// upper bounds are inclusive
+	if v, err := shipping.ParseTimeOfDay("23:59"); err != nil || v != shipping.TimeOfDay(23*time.Hour+59*time.Minute) {
+		t.Fatalf("ParseTimeOfDay(23:59) = %v, %v", v, err)
 	}
 	if v, err := shipping.ParseDate("2026-12-31"); err != nil || v != d(2026, 12, 31) {
 		t.Fatalf("ParseDate = %v, %v", v, err)
@@ -147,5 +151,20 @@ func TestPromiseValidate_SHP11(t *testing.T) {
 	bad.Regular.ShipDays = nil
 	if bad.Validate() == nil {
 		t.Error("empty ship days must be invalid")
+	}
+
+	eq := testPromise(t)
+	eq.Regular.WindowStart, eq.Regular.WindowEnd = tod(t, "12:00"), tod(t, "12:00")
+	if err := eq.Validate(); err != nil {
+		t.Errorf("start == end must be valid: %v", err)
+	}
+	late := testPromise(t)
+	late.Regular.WindowEnd = tod(t, "23:59")
+	if err := late.Validate(); err != nil {
+		t.Errorf("end 23:59 must be valid: %v", err)
+	}
+	late.Regular.WindowEnd = shipping.TimeOfDay(24 * time.Hour)
+	if late.Validate() == nil {
+		t.Error("end 24:00 must be invalid")
 	}
 }

@@ -42,6 +42,7 @@ func TestSubtotal(t *testing.T) {
 			{"bad line after good", []Line{{1000, 1}, {1000, 0}}},
 			{"mul overflow", []Line{{math.MaxInt64/2 + 1, 2}}},
 			{"mul overflow big qty", []Line{{math.MaxInt64, 2}}},
+			{"mul wraps to zero", []Line{{1 << 32, 1 << 32}}},
 			{"sum overflow", []Line{{math.MaxInt64, 1}, {1, 1}}},
 			{"sum overflow two lines", []Line{{math.MaxInt64/2 + 1, 1}, {math.MaxInt64/2 + 1, 1}}},
 		}
@@ -152,6 +153,7 @@ func TestRoundUpInstantRate(t *testing.T) {
 			{15500, 500, 15500},
 			{15501, 500, 16000},
 			{math.MaxInt64, 1000, math.MaxInt64},
+			{math.MaxInt64 - 3, 7, math.MaxInt64}, // MaxInt64 % 7 == 0: rounding up lands exactly on the max
 		}
 		for _, c := range cases {
 			if got := RoundUpInstantRate(c.cost, c.rounding); got != c.want {

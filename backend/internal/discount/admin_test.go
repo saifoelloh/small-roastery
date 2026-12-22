@@ -98,6 +98,11 @@ func TestAdminCRUD(t *testing.T) {
 				f.Code = "LIM1"
 				f.MaxTotalUses, f.MaxPerBuyer, f.MinSpendIDR = ptr(1000000), ptr(1000), 1000000000
 			}),
+			"cap one": mod(func(f *Fields) { f.Code = "CAP1"; f.MaxDiscountIDR = ptr(int64(1)) }),
+			"fixed amount one": mod(func(f *Fields) {
+				f.Code = "FIX2"
+				f.Kind, f.Percent, f.AmountIDR = pricing.DiscountFixed, nil, ptr(int64(1))
+			}),
 		}
 		for name, f := range good {
 			if _, err := e.svc.Create(ctx, "o", f); err != nil {
@@ -223,6 +228,11 @@ func TestAdminCRUD(t *testing.T) {
 				t.Fatalf("%+v: err = %v", q, err)
 			}
 		}
+		for _, q := range []ListQuery{{PageSize: 100}, {Q: strings64() + strings64()[:36]}} {
+			if _, err := l.svc.List(ctx, q); err != nil {
+				t.Fatalf("limit %+v rejected: %v", q, err)
+			}
+		}
 	})
 
 	t.Run("[DSC-01] admin actions are audited", func(t *testing.T) {
@@ -319,6 +329,19 @@ func TestSubtotal(t *testing.T) {
 		} {
 			if _, err := e.svc.Subtotal(ctx, items); !errors.Is(err, ErrInvalid) {
 				t.Errorf("%s: err = %v, want ErrInvalid", name, err)
+			}
+		}
+	})
+	t.Run("[DSC-07] subtotal accepts the cart limits", func(t *testing.T) {
+		for name, c := range map[string]struct {
+			items []CartItem
+			want  int64
+		}{
+			"one line, qty 20": {[]CartItem{{a, 20}}, 1300000},
+			"20 lines":         {make21(a)[:20], 1300000},
+		} {
+			if got, err := e.svc.Subtotal(ctx, c.items); err != nil || got != c.want {
+				t.Errorf("%s: got %d, %v; want %d", name, got, err, c.want)
 			}
 		}
 	})
