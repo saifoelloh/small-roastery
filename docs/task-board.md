@@ -39,7 +39,10 @@ P0 = jalur kritis checkout -> kirim. P1 = perlu sebelum rilis. P2 = sesudahnya.
 - [x] W3-A FE-40 admin order, admin voucher UI, dashboard asli selesai (P0). Catatan regresi: lihat CR-14.
 - [x] W3-B FE-41 halaman statis + banner + janji kirim (P1). Teks kebijakan masih DRAFT.
 - [x] W3-C E2E-01..05 (P0): `frontend/e2e/flow-0{1..5}-*.spec.ts`; full Playwright 341 lolos. CI belum pernah dijalankan (belum push).
-- [x] W3-D Audit UI/UX nyata (3 perspektif), perbaiki temuan (P0). Temuan terberat: "50.000" di field admin tersimpan 50 (voucher, harga produk, lot); diperbaiki 37140b8. Sisanya e491d59 (admin) dan c7dab7e (storefront). MENUNGGU OWNER: (a) "1.500" di berat lot (kg) masih dibaca 1,5 kg; (b) banner pengumuman hanya satu bahasa (butuh ubah kontrak); (c) alamat di halaman order hanya kode pos, ux.md A3 minta kecamatan/kota (butuh simpan nama area + ubah kontrak); (d) pangkas/ekstrak kode dari dua review (backend ~550 baris, frontend ~700). Belum dikerjakan (kecil): satuan kg/g campur, layar stok panjang di HP, "–" di dashboard tanpa teks untuk screen reader.
+- [x] W3-D Audit UI/UX nyata (3 perspektif), perbaiki temuan (P0). Temuan terberat: "50.000" di field admin tersimpan 50 (voucher, harga produk, lot); diperbaiki 37140b8. Sisanya e491d59 (admin) dan c7dab7e (storefront). KEPUTUSAN OWNER 2026-12-23: field angka menolak karakter non-angka saat diketik (berat lot kg: koma untuk desimal); banner pengumuman dapat kolom Inggris; halaman order menampilkan kecamatan/kota (dua terakhir: ubah openapi disetujui). MENUNGGU OWNER: pangkas/ekstrak kode dari dua review (backend ~550 baris, frontend ~700).
+- [x] W3-F Lengkapi sisa fitur: input angka/atribut (a5e7232), banner dua bahasa dan kecamatan/kota (sudah commit), satuan gram, layar stok, teks screen reader.
+- Mutation 2026-12-23 (semua >= 80%): pricing 94, payment 97, orders 96, shipping 95, inventory 85, checkout 89, orderflow 92, discount 99 (39 timeout: 1 sampel terbukti test panic lalu pool.Close() menggantung).
+- [ ] W3-G Review mendetail dari sisi pengguna (pembeli di HP, owner; nyaman, mudah, betah, a11y, tampilan). Setelah W3-F. Laporan dulu, tanpa mengubah kode sampai owner memilih.
 - [ ] W3-E `make ci` penuh + mutation run paket uang/stok + review akhir (P0).
 
 ## State (disimpan 2026-12-22, untuk melanjutkan di sesi lain)
