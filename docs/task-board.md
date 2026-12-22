@@ -37,7 +37,7 @@ P0 = jalur kritis checkout -> kirim. P1 = perlu sebelum rilis. P2 = sesudahnya.
 
 ### Wave 3
 - [x] W3-A FE-40 admin order, admin voucher UI, dashboard asli selesai (P0). Catatan regresi: lihat CR-14.
-- [ ] W3-B FE-41 halaman statis + banner + janji kirim (P1).
+- [x] W3-B FE-41 halaman statis + banner + janji kirim (P1). Teks kebijakan masih DRAFT.
 - [ ] W3-C E2E-01..05 (P0).
 - [ ] W3-D Audit UI/UX nyata (3 perspektif), perbaiki temuan (P0).
 - [ ] W3-E `make ci` penuh + mutation run paket uang/stok + review akhir (P0).
@@ -49,12 +49,27 @@ P0 = jalur kritis checkout -> kirim. P1 = perlu sebelum rilis. P2 = sesudahnya.
 - E2E: build produksi seperti CI; spec yang butuh stok menyiapkannya lewat API inventori (tanpa DEMO_STOCK). Anggaran rate limit: 10 POST /api/orders per IP per jam, 20 lookup per jam; spec admin memakai bucket IP lain (API dual-stack, `API_ADDR=:18080`).
 - Aturan untuk agent: jangan `grep -r` di folder besar, pakai search_files; beri timeout tiap perintah; e2e penuh dijalankan background; tidak boleh menghapus atau melemahkan test.
 
+### Sesi obrolan 2026-12-22 (belum ada kode yang diubah)
+- DIPUTUSKAN owner: blog lewat admin, dikerjakan SETELAH rilis. Nanti AI diberi satu key khusus hanya untuk menulis artikel, tanpa akses lain (usulan: hanya membuat DRAFT sesuai BLG-02, belum dikonfirmasi). `prd.md` belum diubah: BLG-01..08 masih bertanda MVP (bikin `make traceability` merah).
+- Editor: usul pasang TableKit (`@tiptap/extension-table` 3.35.3) untuk tabel CAT-12, plus test bolak-balik Markdown. Tiptap Diagrams diusulkan dilewat (alpha, registry privat). Belum dikonfirmasi.
+- Belum dites: tabel hilang saat deskripsi disimpan ulang di editor; `markdown.PlainText` mungkin membiarkan `&amp;` mentah.
+- SEO: `docs/seo-research.md` (checklist + sumber) dan `docs/seo-audit.md` (kondisi kode), belum di-commit. Usul sebelum deploy: SITE_URL wajib di produksi dan masuk .env.example; meta description produk pakai `description_text` (CAT-12); Open Graph home/katalog + gambar default; optimasi gambar; status 404 produk tak dikenal (CR-05); mode noindex staging; halaman kebijakan/kontak (FE-41).
+- MENUNGGU OWNER: (a) kode unik tetap menambah atau jadi potongan (Merchant Center melarang total naik saat checkout; mengubahnya berarti ubah PAY-01 dan kode uang); (b) ada tempat yang bisa didatangi pembeli dengan jam buka (syarat Google Business Profile); (c) domain dan nama brand final.
+- Menunggu "gas" owner untuk mulai mengerjakan.
+
+### Dikerjakan 2026-12-22 sore (di-commit setelah gate ulang: backend -race 24 paket, vitest 359, full Playwright 321)
+- Selesai: TableKit (CAT-12), FE-41 (teks kebijakan masih DRAFT), SEO pra-deploy, CR-12, CR-13, CR-14 (hanya peringatan produk tanpa foto, tanpa checklist), batch openapi (biaya batch, `claim.extended`, `edit_*` di `allowed_actions`, `products_without_photo`), UI-nya, BLG jadi [P2].
+- Gate ulang setelah perbaikan review (`images.localPatterns.search`, `SITE_URL` di ci.yml, .gitignore): hijau.
+- Keputusan owner: kode unik tetap tambahan; green write-off dibiarkan; lot green manual, default tertua.
+- Belum: E2E-01..05, audit UI/UX, W3-E (make ci, mutation, review akhir). `make lint` masih 2 temuan di file yang tidak diubah (ST1005 api.gen.go, `tokenOf` tak terpakai di track_test.go).
+- Terbuka: biaya batch ikut harga lot terkini (usul: kunci saat roasting selesai); `canEditAddress`/`canEditShipment` tinggal dipakai test.
+
 ## CARA LANJUT (urutan kerja berikutnya)
-1. FE-41: halaman kebijakan (NFR-06, teks DRAFT sampai owner mengisi), banner pengumuman, janji kirim di footer.
+1. FE-41: halaman kebijakan (NFR-06, teks DRAFT sampai owner mengisi), banner pengumuman, janji kirim di footer. Sekalian perbaikan SEO dan TableKit di atas.
 2. E2E alur penuh (W3-C, E2E-01..05): checkout -> transfer -> klaim -> admin approve -> proses -> kirim dengan resi -> pembeli melihat tracking sampai COMPLETED; juga jalur expire dan recover.
 3. Audit UI/UX nyata (W3-D) oleh agent terpisah dari penulis kode, 3 perspektif, terhadap checklist di `docs/ux.md`; perbaiki temuan.
 4. W3-E: `make ci` penuh (gen-check, traceability), mutation run paket uang/stok (pricing, discount, inventory, checkout, orders, payment), review akhir.
-5. Keputusan owner yang menunggu: blog BLG-01..08 (proposal di `docs/proposal-markdown-blog.md`) dan satu batch perubahan `openapi.yaml` (CR-06 biaya per batch, `claim.extended`, CR-11 setup checklist dashboard, `edit_shipment`/`edit_address` di `allowed_actions`); batas order per IP lewat env (CR-12).
+5. Keputusan owner yang menunggu (blog sudah diputuskan: setelah rilis): satu batch perubahan `openapi.yaml` (CR-06 biaya per batch, `claim.extended`, CR-11 setup checklist dashboard, `edit_shipment`/`edit_address` di `allowed_actions`); batas order per IP lewat env (CR-12).
 6. Di luar kode: HTTPS/backup (NFR-01/02), SPF/DKIM (NTF-06), teks kebijakan, teks instruksi simpan + aturan label PIRT, kredensial asli Biteship/email/Turnstile (LIVE-01..03).
 - CR-14 [FE regresi] Dashboard baru menghapus kartu "What needs doing" (peringatan produk tanpa foto + "Daily workflow") dan dua test lamanya (`admin-shell.spec` dan `a11y.spec` Soon badges). ADM-03 dan docs/ux.md:18 terpenuhi oleh dashboard baru, tapi penghapusan test itu tidak disetujui owner: putuskan pulihkan peringatan "produk tanpa foto" (butuh data produk di dashboard) atau terima penghapusannya.
 - Catatan lama (sudah tidak berlaku): worktree sr-wt/*, snapshot 30df655, patch sr-wt/patches.

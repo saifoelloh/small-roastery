@@ -1,6 +1,7 @@
 # PRD — Small Roastery Online Store
 
 Status: DRAFT v0.8 (menunggu review owner)
+Perubahan v0.9: blog (BLG-01..08) dipindah ke fase 2, dikerjakan setelah rilis (keputusan owner 2026-12-22).
 Perubahan v0.8: batasan input produk dan varian (CAT-13).
 Perubahan v0.7: deskripsi produk berformat Markdown (CAT-12) dan blog untuk SEO/GEO (BLG-01..08). Perlu persetujuan owner sebelum `openapi.yaml` diubah; usulan kontrak ada di `docs/proposal-markdown-blog.md`.
 Perubahan v0.2 (hasil riset Onward, Panna, NiR, A Roastworks, Tokopedia, Shopee Seller Education): CAT-07..09, SHP-11..13, NFR-07..08, tambahan setting ADM-05. Owner tidak jualan di marketplace, jadi stok tidak perlu sinkron lintas kanal.
@@ -196,14 +197,14 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 
 Tujuan: konten yang bisa diindeks mesin pencari dan dibaca agen AI. Konten kemungkinan besar dibuat dengan bantuan AI, jadi aturan penulisan dan validasi harus eksplisit dan terbaca mesin. Satu bahasa per post.
 
-- BLG-01 [MVP] Post punya: judul, slug unik, ringkasan, deskripsi meta (maks 160 karakter), `lang` (`en`/`id`), penulis, gambar sampul dengan teks alt, isi Markdown (CAT-12), slug produk terkait (opsional), daftar FAQ (opsional), `published_at`, `updated_at`. URL publik `/{lang}/blog/{slug}`; daftar di `/{lang}/blog` dengan paging dan state di URL.
-- BLG-02 [MVP] Post berstatus DRAFT atau PUBLISHED. Draf tidak tampil di publik (404), tidak masuk sitemap, RSS, atau `llms.txt`. Post yang dibuat dari impor/AI selalu masuk sebagai DRAFT; hanya admin yang menerbitkan.
-- BLG-03 [MVP] Validasi di backend dengan error terstruktur (kode, field, pesan) agar penulis atau AI bisa memperbaiki sendiri: tanpa raw HTML, tepat satu judul (H1 = judul post, tidak diulang di isi), hierarki heading tidak loncat, tiap gambar punya alt, deskripsi meta dalam batas, slug unik dan URL-safe, tautan internal ke produk mengarah ke slug yang ada.
-- BLG-04 [MVP] Rendering Markdown di backend (goldmark, mode aman bawaan: tanpa raw HTML, URL `javascript:` disaring). Test XSS wajib: payload skrip, atribut event, dan URL berbahaya tidak muncul di HTML hasil.
-- BLG-05 [MVP] Halaman post memuat JSON-LD `BlogPosting` (penulis, `datePublished`, `dateModified`, `inLanguage`, gambar) yang cocok dengan isi halaman; `FAQPage` hanya bila FAQ tampil di halaman. Memuat canonical, Open Graph, breadcrumb, dan tautan ke produk terkait.
-- BLG-06 [MVP] Sitemap memuat post terbit dengan `lastmod`; ada RSS per bahasa; `llms.txt` mencantumkan post terbit; tiap post punya versi `text/markdown` (`/{lang}/blog/{slug}.md`) berisi isi yang sama.
-- BLG-07 [MVP] Admin: daftar post (tab status, pencarian, paging sesuai ADM-09), editor WYSIWYG (Markdown), dan impor Markdown dengan front matter yang divalidasi sama seperti BLG-03. Endpoint dengan token API untuk AI ditunda sampai ada keputusan keamanan kredensial.
-- BLG-08 [MVP] `docs/blog-authoring.md` adalah kontrak penulisan yang bisa ditempel ke prompt AI: skema field, aturan BLG-03, struktur artikel (jawaban di awal, heading deskriptif, tautan produk), dan larangan (klaim tak terverifikasi, konten massal tanpa nilai tambah sesuai kebijakan spam Google). Dokumen ini diuji: contoh valid lolos validasi, contoh tiap pelanggaran ditolak dengan kode yang tepat.
+- BLG-01 [P2] Post punya: judul, slug unik, ringkasan, deskripsi meta (maks 160 karakter), `lang` (`en`/`id`), penulis, gambar sampul dengan teks alt, isi Markdown (CAT-12), slug produk terkait (opsional), daftar FAQ (opsional), `published_at`, `updated_at`. URL publik `/{lang}/blog/{slug}`; daftar di `/{lang}/blog` dengan paging dan state di URL.
+- BLG-02 [P2] Post berstatus DRAFT atau PUBLISHED. Draf tidak tampil di publik (404), tidak masuk sitemap, RSS, atau `llms.txt`. Post yang dibuat dari impor/AI selalu masuk sebagai DRAFT; hanya admin yang menerbitkan.
+- BLG-03 [P2] Validasi di backend dengan error terstruktur (kode, field, pesan) agar penulis atau AI bisa memperbaiki sendiri: tanpa raw HTML, tepat satu judul (H1 = judul post, tidak diulang di isi), hierarki heading tidak loncat, tiap gambar punya alt, deskripsi meta dalam batas, slug unik dan URL-safe, tautan internal ke produk mengarah ke slug yang ada.
+- BLG-04 [P2] Rendering Markdown di backend (goldmark, mode aman bawaan: tanpa raw HTML, URL `javascript:` disaring). Test XSS wajib: payload skrip, atribut event, dan URL berbahaya tidak muncul di HTML hasil.
+- BLG-05 [P2] Halaman post memuat JSON-LD `BlogPosting` (penulis, `datePublished`, `dateModified`, `inLanguage`, gambar) yang cocok dengan isi halaman; `FAQPage` hanya bila FAQ tampil di halaman. Memuat canonical, Open Graph, breadcrumb, dan tautan ke produk terkait.
+- BLG-06 [P2] Sitemap memuat post terbit dengan `lastmod`; ada RSS per bahasa; `llms.txt` mencantumkan post terbit; tiap post punya versi `text/markdown` (`/{lang}/blog/{slug}.md`) berisi isi yang sama.
+- BLG-07 [P2] Admin: daftar post (tab status, pencarian, paging sesuai ADM-09), editor WYSIWYG (Markdown), dan impor Markdown dengan front matter yang divalidasi sama seperti BLG-03. Endpoint dengan token API untuk AI ditunda sampai ada keputusan keamanan kredensial.
+- BLG-08 [P2] `docs/blog-authoring.md` adalah kontrak penulisan yang bisa ditempel ke prompt AI: skema field, aturan BLG-03, struktur artikel (jawaban di awal, heading deskriptif, tautan produk), dan larangan (klaim tak terverifikasi, konten massal tanpa nilai tambah sesuai kebijakan spam Google). Dokumen ini diuji: contoh valid lolos validasi, contoh tiap pelanggaran ditolak dengan kode yang tepat.
 
 ## 12. Kasus tepi yang wajib diuji (ringkas)
 
