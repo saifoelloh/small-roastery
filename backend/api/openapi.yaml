@@ -2262,6 +2262,11 @@ components:
           type: string
           minLength: 0
           maxLength: 500
+        announcement_en:
+          type: string
+          minLength: 0
+          maxLength: 500
+          description: English banner text shown on /en. Empty means /en shows `announcement`.
         whatsapp_number:
           type: string
         pirt_number:
@@ -2326,6 +2331,7 @@ components:
       - store_open
       - daily_cap_full
       - announcement
+      - announcement_en
       - whatsapp_number
       - pirt_number
       - packaging_tare_g
@@ -2663,6 +2669,7 @@ components:
           type: string
         address_masked:
           type: string
+          description: District/city and postal code, for example `Tebet, Jakarta Selatan 12810`; only the postal code when the area could not be resolved at checkout. Never the street.
         timeline:
           type: array
           items:
@@ -3149,6 +3156,11 @@ components:
           type: string
           minLength: 0
           maxLength: 500
+        announcement_en:
+          type: string
+          minLength: 0
+          maxLength: 500
+          description: English banner text shown on /en. Empty means /en shows `announcement`.
         flat_rate_fallback:
           type: object
           properties:
@@ -3283,6 +3295,7 @@ components:
       - rest_days
       - store_open
       - announcement
+      - announcement_en
       - flat_rate_fallback
       - shipping_promise
       - instant_rounding

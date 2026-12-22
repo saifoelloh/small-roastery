@@ -796,6 +796,8 @@ export const en = {
       storeOpenHint: "Turn off to stop new orders, for example while you are away.",
       announcement: "Announcement",
       announcementHint: "Short notice at the top of the shop, such as a holiday closure. Leave empty for none. {count} / 500",
+      announcementEn: "English banner text (optional)",
+      announcementEnHint: "Shown on the English pages (/en) instead of the text above. Leave empty and /en shows the text above. {count} / 500",
       orderPrefix: "Order number prefix",
       orderPrefixHint: "2 to 6 capital letters, for example RST. Lowercase is converted.",
       dailyCap: "Orders per day",

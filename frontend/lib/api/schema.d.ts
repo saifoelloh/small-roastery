@@ -1103,6 +1103,8 @@ export interface components {
             /** @description True when today's order quota is used up (CAP-03) */
             daily_cap_full: boolean;
             announcement: string;
+            /** @description English banner text shown on /en. Empty means /en shows `announcement`. */
+            announcement_en: string;
             whatsapp_number: string;
             pirt_number: string;
             /** @description Shown as the packaging note (SHP-13); the frontend composes the localized sentence */
@@ -1239,6 +1241,7 @@ export interface components {
             customer_name: string;
             phone_masked: string;
             email_masked: string;
+            /** @description District/city and postal code, for example `Tebet, Jakarta Selatan 12810`; only the postal code when the area could not be resolved at checkout. Never the street. */
             address_masked: string;
             timeline: components["schemas"]["TimelineEntry"][];
             claim: components["schemas"]["ClaimState"];
@@ -1401,6 +1404,8 @@ export interface components {
             rest_days: number;
             store_open: boolean;
             announcement: string;
+            /** @description English banner text shown on /en. Empty means /en shows `announcement`. */
+            announcement_en: string;
             flat_rate_fallback: {
                 enabled: boolean;
                 /** Format: int64 */
@@ -1459,6 +1464,8 @@ export interface components {
             rest_days?: number;
             store_open?: boolean;
             announcement?: string;
+            /** @description English banner text shown on /en. Empty means /en shows `announcement`. */
+            announcement_en?: string;
             flat_rate_fallback?: {
                 enabled: boolean;
                 /** Format: int64 */

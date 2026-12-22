@@ -798,6 +798,8 @@ export const id: Dict = {
       storeOpenHint: "Matikan untuk menghentikan pesanan baru, misalnya saat kamu bepergian.",
       announcement: "Pengumuman",
       announcementHint: "Pemberitahuan singkat di atas toko, misalnya libur. Kosongkan bila tidak ada. {count} / 500",
+      announcementEn: "Teks banner bahasa Inggris (opsional)",
+      announcementEnHint: "Tampil di halaman bahasa Inggris (/en) menggantikan teks di atas. Kosongkan agar /en memakai teks di atas. {count} / 500",
       orderPrefix: "Awalan nomor pesanan",
       orderPrefixHint: "2 sampai 6 huruf kapital, misalnya RST. Huruf kecil diubah otomatis.",
       dailyCap: "Pesanan per hari",

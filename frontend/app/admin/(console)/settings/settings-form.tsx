@@ -8,7 +8,7 @@ import { type BankRow, type FieldErrors, type Settings, buildSettingsUpdate, toB
 import { useT } from "../../i18n";
 import { useAdminSession } from "../../session-context";
 import { Check, Days, Field, type Messages, Section, messagesFor } from "./fields";
-import { AreaPicker, BankAccounts, nextRowKey } from "./parts";
+import { AreaPicker, BankAccounts, BannerField, nextRowKey } from "./parts";
 
 export function SettingsForm() {
   const { t } = useT();
@@ -37,7 +37,6 @@ function Loaded({ initial }: { initial: Settings }) {
   const [version, setVersion] = useState(0); // remounts the inputs so they show what the server stored
   const [banks, setBanks] = useState<BankRow[]>(() => toBankRows(initial.bank_accounts, nextRowKey));
   const [area, setArea] = useState({ id: initial.origin.area_id, name: null as string | null });
-  const [announceLen, setAnnounceLen] = useState([...initial.announcement].length);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -77,7 +76,6 @@ function Loaded({ initial }: { initial: Settings }) {
       setSettings(next);
       setBanks(toBankRows(next.bank_accounts, nextRowKey));
       setArea((a) => ({ id: next.origin.area_id, name: a.id === next.origin.area_id ? a.name : null }));
-      setAnnounceLen([...next.announcement].length);
       refocusSave.current = true;
       setVersion((v) => v + 1);
       setSaved(true);
@@ -102,23 +100,8 @@ function Loaded({ initial }: { initial: Settings }) {
       <form ref={formRef} key={version} method="post" onSubmit={onSubmit} noValidate className="space-y-5">
         <Section id="sec-store" title={s.groups.store.title} hint={s.groups.store.hint}>
           <Check name="store_open" text={s.storeOpen} hint={s.storeOpenHint} defaultChecked={settings.store_open} />
-          <div>
-            <label htmlFor="announcement" className="block text-sm text-bean">{s.announcement}</label>
-            <textarea
-              id="announcement"
-              name="announcement"
-              data-field="announcement"
-              rows={2}
-              maxLength={500}
-              defaultValue={settings.announcement}
-              onChange={(ev) => setAnnounceLen([...ev.target.value].length)}
-              aria-invalid={messages.announcement ? true : undefined}
-              aria-describedby={`announcement-hint${messages.announcement ? " announcement-err" : ""}`}
-              className="mt-1 w-full min-h-11 rounded-lg border border-sand bg-white px-3 py-2 aria-[invalid=true]:border-red-700"
-            />
-            <p id="announcement-hint" className="mt-1 text-xs text-muted">{fmt(s.announcementHint, { count: announceLen })}</p>
-            {messages.announcement && <p id="announcement-err" className="mt-1 text-sm text-red-700">{messages.announcement}</p>}
-          </div>
+          <BannerField name="announcement" text={s.announcement} hint={s.announcementHint} defaultValue={settings.announcement} error={messages.announcement} />
+          <BannerField name="announcement_en" lang="en" text={s.announcementEn} hint={s.announcementEnHint} defaultValue={settings.announcement_en} error={messages.announcement_en} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field name="order_prefix" text={s.orderPrefix} hint={s.orderPrefixHint} messages={messages} defaultValue={settings.order_prefix} attrs={{ minLength: 2, maxLength: 6, pattern: "[A-Za-z]{2,6}", autoComplete: "off", autoCapitalize: "characters", spellCheck: false, required: true }} />
             <Field name="daily_order_cap" text={s.dailyCap} hint={s.dailyCapHint} messages={messages} type="number" defaultValue={settings.daily_order_cap} attrs={{ min: 1, max: 1000, step: 1, required: true }} />

@@ -785,6 +785,7 @@ type OrderStatus string
 
 // OrderView defines model for OrderView.
 type OrderView struct {
+	// AddressMasked District/city and postal code, for example `Tebet, Jakarta Selatan 12810`; only the postal code when the area could not be resolved at checkout. Never the street.
 	AddressMasked   string               `json:"address_masked"`
 	BankAccounts    []BankAccount        `json:"bank_accounts"`
 	Claim           ClaimState           `json:"claim"`
@@ -925,6 +926,9 @@ type PublicProduct struct {
 type PublicStore struct {
 	Announcement string `json:"announcement"`
 
+	// AnnouncementEn English banner text shown on /en. Empty means /en shows `announcement`.
+	AnnouncementEn string `json:"announcement_en"`
+
 	// DailyCapFull True when today's order quota is used up (CAP-03)
 	DailyCapFull bool `json:"daily_cap_full"`
 
@@ -959,9 +963,12 @@ type Session struct {
 
 // Settings All keys of docs/trd.md section 10 with defaults applied. Bank accounts appear here and in order responses only.
 type Settings struct {
-	Announcement string        `json:"announcement"`
-	BankAccounts []BankAccount `json:"bank_accounts"`
-	BoxDims      struct {
+	Announcement string `json:"announcement"`
+
+	// AnnouncementEn English banner text shown on /en. Empty means /en shows `announcement`.
+	AnnouncementEn string        `json:"announcement_en"`
+	BankAccounts   []BankAccount `json:"bank_accounts"`
+	BoxDims        struct {
 		HeightCm int `json:"height_cm"`
 		LengthCm int `json:"length_cm"`
 		WidthCm  int `json:"width_cm"`
@@ -1017,9 +1024,12 @@ type Settings struct {
 
 // SettingsUpdate Only provided keys change. Nested objects and arrays are replaced whole. Unknown keys are rejected (400).
 type SettingsUpdate struct {
-	Announcement *string        `json:"announcement,omitempty"`
-	BankAccounts *[]BankAccount `json:"bank_accounts,omitempty"`
-	BoxDims      *struct {
+	Announcement *string `json:"announcement,omitempty"`
+
+	// AnnouncementEn English banner text shown on /en. Empty means /en shows `announcement`.
+	AnnouncementEn *string        `json:"announcement_en,omitempty"`
+	BankAccounts   *[]BankAccount `json:"bank_accounts,omitempty"`
+	BoxDims        *struct {
 		HeightCm int `json:"height_cm"`
 		LengthCm int `json:"length_cm"`
 		WidthCm  int `json:"width_cm"`

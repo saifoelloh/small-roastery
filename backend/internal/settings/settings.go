@@ -83,6 +83,7 @@ type Snapshot struct {
 	RestDays            int             `json:"rest_days"`
 	StoreOpen           bool            `json:"store_open"`
 	Announcement        string          `json:"announcement"`
+	AnnouncementEN      string          `json:"announcement_en"`
 	FlatRateFallback    FlatRate        `json:"flat_rate_fallback"`
 	ShippingPromise     ShippingPromise `json:"shipping_promise"`
 	InstantRounding     int64           `json:"instant_rounding"`
@@ -108,6 +109,7 @@ type Patch struct {
 	RestDays            *int             `json:"rest_days,omitempty"`
 	StoreOpen           *bool            `json:"store_open,omitempty"`
 	Announcement        *string          `json:"announcement,omitempty"`
+	AnnouncementEN      *string          `json:"announcement_en,omitempty"`
 	FlatRateFallback    *FlatRate        `json:"flat_rate_fallback,omitempty"`
 	ShippingPromise     *ShippingPromise `json:"shipping_promise,omitempty"`
 	InstantRounding     *int64           `json:"instant_rounding,omitempty"`

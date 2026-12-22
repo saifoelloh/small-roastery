@@ -117,6 +117,7 @@ export function buildSettingsUpdate(data: FormData, bankRows: BankRow[]): { upda
   const prefix = text(data, "order_prefix").toUpperCase();
   if (!PREFIX.test(prefix)) r.fail("order_prefix", { code: "format" });
   const announcement = r.str("announcement", 500, false);
+  const announcement_en = r.str("announcement_en", 500, false);
 
   const postal = text(data, "origin_postal_code");
   if (postal !== "" && !POSTAL.test(postal)) r.fail("origin_postal_code", { code: "format" });
@@ -152,6 +153,7 @@ export function buildSettingsUpdate(data: FormData, bankRows: BankRow[]): { upda
     rest_days: r.num("rest_days", 0, 30),
     store_open: data.get("store_open") === "on",
     announcement,
+    announcement_en,
     flat_rate_fallback: flat,
     shipping_promise: { instant, regular },
     instant_rounding: r.num("instant_rounding", 1, 100000),

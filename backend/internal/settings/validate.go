@@ -211,12 +211,19 @@ func Normalize(p Patch) (Patch, error) {
 			}
 		}
 	}
-	if p.Announcement != nil {
-		a := strings.TrimSpace(*p.Announcement)
-		if err := text("announcement", a, 0, 500); err != nil {
+	for _, f := range []struct {
+		name string
+		in   *string
+		out  **string
+	}{{"announcement", p.Announcement, &out.Announcement}, {"announcement_en", p.AnnouncementEN, &out.AnnouncementEN}} {
+		if f.in == nil {
+			continue
+		}
+		a := strings.TrimSpace(*f.in)
+		if err := text(f.name, a, 0, 500); err != nil {
 			return out, err
 		}
-		out.Announcement = &a
+		*f.out = &a
 	}
 	if p.PirtNumber != nil {
 		n := strings.TrimSpace(*p.PirtNumber)

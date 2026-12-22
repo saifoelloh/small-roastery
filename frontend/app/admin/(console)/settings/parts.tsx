@@ -161,3 +161,28 @@ export function AreaPicker({ areaId, areaName, onPick, error }: { areaId: string
     </div>
   );
 }
+
+/** One announcement textarea with its character count; the form's key remounts it after a save. */
+export function BannerField({ name, text, hint, defaultValue, error, lang }: { name: string; text: string; hint: string; defaultValue: string; error?: string; lang?: string }) {
+  const [length, setLength] = useState([...defaultValue].length);
+  return (
+    <div>
+      <label htmlFor={name} className="block text-sm text-bean">{text}</label>
+      <textarea
+        id={name}
+        name={name}
+        data-field={name}
+        rows={2}
+        maxLength={500}
+        lang={lang}
+        defaultValue={defaultValue}
+        onChange={(ev) => setLength([...ev.target.value].length)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={`${name}-hint${error ? ` ${name}-err` : ""}`}
+        className="mt-1 w-full min-h-11 rounded-lg border border-sand bg-white px-3 py-2 aria-[invalid=true]:border-red-700"
+      />
+      <p id={`${name}-hint`} className="mt-1 text-xs text-muted">{fmt(hint, { count: length })}</p>
+      {error && <p id={`${name}-err`} className="mt-1 text-sm text-red-700">{error}</p>}
+    </div>
+  );
+}

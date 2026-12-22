@@ -205,7 +205,7 @@ type Provider interface {
 
 ## 10. Settings (key utama)
 
-bank_accounts, origin (area_id, alamat), packaging_tare_g, box_dims, payment_ttl_hours (24), daily_order_cap (20), shrink_default_pct (FILTER 15, ESPRESSO 15), rest_days (0), store_open, announcement, flat_rate_fallback, shipping_promise (per kelas: INSTANT jendela jam dan hari kirim, REGULAR cut-off dan hari kirim), instant_rounding (1000), claim_extension_hours (6), claim_undo_seconds (180), order_prefix, whatsapp_number, pirt_number, completed_after_days, rate_cache_ttl_h, unique_code_range.
+bank_accounts, origin (area_id, alamat), packaging_tare_g, box_dims, payment_ttl_hours (24), daily_order_cap (20), shrink_default_pct (FILTER 15, ESPRESSO 15), rest_days (0), store_open, announcement, announcement_en, flat_rate_fallback, shipping_promise (per kelas: INSTANT jendela jam dan hari kirim, REGULAR cut-off dan hari kirim), instant_rounding (1000), claim_extension_hours (6), claim_undo_seconds (180), order_prefix, whatsapp_number, pirt_number, completed_after_days, rate_cache_ttl_h, unique_code_range.
 
 ## 11. Keamanan
 

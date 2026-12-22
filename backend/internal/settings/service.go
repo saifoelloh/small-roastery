@@ -129,6 +129,9 @@ func (s *Snapshot) apply(p Patch) {
 	if p.Announcement != nil {
 		s.Announcement = *p.Announcement
 	}
+	if p.AnnouncementEN != nil {
+		s.AnnouncementEN = *p.AnnouncementEN
+	}
 	if p.FlatRateFallback != nil {
 		s.FlatRateFallback = *p.FlatRateFallback
 	}

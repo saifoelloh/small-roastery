@@ -138,6 +138,7 @@ func (s *server) GetStore(ctx context.Context, _ api.GetStoreRequestObject) (api
 		"store_open":       snap.StoreOpen,
 		"daily_cap_full":   full,
 		"announcement":     snap.Announcement,
+		"announcement_en":  snap.AnnouncementEN,
 		"whatsapp_number":  snap.WhatsappNumber,
 		"pirt_number":      snap.PirtNumber,
 		"packaging_tare_g": snap.PackagingTareG,

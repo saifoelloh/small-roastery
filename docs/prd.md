@@ -143,7 +143,7 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - ORD-02 [MVP] Setiap transisi dicatat (dari, ke, aktor, catatan, waktu).
 - ORD-03 [MVP] Scheduler berjalan berkala: order AWAITING_PAYMENT atau PAYMENT_REVIEW yang melewati batas menjadi EXPIRED, stok dilepas, kuota diskon dikembalikan, slot kuota harian dilepas; idempoten bila dijalankan dua kali.
 - ORD-04 [MVP] Tidak ada pembatalan order oleh pembeli maupun admin. Stok, voucher, dan slot kuota hanya dilepas lewat expiry.
-- ORD-05 [MVP] Halaman /track/{token}: token acak 256-bit; tampil status, item, nominal, resi. Alamat dan nomor HP dimasking.
+- ORD-05 [MVP] Halaman /track/{token}: token acak 256-bit; tampil status, item, nominal, resi. Alamat dan nomor HP dimasking; alamat tampil sebagai kecamatan/kota dan kode pos (kode pos saja bila nama area tidak didapat).
 - ORD-06 [MVP] Order tidak dapat diakses dengan nomor order atau ID berurutan.
 - ORD-07 [MVP] Order yang SHIPPED menjadi COMPLETED otomatis setelah N hari (setting) atau oleh admin.
 - ORD-08 [MVP] Item order menyimpan snapshot nama, berat, dan harga; perubahan produk tidak mengubah order lama.
@@ -170,6 +170,7 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - ADM-03 [MVP] Dashboard: order menunggu bayar, order perlu diproses, stok roasted per produk, kuota hari ini.
 - ADM-04 [MVP] Kelola produk, varian, lot green, roast plan/batch, diskon, order, setting.
 - ADM-05 [MVP] Setting yang bisa diubah: rekening, kota asal, tare kemasan, TTL bayar, kuota harian, shrink default, rest_days, store_open, banner/jadwal roast, tarif flat cadangan, janji pengiriman (cut-off, hari kirim, jam), dimensi kardus, nomor WhatsApp, nomor PIRT/izin edar.
+  Banner pengumuman punya dua teks: `announcement` (tampil di /id) dan `announcement_en` (opsional, 0..500 karakter; tampil di /en bila terisi, jika kosong /en memakai `announcement`).
 - ADM-06 [MVP] Aksi yang mengubah uang atau stok dicatat di audit log.
 - ADM-07 [MVP] Akun admin dibuat lewat perintah CLI `server admin-create --email <email>`: email dinormalisasi (huruf kecil, trim) dan divalidasi, akun disimpan di database, dan password acak dibangkitkan (crypto/rand, minimal 20 karakter, tanpa karakter ambigu) lalu dicetak sekali ke terminal. Hanya hash argon2id yang disimpan; password tidak masuk log. Email yang sudah ada ditolak.
 - ADM-08 [MVP] Perintah CLI `server admin-reset-password --email <email>` membangkitkan password baru dengan aturan yang sama dan mencabut semua sesi akun itu; email yang tidak ada ditolak.

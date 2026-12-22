@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cartStore, subtotal } from "@/lib/cart";
+import { announcementFor } from "@/lib/announcement";
 import { type InputKind, guardInput } from "@/lib/number-input";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/checkout-draft";
 import { ShopError, createOrder, fetchStore, getRates, validateVoucher } from "@/lib/api/checkout";
@@ -190,6 +191,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   const sub = subtotal(items);
   const closed = store?.store_open === false;
   const capFull = store?.daily_cap_full === true;
+  const announcement = announcementFor(store, lang);
   const manual = rates.status === "ok" && rates.manual;
   const waiting = waitUntil !== null && waitUntil > now;
   const disabledReason = closed
@@ -281,11 +283,11 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
 
   return (
     <>
-      {(closed || capFull || (store?.announcement ?? "") !== "") && (
+      {(closed || capFull || announcement !== "") && (
         <div id="store-banner" role="status" className="mb-8 space-y-1 border-l-4 border-clay bg-white px-4 py-3">
           {closed && <p className="font-medium text-bean">{t.closedTitle}. <span className="font-normal text-muted">{t.closedHint}</span></p>}
           {!closed && capFull && <p className="font-medium text-bean">{t.capFullTitle}. <span className="font-normal text-muted">{t.capFullHint}</span></p>}
-          {store?.announcement && <p className="text-sm text-bean">{store.announcement}</p>}
+          {announcement && <p className="text-sm text-bean">{announcement}</p>}
         </div>
       )}
 
