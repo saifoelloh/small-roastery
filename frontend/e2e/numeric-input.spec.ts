@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { seedStocked } from "./seed";
+import { seedStocked, stubAreaPostal } from "./seed";
 
 // Numeric fields refuse bad characters while typing or pasting (fill() inserts text like a paste).
 
@@ -69,6 +69,7 @@ test.describe("[CHK-03] phone and digit fields", () => {
     const v = product.variants[0];
     const cart = JSON.stringify({ v: 1, items: [{ variantId: v.id, productSlug: product.slug, name: product.name, weight_g: v.weight_g, unit_price_idr: v.price_idr, qty: 1 }] });
     await page.addInitScript((raw) => localStorage.setItem("roastery.cart", raw), cart);
+    await stubAreaPostal(page, { current: null });
     await page.goto("/en/checkout");
     const phone = page.getByLabel("WhatsApp number");
     await phone.pressSequentially("08ab12-3 (4)5.6#7,8");
@@ -76,6 +77,9 @@ test.describe("[CHK-03] phone and digit fields", () => {
     await phone.fill("+62 812 abc 3456");
     await expect(phone).toHaveValue("+62 812  3456");
     const postal = page.getByLabel("Postal code", { exact: true });
+    await expect(postal, "[CHK-13] no area yet, so no postal field").toHaveCount(0);
+    await page.getByLabel("District or postal code").fill("tebet");
+    await page.getByRole("button", { name: /^Choose Tebet/ }).first().click();
     await postal.pressSequentially("1a2-3b45");
     await expect(postal).toHaveValue("12345");
   });

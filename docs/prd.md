@@ -1,6 +1,7 @@
 # PRD — Small Roastery Online Store
 
-Status: DRAFT v0.10 (menunggu review owner)
+Status: DRAFT v0.11 (menunggu review owner)
+Perubahan v0.11: checkout menjelaskan cara bayar sebelum order, menampilkan foto kecil per item, memilih kurir reguler termurah otomatis, dan menyembunyikan kode pos bila area sudah memberinya (CHK-10..13). Keputusan owner 2026-12-23; `PublicStore` di GET /api/store bertambah `unique_code_range`.
 Perubahan v0.10: roast level dihapus dari produk dan katalog (CAT-01, CAT-10, CAT-13); "roasted N hari lalu" diganti roast date sebagai tanggal biasa (CAT-09). Keputusan owner 2026-12-23; kontrak API dan skema database ikut berubah (migrasi 00600).
 Perubahan v0.9: blog (BLG-01..08) dipindah ke fase 2, dikerjakan setelah rilis (keputusan owner 2026-12-22).
 Perubahan v0.8: batasan input produk dan varian (CAT-13).
@@ -77,6 +78,10 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - CHK-07 [MVP] Dua checkout bersamaan untuk stok terakhir: tepat satu berhasil.
 - CHK-08 [MVP] Rate limit pembuatan order per IP dan captcha pada checkout.
 - CHK-09 [MVP] Toko dapat ditutup lewat saklar store_open; saat tutup checkout ditolak dengan pesan dan banner.
+- CHK-10 [MVP] Sebelum order dibuat, ringkasan checkout (di bawah Total) menjelaskan bahwa pembayaran lewat transfer bank manual dan kode unik ditambahkan ke total saat order dibuat, dengan rentang umum kode dari server (`unique_code_range` di GET /api/store: rentang utama dari setting, awal 101-999; rentang cadangan dan rekening tidak pernah dikirim). Tanpa data toko kalimat tampil tanpa angka. Nilai kode order itu sendiri tetap hanya di halaman order.
+- CHK-11 [MVP] Tiap baris ringkasan checkout menampilkan foto kecil produk; keranjang lama tanpa jalur foto tetap tampil dengan placeholder.
+- CHK-12 [MVP] Saat tarif ongkir dimuat, kurir reguler termurah dipilih otomatis (termurah dari semua bila tidak ada yang reguler) dan total langsung memakainya. Pilihan pembeli tidak ditimpa selama opsinya masih ada setelah ganti area atau pin; bila sudah tidak ada, dipilih ulang yang termurah. Server tetap memvalidasi (CHK-04).
+- CHK-13 [MVP] Field kode pos disembunyikan bila area terpilih memberi kode pos 5 digit (nilainya tetap dikirim); tampil hanya bila area terpilih tidak punya kode pos valid, dengan validasi 5 digit. Sebelum area dipilih field tidak tampil dan tidak ada error kode pos.
 
 ## 4. Kapasitas harian (CAP)
 
@@ -98,7 +103,7 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - SHP-07 [MVP] Ongkir pada order tidak berubah setelah order dibuat, walau setting asal berubah.
 - SHP-08 [MVP] Owner menginput nomor resi dan kurir secara manual; status order menjadi SHIPPED.
 - SHP-09 [P2] Membuat order pengiriman, pickup, dan cetak resi lewat Order API; webhook status pengiriman.
-- SHP-10 [MVP] Kurir instan (Gojek/Grab): checkout meminta titik koordinat lewat pin peta; koordinat disimpan di order. Tarif instan tidak di-cache (selalu live).
+- SHP-10 [MVP] Kurir instan (Gojek/Grab): checkout meminta titik koordinat lewat pin peta; koordinat disimpan di order. Pin berlaku untuk area saat dibuat; ganti area menghapus pin. Tarif instan tidak di-cache (selalu live).
 - SHP-11 [MVP] Janji pengiriman adalah setting per kelas kurir: INSTANT (jendela jam, awal 08:00-14:00, hari kirim) dan REGULAR (cut-off, hari kirim). Waktu patokan adalah paid_at (saat admin menandai PAID). Di luar jendela, order dikirim pada hari kirim berikutnya. Ditampilkan di halaman produk dan checkout.
 - SHP-12 [MVP] Dashboard admin menandai order PAID yang belum dikirim melewati janji tersebut.
 - SHP-13 [MVP] Checkout menampilkan catatan bahwa berat paket sudah termasuk kemasan.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CartItem } from "./cart";
 import {
   FAKE_CAPTCHA_TOKEN,
+  areaPostal,
   buildOrderRequest,
   cleanPhone,
   describeDays,
@@ -11,12 +12,18 @@ import {
   keyHolder,
   newIdempotencyKey,
   parseOrderFailure,
+  preselectRate,
   rateKey,
+  transferNote,
   validate,
   waitParts,
   whatsappLink,
+  type PublicStore,
+  type ShippingRate,
   type Values,
 } from "./checkout";
+import { en } from "./i18n/en";
+import { id } from "./i18n/id";
 
 const good: Values = { name: "Budi", phone: "0812 3456 7890", email: "budi@example.com", address: "Jl. Kopi No. 1, RT 2", postal: "12430", note: "" };
 const item = (over: Partial<CartItem> = {}): CartItem => ({ variantId: "v-1", productSlug: "x", name: "X", weight_g: 250, unit_price_idr: 190000, qty: 2, ...over });
@@ -28,9 +35,16 @@ describe("[CHK-02] field validation mirrors the order contract", () => {
   });
   it("[CHK-02] every required field is reported when empty", () => {
     const e = validate({ name: " ", phone: "", email: "", address: "", postal: "", note: "" }, null, false);
-    expect(Object.keys(e).sort()).toEqual(["address", "area", "email", "name", "phone", "postal"]);
+    expect(Object.keys(e).sort()).toEqual(["address", "area", "email", "name", "phone"]);
     expect(e.name?.code).toBe("required");
     expect(e.area?.code).toBe("area");
+  });
+  it("[CHK-13] the postal code is asked for only once an area is chosen (its field is hidden before)", () => {
+    const empty = { ...good, postal: "" };
+    expect(validate(empty, null, false).postal).toBeUndefined();
+    expect(validate(empty, "A", true).postal?.code).toBe("required");
+    expect(validate({ ...good, postal: "12a45" }, "A", true).postal?.code).toBe("postal");
+    expect(validate(good, "A", true).postal).toBeUndefined();
   });
   it("[CHK-03] phone accepts 08xx, 628xx and +628xx with spaces or dashes; rejects others", () => {
     for (const p of ["081234567890", "6281234567890", "+6281234567890", "0812-3456-7890", "0812.3456.7890"]) {
@@ -222,5 +236,69 @@ describe("[SHP-16] delivery estimate words follow the page language", () => {
 describe("[CHK-03] cleanPhone", () => {
   it("drops the parentheses the field lets through, as the server does", () => {
     expect(cleanPhone("(0812) 3456-7890")).toBe("081234567890");
+  });
+});
+
+describe("[CHK-13] the postal code an area supplies", () => {
+  it("is the area's code when it is exactly five digits, else null", () => {
+    expect(areaPostal({ postal_code: "12810" })).toBe("12810");
+    for (const p of [null, "", "1281", "128100", "1281a", "12 810"]) expect(areaPostal({ postal_code: p }), String(p)).toBeNull();
+    expect(areaPostal(null)).toBeNull();
+  });
+});
+
+describe("[CHK-12] the shipping option chosen when rates load", () => {
+  const rate = (courier: string, cls: ShippingRate["class"], cost: number): ShippingRate => ({ courier, service: "S", class: cls, cost_idr: cost, etd_text: "", est_ship_date: "2026-12-24", is_fallback: false });
+  const key = (courier: string, cls: ShippingRate["class"] = "REGULAR") => rateKey({ courier, service: "S", class: cls });
+
+  it("is the cheapest regular courier, even when an instant one is cheaper and the list is unsorted", () => {
+    const rates = [rate("Pricey", "REGULAR", 30000), rate("Bike", "INSTANT", 9000), rate("Cheap", "REGULAR", 12000), rate("Mid", "REGULAR", 20000)];
+    expect(preselectRate(rates, null)).toBe(key("Cheap"));
+  });
+  it("is the cheapest overall when there is no regular courier", () => {
+    const rates = [rate("Car", "INSTANT", 40000), rate("Bike", "INSTANT", 25000)];
+    expect(preselectRate(rates, null)).toBe(key("Bike", "INSTANT"));
+  });
+  it("is the first listed when two regular couriers cost the same", () => {
+    expect(preselectRate([rate("A", "REGULAR", 10000), rate("B", "REGULAR", 10000)], null)).toBe(key("A"));
+  });
+  it("is nothing when no rate is offered", () => {
+    expect(preselectRate([], null)).toBeNull();
+    expect(preselectRate([], key("Gone"))).toBeNull();
+  });
+  it("keeps the buyer's own choice while it is still offered, even if it is not the cheapest", () => {
+    const rates = [rate("Cheap", "REGULAR", 12000), rate("Bike", "INSTANT", 25000)];
+    expect(preselectRate(rates, key("Bike", "INSTANT"))).toBe(key("Bike", "INSTANT"));
+  });
+  it("goes back to the cheapest regular courier once the buyer's choice is no longer offered", () => {
+    const rates = [rate("Cheap", "REGULAR", 12000), rate("Mid", "REGULAR", 20000)];
+    expect(preselectRate(rates, key("Bike", "INSTANT"))).toBe(key("Cheap"));
+  });
+});
+
+describe("[CHK-10] the payment note before ordering", () => {
+  const store = { unique_code_range: { min: 101, max: 999 } } as PublicStore;
+  it("says it is a manual bank transfer with a unique code (usually Rp 101-999)", () => {
+    const text = transferNote(store, en.checkout, "en");
+    expect(text).toContain("manual bank transfer");
+    expect(text).toContain("a unique code (usually Rp 101-999) is added to the total");
+    expect(text).toContain("When you place the order");
+  });
+  it("is Indonesian on /id", () => {
+    const text = transferNote(store, id.checkout, "id");
+    expect(text).toContain("transfer bank manual");
+    expect(text).toContain("kode unik (biasanya Rp 101-999)");
+  });
+  it("shows the range with the language's thousands separator", () => {
+    const wide = { unique_code_range: { min: 1001, max: 1999 } } as PublicStore;
+    expect(transferNote(wide, en.checkout, "en")).toContain("Rp 1,001-1,999");
+    expect(transferNote(wide, id.checkout, "id")).toContain("Rp 1.001-1.999");
+  });
+  it("keeps the sentence but drops the numbers when there is no store data", () => {
+    for (const [t, lang, word] of [[en.checkout, "en", "unique code"], [id.checkout, "id", "kode unik"]] as const) {
+      const text = transferNote(null, t, lang);
+      expect(text, lang).toContain(word);
+      expect(text, lang).not.toMatch(/\d|Rp|\(/);
+    }
   });
 });

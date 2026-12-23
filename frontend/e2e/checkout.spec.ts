@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page, type Route } from "@playwright/test";
-import { csrf, seedStocked, type Product, type Variant } from "./seed";
+import { csrf, seedStocked, stubAreaPostal, type Product, type Variant } from "./seed";
 
 // Runs against the real API in PROVIDER_MODE=fake. Real POST /api/orders calls are budgeted: the API allows 10 per IP per hour
 // (CHK-08), so only the flows that need the real server use it; the rest mock the order response and say so.
@@ -8,10 +8,12 @@ test.describe.configure({ mode: "serial" });
 const SHOTS = process.env.CHECKOUT_SHOTS;
 const MOCK_TEXT = "SERVER TEXT MUST NOT SHOW";
 let pool: Product[] = [];
+const photos: Record<string, string> = {};
 
 test.beforeAll(async ({ request }) => {
   pool = await seedStocked(request, "chk-e2e", 3, "Checkout E2E");
   expect(pool.every((p) => p.available)).toBe(true);
+  for (const p of pool) photos[p.slug] = ((await (await request.get(`/api/products/${p.slug}`)).json()) as { image_paths: string[] }).image_paths[0];
 });
 
 const BASE_SETTINGS = {
@@ -38,9 +40,10 @@ test.beforeEach(async ({ request }) => {
 
 const variant = (p: Product, grams: number): Variant => p.variants.find((v) => v.weight_g === grams)!;
 const line = (p: Product, grams: number, qty: number) => ({ variantId: variant(p, grams).id, productSlug: p.slug, name: p.name, weight_g: grams, unit_price_idr: variant(p, grams).price_idr, qty });
+const withPhoto = (l: ReturnType<typeof line>) => ({ ...l, image: photos[l.productSlug] });
 
 /** Seeds the cart once per browser session, so redirects after a cleared cart are not refilled. */
-async function withCart(page: Page, lines: ReturnType<typeof line>[]) {
+async function withCart(page: Page, lines: (ReturnType<typeof line> & { image?: string })[]) {
   await page.addInitScript((raw) => {
     if (!sessionStorage.getItem("e2e-cart")) {
       localStorage.setItem("roastery.cart", raw);
@@ -122,7 +125,7 @@ test.describe("[CHK-01] guest checkout against the real API", () => {
 
     await fillDetails(page);
     await pickArea(page);
-    await expect(page.getByLabel("Postal code")).toHaveValue("12810");
+    await expect(page.getByLabel("Postal code"), "[CHK-13] the area supplies it, so the field is hidden").toHaveCount(0);
     await expect(radios(page).first()).toBeVisible();
     await radios(page).first().check();
     await expect(submit(page)).toBeDisabled();
@@ -143,6 +146,7 @@ test.describe("[CHK-01] guest checkout against the real API", () => {
     expect(body.captcha_token).toBe("dev-ok");
     expect(body.customer).toEqual({ name: "Budi Santoso", phone: "081234567890", email: "budi@example.com" });
     expect(body.address.destination_area_id).toMatch(/^FAKE-/);
+    expect(body.address.postal_code, "[CHK-13] hidden, but still sent").toBe("12810");
     expect(body.address).not.toHaveProperty("dest_lat");
     expect(JSON.stringify(body)).not.toMatch(/price|cost|total|discount/);
     expect(await cartRaw(page)).toBeNull();
@@ -206,6 +210,7 @@ test.describe("[CHK-01] guest checkout against the real API", () => {
     await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Budi Santoso");
     await expect(page.getByLabel("Full address")).toHaveValue("Jl. Tebet Raya No. 5, RT 3/RW 2");
     await expect(page.getByLabel("District or postal code"), "the area is still chosen").toHaveCount(0);
+    await expect(page.getByLabel("Postal code"), "[CHK-13] still hidden after the reload").toHaveCount(0);
     await expect(verify(page)).not.toBeChecked();
     await radios(page).first().check();
     await verify(page).check();
@@ -314,7 +319,7 @@ test.describe("[CHK-04] every documented order error becomes a message from its 
       for (const c of CASES) {
         reply.current = { status: c.status, body: { code: c.code, message: MOCK_TEXT, ...c.extra } };
         if (!(await verify(page, lang).isChecked())) await verify(page, lang).check();
-        if (c.code === "shipping_unavailable" && !(await radios(page).first().isChecked())) await radios(page).first().check();
+        if (c.code === "shipping_unavailable") await radios(page).nth(1).check();
         await submit(page, lang).click();
         const box = errorBox(page);
         for (const text of c[lang]) await expect(box, `${c.code} ${lang}`).toContainText(text);
@@ -323,8 +328,8 @@ test.describe("[CHK-04] every documented order error becomes a message from its 
         expect(await cartRaw(page)).not.toBeNull();
         if (lang === "id" && c.code === "out_of_stock") await shot(page, "390-id-error-out-of-stock");
         if (c.code === "shipping_unavailable") {
-          await expect(radios(page).first()).not.toBeChecked();
-          await radios(page).first().check();
+          await expect(radios(page).first(), "[CHK-12] the refused choice is dropped and the fresh list preselects the cheapest").toBeChecked();
+          await expect(radios(page).nth(1)).not.toBeChecked();
         }
         if (!(await submit(page, lang).isEnabled())) await verify(page, lang).check();
       }
@@ -508,7 +513,9 @@ test.describe("[SHP-06] shipping options", () => {
 
     await page.getByRole("button", { name: "Remove pin" }).click();
     await expect(page.locator("label", { hasText: "Instant" })).toHaveCount(0);
-    await expect(radios(page).filter({ has: page.locator(":checked") })).toHaveCount(0);
+    const chosen = page.locator("input[type=radio]:checked");
+    await expect(chosen, "[CHK-12] the instant choice is gone, so the cheapest regular option is preselected instead").toHaveCount(1);
+    await expect(page.locator("label", { has: chosen })).toContainText("Regular");
   });
 
   test("[SHP-06] a backup rate carries its label from the settings; with no rate at all, submit is off and WhatsApp is offered", async ({ page, request }) => {
@@ -599,6 +606,287 @@ test.describe("[SHP-02] area search", () => {
   });
 });
 
+const mockRate = (courier: string, cls: "REGULAR" | "INSTANT", cost: number) => ({ courier, service: "Svc", class: cls, cost_idr: cost, etd_text: "2 days", est_ship_date: "2031-02-03", is_fallback: false });
+type MockRate = ReturnType<typeof mockRate>;
+const FAKE_AREAS = [
+  { id: "FAKE-JKT-TEBET", name: "Tebet, Jakarta Selatan, DKI Jakarta. 12810", city: "Jakarta Selatan", province: "DKI Jakarta", postal_code: "12810" },
+  { id: "FAKE-BDG-COBLONG", name: "Coblong, Bandung, Jawa Barat. 40132", city: "Bandung", province: "Jawa Barat", postal_code: "40132" },
+];
+/** Answers the rates call with whatever `list.current` holds at that moment. Areas are mocked too: the real search allows 30 a minute. */
+async function mockRates(page: Page, list: { current: MockRate[] }) {
+  await page.route("**/api/shipping/areas*", (route) => {
+    const q = (new URL(route.request().url()).searchParams.get("q") ?? "").toLowerCase();
+    return route.fulfill({ json: { items: FAKE_AREAS.filter((a) => a.name.toLowerCase().includes(q)) } });
+  });
+  await page.route("**/api/shipping/rates", (route) => route.fulfill({ json: { total_weight_g: 200, need_manual_confirmation: false, rates: list.current } }));
+}
+const chosen = (page: Page) => page.locator("label", { has: page.locator("input[type=radio]:checked") });
+const summaryOf = (page: Page) => page.getByRole("complementary");
+
+test.describe("[CHK-10] how to pay is explained before ordering", () => {
+  const note = (page: Page) => summaryOf(page).locator("dl + p");
+
+  test("en: manual bank transfer and a unique code (usually Rp 101-999) are explained right under the total, and the old vague line is gone", async ({ page }) => {
+    await withCart(page, [line(pool[0], 100, 1)]);
+    await page.goto("/en/checkout");
+    await expect(note(page)).toContainText("Payment is by manual bank transfer.");
+    await expect(note(page)).toContainText("When you place the order, a unique code (usually Rp 101-999) is added to the total");
+    await expect(summaryOf(page)).not.toContainText("final amount");
+    const total = await summaryOf(page).locator("dl > div").last().boundingBox();
+    const text = await note(page).boundingBox();
+    expect(text!.y - (total!.y + total!.height), "the note sits right under the Total row").toBeLessThan(40);
+    expect(text!.y).toBeGreaterThan(total!.y);
+    await expect(summaryOf(page)).not.toContainText(/account number|bank account/i);
+  });
+
+  test("id: the same explanation in Indonesian", async ({ page }) => {
+    await withCart(page, [line(pool[0], 100, 1)]);
+    await page.goto("/id/checkout");
+    await expect(note(page)).toContainText("Pembayaran lewat transfer bank manual.");
+    await expect(note(page)).toContainText("Saat pesanan dibuat, kode unik (biasanya Rp 101-999) ditambahkan ke total");
+    await expect(summaryOf(page)).not.toContainText("Nominal akhir");
+  });
+
+  test("the range comes from the shop settings, not from the page, and the fallback range never shows", async ({ page, request }) => {
+    const defaults = { min: 101, max: 999, extended_min: 1001, extended_max: 1999 };
+    await settings(request, { unique_code_range: { min: 201, max: 899, extended_min: 1201, extended_max: 1899 } });
+    try {
+      await withCart(page, [line(pool[0], 100, 1)]);
+      await page.goto("/en/checkout");
+      await expect(note(page)).toContainText("a unique code (usually Rp 201-899) is added");
+      await expect(note(page)).not.toContainText(/101|999|1,?201|1,?899/);
+    } finally {
+      await settings(request, { unique_code_range: defaults });
+    }
+  });
+
+  test("without store data the sentence stays but carries no numbers", async ({ page }) => {
+    await page.route("**/api/store", (route) => route.fulfill({ status: 503, json: { code: "internal", message: MOCK_TEXT } }));
+    await withCart(page, [line(pool[0], 100, 1)]);
+    await page.goto("/en/checkout");
+    await expect(note(page)).toContainText("a unique code is added to the total");
+    await expect(note(page)).not.toContainText(/\d|Rp|\(/);
+  });
+});
+
+test.describe("[CHK-11] a small photo for every line of the summary", () => {
+  test("a line with a saved photo shows it; a line from an older cart gets a placeholder; both keep name and price", async ({ page }) => {
+    await withCart(page, [withPhoto(line(pool[0], 100, 1)), line(pool[1], 250, 2)]);
+    await page.goto("/en/checkout");
+    const rows = summaryOf(page).getByRole("listitem");
+    await expect(rows).toHaveCount(2);
+    const photo = rows.nth(0).locator("img");
+    await expect(photo).toHaveCount(1);
+    await expect(photo, "the name is already beside it, so the photo is decorative").toHaveAttribute("alt", "");
+    expect(decodeURIComponent((await photo.getAttribute("src"))!)).toContain(photos[pool[0].slug]);
+    await expect.poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    await expect(rows.nth(1).locator("img")).toHaveCount(0);
+    for (const row of [rows.nth(0), rows.nth(1)]) {
+      const box = (await row.locator(".aspect-square").boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(40);
+      expect(box.width).toBeLessThanOrEqual(64);
+      expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+    }
+    await expect(rows.nth(0)).toContainText("Checkout E2E 01, 100 g × 1");
+    await expect(rows.nth(0)).toContainText("Rp 85,000");
+    await expect(rows.nth(1)).toContainText("Checkout E2E 02, 250 g × 2");
+    await expect(rows.nth(1)).toContainText("Rp 380,000");
+  });
+});
+
+test.describe("[CHK-12] the cheapest regular courier is preselected", () => {
+  test("real API: picking the area selects the cheapest regular option without a click, the totals follow, and the order goes out with it", async ({ page }) => {
+    await withCart(page, [line(pool[0], 100, 1)]);
+    const reply = { current: { status: 409, body: { code: "store_closed", message: MOCK_TEXT } } as Reply };
+    const seen = await mockOrders(page, reply);
+    await page.goto("/en/checkout");
+    await fillDetails(page);
+    const rates = page.waitForResponse((r) => r.url().includes("/api/shipping/rates"));
+    await pickArea(page);
+    const data = (await (await rates).json()) as { rates: { courier: string; service: string; class: string; cost_idr: number }[] };
+    expect(data.rates.length).toBeGreaterThan(1);
+    const cheapest = data.rates.filter((r) => r.class === "REGULAR").reduce((a, r) => (r.cost_idr < a.cost_idr ? r : a));
+    await expect(page.locator("input[type=radio]:checked")).toHaveCount(1);
+    await expect(chosen(page)).toContainText(`${cheapest.courier} ${cheapest.service}`);
+    await expect(summaryOf(page)).toContainText(`Rp ${cheapest.cost_idr.toLocaleString("en-US")}`);
+    const total = (variant(pool[0], 100).price_idr + cheapest.cost_idr).toLocaleString("en-US");
+    await expect(summaryOf(page).locator("div", { has: page.getByText("Total", { exact: true }) }).last()).toContainText(`Rp ${total}`);
+    await verify(page).check();
+    await submit(page).click();
+    await expect.poll(() => seen.length).toBe(1);
+    expect(seen[0].body.shipping).toEqual({ courier: cheapest.courier, service: cheapest.service, class: "REGULAR" });
+  });
+
+  test("a cheaper instant option or an unsorted list does not change it; with no regular option the cheapest of all is chosen", async ({ page }) => {
+    const list = { current: [mockRate("Pricey", "REGULAR", 30000), mockRate("Bike", "INSTANT", 9000), mockRate("Cheap", "REGULAR", 12000), mockRate("Mid", "REGULAR", 20000)] };
+    await mockRates(page, list);
+    await withCart(page, [line(pool[0], 100, 1)]);
+    await page.goto("/en/checkout");
+    await pickArea(page);
+    await expect(chosen(page)).toContainText("Cheap Svc");
+    await expect(chosen(page)).toContainText("Regular");
+    await expect(summaryOf(page)).toContainText("Rp 12,000");
+
+    list.current = [mockRate("Car", "INSTANT", 40000), mockRate("Bike", "INSTANT", 25000)];
+    await page.getByRole("button", { name: "Change area" }).click();
+    await pickArea(page);
+    await expect(chosen(page)).toContainText("Bike Svc");
+    await expect(summaryOf(page)).toContainText("Rp 25,000");
+  });
+
+  test("[SHP-10] a pin belongs to the area it was set for: after the area changes it is neither kept nor sent", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: -6.3, longitude: 106.81 });
+    const list = { current: [mockRate("Bike", "INSTANT", 9000), mockRate("A", "REGULAR", 10000)] };
+    await mockRates(page, list);
+    const sent: { destination_area_id?: string; dest_lat?: number }[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/shipping/rates")) sent.push(r.postDataJSON());
+    });
+    await withCart(page, [line(pool[0], 100, 1)]);
+    await page.goto("/en/checkout");
+    await pickArea(page);
+    await page.getByRole("button", { name: "Use my location" }).click();
+    await expect.poll(() => sent.at(-1)?.dest_lat).toBe(-6.3);
+    const first = sent[0].destination_area_id;
+
+    await page.getByRole("button", { name: "Change area" }).click();
+    await page.getByLabel("District or postal code").fill("coblong");
+    await page.getByRole("button", { name: /^Choose Coblong/ }).first().click();
+    await expect.poll(() => sent.at(-1)?.destination_area_id).not.toBe(first);
+    expect(sent.at(-1)).not.toHaveProperty("dest_lat");
+    await expect(page.getByRole("button", { name: "Use my location" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove pin" })).toHaveCount(0);
+  });
+
+  test("the buyer's own choice is kept while it is still offered (pin, area change); once it is gone the cheapest regular is picked again, and an automatic pick keeps following the cheapest", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: -6.3, longitude: 106.81 });
+    const a = mockRate("A", "REGULAR", 10000);
+    const b = mockRate("B", "REGULAR", 20000);
+    const list = { current: [a, b] };
+    await mockRates(page, list);
+    await withCart(page, [line(pool[0], 100, 1)]);
+    await page.goto("/en/checkout");
+    await pickArea(page);
+    await expect(chosen(page)).toContainText("A Svc");
+
+    await page.locator("label", { hasText: "B Svc" }).locator("input").check();
+    await expect(summaryOf(page)).toContainText("Rp 20,000");
+    list.current = [a, b, mockRate("C", "INSTANT", 5000)];
+    await page.getByRole("button", { name: "Use my location" }).click();
+    await expect(page.locator("label", { hasText: "C Svc" })).toBeVisible();
+    await expect(chosen(page), "a cheaper instant option appearing does not move the buyer's choice").toContainText("B Svc");
+
+    await page.getByRole("button", { name: "Change area" }).click();
+    await page.getByLabel("District or postal code").fill("coblong");
+    await page.getByRole("button", { name: /^Choose Coblong/ }).first().click();
+    await expect(chosen(page), "a new area keeps the choice when the same option exists there").toContainText("B Svc");
+    await expect(summaryOf(page)).toContainText("Rp 20,000");
+
+    const d = mockRate("D", "REGULAR", 15000);
+    list.current = [a, d];
+    await page.getByRole("button", { name: "Use my location" }).click();
+    await expect(page.locator("label", { hasText: "B Svc" })).toHaveCount(0);
+    await expect(chosen(page), "the choice is gone, so the cheapest regular option is picked").toContainText("A Svc");
+    await expect(summaryOf(page)).toContainText("Rp 10,000");
+
+    list.current = [mockRate("Z", "REGULAR", 5000), a, d];
+    await page.getByRole("button", { name: "Remove pin" }).click();
+    await expect(chosen(page), "nothing was chosen by the buyer, so the pick follows the cheapest").toContainText("Z Svc");
+    await expect(summaryOf(page)).toContainText("Rp 5,000");
+  });
+});
+
+test.describe("[CHK-13] the postal code field", () => {
+  const postal = (page: Page) => page.getByLabel("Postal code", { exact: true });
+  const reply = () => ({ current: { status: 409, body: { code: "store_closed", message: MOCK_TEXT } } as Reply });
+  async function changeArea(page: Page) {
+    await page.getByRole("button", { name: "Change area" }).click();
+    await pickArea(page);
+  }
+
+  test("hidden before an area is chosen and while the area gives a 5-digit code; that code is still sent", async ({ page }) => {
+    await withCart(page, [line(pool[0], 100, 1)]);
+    const seen = await mockOrders(page, reply());
+    await page.goto("/en/checkout");
+    await expect(postal(page)).toHaveCount(0);
+    await readyToOrder(page);
+    await expect(postal(page)).toHaveCount(0);
+    await submit(page).click();
+    await expect.poll(() => seen.length).toBe(1);
+    expect(seen[0].body.address).toMatchObject({ postal_code: "12810" });
+  });
+
+  test("shown and empty when the area has no code; it is checked, listed in the error summary with a working link, digits only, and sent", async ({ page }) => {
+    await stubAreaPostal(page, { current: null });
+    await withCart(page, [line(pool[0], 100, 1)]);
+    const seen = await mockOrders(page, reply());
+    await page.goto("/en/checkout");
+    await readyToOrder(page);
+    await expect(postal(page)).toBeVisible();
+    await expect(postal(page)).toHaveValue("");
+    await submit(page).click();
+    await expect(errorBox(page)).toBeFocused();
+    const link = errorBox(page).getByRole("link", { name: "Postal code: enter the 5-digit code." });
+    await expect(link).toHaveCount(1);
+    await link.click();
+    await expect(postal(page)).toBeFocused();
+    expect(seen).toHaveLength(0);
+    await postal(page).pressSequentially("1a0-1b10");
+    await expect(postal(page)).toHaveValue("10110");
+    await expect(page.locator("#postal-err")).toHaveCount(0);
+    await submit(page).click();
+    await expect.poll(() => seen.length).toBe(1);
+    expect(seen[0].body.address).toMatchObject({ postal_code: "10110" });
+  });
+
+  test("an area whose code is not 5 digits counts as having none", async ({ page }) => {
+    await stubAreaPostal(page, { current: "1281" });
+    await withCart(page, [line(pool[0], 100, 1)]);
+    await page.goto("/en/checkout");
+    await pickArea(page);
+    await expect(postal(page)).toBeVisible();
+    await expect(postal(page)).toHaveValue("");
+  });
+
+  test("changing the area swaps the code: an area with one hides the field and sends its code, one without starts empty again, and a stale error goes away", async ({ page }) => {
+    const code = { current: null as string | null };
+    await stubAreaPostal(page, code);
+    await withCart(page, [line(pool[0], 100, 1)]);
+    const seen = await mockOrders(page, reply());
+    await page.goto("/en/checkout");
+    await readyToOrder(page);
+    await submit(page).click();
+    await expect(errorBox(page).getByRole("link", { name: /^Postal code/ })).toHaveCount(1);
+
+    code.current = "12810";
+    await changeArea(page);
+    await expect(postal(page)).toHaveCount(0);
+    await expect(errorBox(page), "the error for the hidden field is gone").toHaveCount(0);
+    await expect(radios(page).first()).toBeVisible();
+    await submit(page).click();
+    await expect.poll(() => seen.length).toBe(1);
+    expect(seen[0].body.address).toMatchObject({ postal_code: "12810" });
+
+    code.current = null;
+    await changeArea(page);
+    await expect(postal(page)).toBeVisible();
+    await expect(postal(page), "the earlier area's code is not carried over").toHaveValue("");
+  });
+
+  test("after a reload the field is back with what was typed when the area has no code", async ({ page }) => {
+    await stubAreaPostal(page, { current: null });
+    await withCart(page, [line(pool[0], 100, 1)]);
+    await page.goto("/en/checkout");
+    await readyToOrder(page);
+    await postal(page).fill("10110");
+    await page.reload();
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Budi Santoso");
+    await expect(postal(page)).toHaveValue("10110");
+  });
+});
+
 test.describe("[CHK-02] form validation", () => {
   test("an empty form sends nothing, lists every problem in page order with links, focuses the summary and marks the fields", async ({ page }) => {
     await withCart(page, [line(pool[0], 100, 1)]);
@@ -617,8 +905,8 @@ test.describe("[CHK-02] form validation", () => {
       "Email: enter your email address.",
       "Area: search and choose your district.",
       "Full address: enter your address.",
-      "Postal code: enter the 5-digit code.",
     ]);
+    await expect(page.locator("#postal"), "[CHK-13] no area yet, so no postal field and no postal error").toHaveCount(0);
     await expect(page.getByLabel("Name", { exact: true })).toHaveAttribute("aria-invalid", "true");
     await expect(page.locator("#name-err")).toHaveText("Name: enter your name.");
     await links.nth(1).click();
@@ -631,6 +919,7 @@ test.describe("[CHK-02] form validation", () => {
 
   test("bad phone, email, postal code, short address and a 501-character note each name their field", async ({ page }) => {
     await withCart(page, [line(pool[0], 100, 1)]);
+    await stubAreaPostal(page, { current: null });
     await page.goto("/en/checkout");
     await pickArea(page);
     await expect(radios(page).first()).toBeVisible();
@@ -697,7 +986,8 @@ test.describe("[CHK-01] layout, labels and states", () => {
     await expect(summary).toContainText("Checkout E2E 02, 250 g × 2");
     await expect(summary.locator("dd").first()).toHaveClass(/font-mono/);
     const text = await page.locator("main").innerText();
-    expect(text).not.toMatch(/\bunique code\b|kode unik|account number/i);
+    expect(text).not.toMatch(/account number|bank account/i);
+    expect(text, "[CHK-10] the payment note gives the code as a range").toContain("a unique code (usually Rp 101-999)");
     await audit(page, "1280");
     await shot(page, "1280-normal");
   });
@@ -727,17 +1017,29 @@ test.describe("[CHK-01] layout, labels and states", () => {
     });
   }
 
+  test("[CHK-11] 320: photos beside long names and prices cause no overflow and no small targets", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await withCart(page, [withPhoto(line(pool[0], 100, 1)), withPhoto(line(pool[1], 250, 2))]);
+    await page.goto("/en/checkout");
+    await expect(summaryOf(page).locator("img")).toHaveCount(2);
+    await audit(page, "320 photos");
+  });
+
   test("390 in Indonesian: labels, hints and error messages fit without overflow", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await stubAreaPostal(page, { current: null });
     await withCart(page, [line(pool[0], 100, 1)]);
     await page.goto("/id/checkout");
     await expect(page.getByRole("heading", { name: "Checkout", level: 1 })).toBeVisible();
-    for (const label of ["Nama", "Nomor WhatsApp", "Email", "Alamat lengkap", "Kode pos", "Kecamatan atau kode pos", "Kode voucher"]) {
+    for (const label of ["Nama", "Nomor WhatsApp", "Email", "Alamat lengkap", "Kecamatan atau kode pos", "Kode voucher"]) {
       await expect(page.getByLabel(label, { exact: true })).toBeVisible();
     }
+    await expect(page.getByLabel("Kode pos", { exact: true }), "[CHK-13] no postal field before an area is chosen").toHaveCount(0);
     await expect(page.getByText("08xx atau +62")).toBeVisible();
     await expect(page.getByText("Ketik minimal 3 huruf atau angka untuk mencari.")).toBeVisible();
     await expect(page.getByText(/Berat paket sudah termasuk kemasan/)).toBeVisible();
+    await pickArea(page, "id");
+    await expect(page.getByLabel("Kode pos", { exact: true }), "[CHK-13] the area has no code, so the field appears").toBeVisible();
     await verify(page, "id").check();
     await submit(page, "id").click();
     await expect(errorBox(page)).toContainText("Mohon perbaiki yang berikut");

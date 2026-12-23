@@ -130,6 +130,14 @@ describe("parseCart", () => {
     expect(parseCart(serializeCart(items))).toEqual(items);
   });
 
+  it("[CHK-11] a cart saved before photos were kept still reads: the line has no image, with every other field intact", () => {
+    const old = { variantId: "v-old", productSlug: "old", name: "Old", weight_g: 250, unit_price_idr: 90000, qty: 2 };
+    const [line] = parseCart(JSON.stringify({ v: 1, items: [old] }));
+    expect(line).toEqual(old);
+    expect(line.image).toBeUndefined();
+    expect(parseCart(JSON.stringify({ v: 1, items: [{ ...old, image: "/uploads/a.png" }] }))[0].image).toBe("/uploads/a.png");
+  });
+
   it("[CHK-01] null, empty, or broken JSON gives an empty cart", () => {
     for (const raw of [null, "", "{", "not json", "[]", "null", "42"]) expect(parseCart(raw), String(raw)).toEqual([]);
   });

@@ -1,5 +1,6 @@
 import type { components } from "./api/schema";
 import type { CartItem } from "./cart";
+import { formatNumber } from "./format";
 import { fmt, type Locale } from "./i18n";
 import type { Dict } from "./i18n/dict";
 
@@ -51,8 +52,9 @@ export function validate(v: Values, areaId: string | null, hasRate: boolean): Fi
   const address = v.address.trim();
   if (!address) e.address = { code: "required" };
   else if (len(address) < 10 || len(address) > 500) e.address = { code: "length", min: 10, max: 500 };
-  if (!v.postal.trim()) e.postal = { code: "required" };
-  else if (!/^[0-9]{5}$/.test(v.postal.trim())) e.postal = { code: "postal" };
+  // The postal code is asked for only once an area is chosen; before that its field is hidden (CHK-13).
+  if (areaId && !v.postal.trim()) e.postal = { code: "required" };
+  else if (areaId && !/^[0-9]{5}$/.test(v.postal.trim())) e.postal = { code: "postal" };
   if (!areaId) e.area = { code: "area" };
   else if (!hasRate) e.shipping = { code: "shipping" };
   if (len(v.note) > NOTE_MAX) e.note = { code: "length", min: 0, max: NOTE_MAX };
@@ -189,3 +191,23 @@ export function promiseText(cls: CourierClass, store: PublicStore | null, t: Dic
 }
 
 export const rateKey = (r: Pick<ShippingRate, "courier" | "service" | "class">): string => `${r.class}|${r.courier}|${r.service}`;
+
+/** The postal code an area supplies when it is exactly five digits, else null (the buyer then types one). */
+export function areaPostal(area: Pick<ShippingArea, "postal_code"> | null): string | null {
+  const p = area?.postal_code ?? "";
+  return /^[0-9]{5}$/.test(p) ? p : null;
+}
+
+/** The rate to select once rates load: the buyer's own choice while it is still offered, else the cheapest regular courier (the cheapest of all when none is regular). */
+export function preselectRate(rates: ShippingRate[], picked: string | null): string | null {
+  if (picked && rates.some((r) => rateKey(r) === picked)) return picked;
+  const regular = rates.filter((r) => r.class === "REGULAR");
+  const best = (regular.length > 0 ? regular : rates).reduce<ShippingRate | null>((a, r) => (a && a.cost_idr <= r.cost_idr ? a : r), null);
+  return best ? rateKey(best) : null;
+}
+
+/** How payment works, shown under the total: manual transfer plus a unique code, with the usual range when the store data has it (CHK-10). */
+export function transferNote(store: PublicStore | null, t: Dict["checkout"], lang: Locale): string {
+  const r = store?.unique_code_range;
+  return r ? fmt(t.payNote, { min: formatNumber(r.min, lang), max: formatNumber(r.max, lang) }) : t.payNoteNoRange;
+}

@@ -12,9 +12,11 @@ import {
   FAKE_CAPTCHA_TOKEN,
   FIELD_ORDER,
   NOTE_MAX,
+  areaPostal,
   buildOrderRequest,
   cleanPhone,
   keyHolder,
+  preselectRate,
   rateKey,
   validate,
   waitParts,
@@ -61,6 +63,8 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   const inFlight = useRef(false);
   const key = useRef<ReturnType<typeof keyHolder>>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  // The courier the buyer chose themselves; an automatic pick is not kept (CHK-12).
+  const picked = useRef<string | null>(null);
 
   const itemsKey = useMemo(() => items.map((i) => `${i.variantId}:${i.qty}`).join(","), [items]);
   const cartItems = useMemo(() => items.map((i) => ({ variant_id: i.variantId, qty: i.qty })), [items]);
@@ -84,7 +88,9 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
     getRates({ destination_area_id: area.id, items: cartItems, ...(coords ? { dest_lat: coords.lat, dest_lng: coords.lng } : {}) }, ac.signal).then(
       (r) => {
         setRates({ status: "ok", rates: r.rates, manual: r.need_manual_confirmation });
-        setSelected((cur) => (cur && r.rates.some((x) => rateKey(x) === cur) ? cur : null));
+        const pick = preselectRate(r.rates, picked.current);
+        if (pick !== picked.current) picked.current = null;
+        setSelected(pick);
       },
       (err: unknown) => {
         if (ac.signal.aborted) return;
@@ -112,6 +118,8 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
 
   const rate = rates.status === "ok" ? (rates.rates.find((r) => rateKey(r) === selected) ?? null) : null;
   const shippingCost = rate?.cost_idr ?? null;
+  // An area that supplies a valid postal code makes the field unnecessary; it is still sent (CHK-13).
+  const fromArea = areaPostal(area);
 
   const voucherAc = useRef<AbortController | null>(null);
   const checkVoucher = useCallback(
@@ -234,6 +242,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
     if (f.code === "idempotency_conflict") key.current?.renew();
     if (f.code === "store_closed" || f.code === "daily_cap_full") void fetchStore().then((s) => s && setStore(s));
     if (f.code === "shipping_unavailable") {
+      picked.current = null;
       setSelected(null);
       setRatesTick((n) => n + 1);
     }
@@ -248,7 +257,8 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (inFlight.current || blocked) return;
-    const found = validate(values, area?.id ?? null, rate !== null);
+    const form = fromArea ? { ...values, postal: fromArea } : values;
+    const found = validate(form, area?.id ?? null, rate !== null);
     if (Object.keys(found).length > 0) {
       setErrors(found);
       setFailure(null);
@@ -262,7 +272,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
     setFailure(null);
     key.current ??= keyHolder();
     const code = voucherInput.trim() || null;
-    const outcome = await createOrder(key.current.current(), buildOrderRequest({ items, values, areaId: area.id, rate, coords, voucher: code, captchaToken: captcha }));
+    const outcome = await createOrder(key.current.current(), buildOrderRequest({ items, values: form, areaId: area.id, rate, coords, voucher: code, captchaToken: captcha }));
     if (outcome.ok) {
       clearDraft();
       setDone(true);
@@ -348,10 +358,11 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
               area={area}
               onPick={(a) => {
                 setArea(a);
+                setPin({ status: "idle" }); // the pin was set for the previous area (SHP-10)
                 setSelected(null);
                 setRates({ status: "idle" });
-                if (a?.postal_code && /^[0-9]{5}$/.test(a.postal_code)) setValues((v) => ({ ...v, postal: a.postal_code ?? v.postal }));
-                if (a) setErrors((prev) => ({ ...prev, area: undefined }));
+                setValues((v) => ({ ...v, postal: "" }));
+                setErrors((prev) => ({ ...prev, area: a ? undefined : prev.area, postal: undefined }));
               }}
               error={fieldMessage("area")}
               errorId="area-err"
@@ -359,9 +370,11 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
             <TextField id="address" label={t.address} hint={t.addressHint} error={fieldMessage("address")}>
               {(p) => <textarea {...p} name="address" rows={3} required minLength={10} autoComplete="street-address" value={values.address} onChange={set("address")} maxLength={500} />}
             </TextField>
-            <TextField id="postal" label={t.postal} error={fieldMessage("postal")}>
-              {(p) => <input {...p} name="postal" type="text" inputMode="numeric" pattern="[0-9]{5}" required autoComplete="postal-code" enterKeyHint="next" maxLength={5} value={values.postal} onChange={set("postal", "digits")} className={`${p.className} max-w-40 font-mono tabular-nums`} />}
-            </TextField>
+            {area && fromArea === null && (
+              <TextField id="postal" label={t.postal} error={fieldMessage("postal")}>
+                {(p) => <input {...p} name="postal" type="text" inputMode="numeric" pattern="[0-9]{5}" required autoComplete="postal-code" enterKeyHint="next" maxLength={5} value={values.postal} onChange={set("postal", "digits")} className={`${p.className} max-w-40 font-mono tabular-nums`} />}
+              </TextField>
+            )}
             {area && (
               <div className="space-y-1">
                 <p className={labelCls}>{t.pinTitle}</p>
@@ -393,6 +406,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
               state={rates}
               selected={selected}
               onSelect={(k) => {
+                picked.current = k;
                 setSelected(k);
                 setErrors((prev) => ({ ...prev, shipping: undefined }));
               }}
@@ -415,6 +429,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
             lang={lang}
             t={t}
             items={items}
+            store={store}
             subtotal={sub}
             shipping={shippingCost}
             voucher={voucher}

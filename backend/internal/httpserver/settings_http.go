@@ -135,13 +135,14 @@ func (s *server) GetStore(ctx context.Context, _ api.GetStoreRequestObject) (api
 	sp := snap.ShippingPromise
 	// Built explicitly (not by converting the snapshot) so a new setting can never leak by default.
 	out, err := convert[api.PublicStore](map[string]any{
-		"store_open":       snap.StoreOpen,
-		"daily_cap_full":   full,
-		"announcement":     snap.Announcement,
-		"announcement_en":  snap.AnnouncementEN,
-		"whatsapp_number":  snap.WhatsappNumber,
-		"pirt_number":      snap.PirtNumber,
-		"packaging_tare_g": snap.PackagingTareG,
+		"store_open":        snap.StoreOpen,
+		"daily_cap_full":    full,
+		"announcement":      snap.Announcement,
+		"announcement_en":   snap.AnnouncementEN,
+		"whatsapp_number":   snap.WhatsappNumber,
+		"pirt_number":       snap.PirtNumber,
+		"packaging_tare_g":  snap.PackagingTareG,
+		"unique_code_range": map[string]any{"min": snap.UniqueCodeRange.Min, "max": snap.UniqueCodeRange.Max},
 		"shipping_promise": map[string]any{
 			"instant": map[string]any{
 				"window_start": sp.Instant.WindowStart, "window_end": sp.Instant.WindowEnd, "ship_days": sp.Instant.ShipDays,

@@ -64,14 +64,14 @@ Checklist (14 item):
 1. Urutan dari atas: judul, banner status toko (jika ada), 01 Pemesan, 02 Alamat, 03 Pengiriman, catatan, captcha, tombol Buat Pesanan. Di 1280 ringkasan ada di kanan dan sticky. Di 390 dan 320 ringkasan ada di atas tombol submit. Tidak ada elemen yang tertutup.
 2. Di 1280 layout dua kolom `lg:grid-cols-[1fr_20rem]` dalam `max-w-5xl`, seperti cart. Di 390 dan 320 satu kolom tanpa scroll horizontal.
 3. Nomor section 01, 02, 03 memakai `font-mono`. Header section tanpa ikon dekoratif. Section dipisah `border-t border-sand`, bukan kotak per section (ASUMSI: section bernomor dipakai di checkout).
-4. Setiap field punya label terlihat, bukan hanya placeholder. Field: Nama, WhatsApp, Email, Alamat lengkap, Kode pos.
+4. Setiap field punya label terlihat, bukan hanya placeholder. Field: Nama, WhatsApp, Email, Alamat lengkap; Kode pos hanya tampil bila area terpilih tidak punya kode pos 5 digit (CHK-13).
 5. Field WhatsApp memakai `type="tel"` dan helper "08xx atau +62" terlihat. Pesan error muncul di bawah field dan menyebut field yang salah.
 6. Pencarian area: helper "minimal 3 huruf". Hasil maksimal 20 baris; tiap baris menampilkan nama, kota, provinsi, dan kode pos. Kondisi kosong menampilkan pesan "tidak ada area", bukan daftar kosong tanpa teks.
-7. Pengiriman: radio group dengan legend. Tiap opsi menampilkan kurir + layanan, kelas (INSTANT atau REGULAR), biaya dalam mono, perkiraan hari kirim, dan etd. Teks janji kirim per kelas (jendela jam untuk INSTANT, cut-off untuk REGULAR) ada di dalam opsi, bukan di footnote (SHP-11, SHP-16).
+7. Pengiriman: radio group dengan legend. Kurir reguler termurah sudah terpilih saat tarif muncul (CHK-12). Tiap opsi menampilkan kurir + layanan, kelas (INSTANT atau REGULAR), biaya dalam mono, perkiraan hari kirim, dan etd. Teks janji kirim per kelas (jendela jam untuk INSTANT, cut-off untuk REGULAR) ada di dalam opsi, bukan di footnote (SHP-11, SHP-16).
 8. Catatan "berat sudah termasuk kemasan" (SHP-13) terlihat di section pengiriman tanpa perlu diklik.
 9. Opsi tarif cadangan (`is_fallback`) diberi label dari setting. Jika `need_manual_confirmation` true, tampil tombol WhatsApp dan submit tidak aktif (SHP-06).
 10. Voucher: input dan tombol "Pakai" (min 44 px). Kode valid menambah baris diskon di ringkasan. Kode tidak valid menampilkan alasan spesifik sesuai DSC-03: tidak ada, nonaktif, belum mulai, kedaluwarsa, di bawah minimum, kuota habis, atau batas pemakaian.
-11. Ringkasan: daftar item (nama, gram, qty, total baris), subtotal, diskon (tidak tampil jika 0), ongkir, total. Tidak ada baris kode unik di checkout (ASUMSI).
+11. Ringkasan: daftar item (foto kecil, nama, gram, qty, total baris; CHK-11), subtotal, diskon (tidak tampil jika 0), ongkir, total. Tidak ada baris kode unik di checkout (ASUMSI). Di bawah total ada kalimat cara bayar: transfer bank manual dan kode unik (rentang umum dari server) ditambahkan saat order dibuat (CHK-10).
 12. Captcha: slot berlabel di atas tombol submit. Submit tidak aktif sebelum token captcha ada (ASUMSI). Dalam mode fake, slot menampilkan placeholder bertulisan, bukan area kosong.
 13. Tombol "Buat Pesanan" lebar penuh di mobile, `min-h-12`. Saat submit: tombol tidak aktif, status loading tampil, dan klik kedua tidak membuat pesanan kedua (E-04, CHK-05).
 14. State error dan kosong: banner toko tutup (CHK-09); "kuota hari ini penuh" (CAP-03); daftar kekurangan stok dengan nama produk dan sisa (out_of_stock); "coba lagi dalam N detik" (rate_limited). Keranjang kosong: form tidak tampil, ada pesan dan tautan ke `/coffee`. Tanpa JS: pesan "perlu JavaScript" tampil dan layout tidak rusak.
@@ -87,7 +87,7 @@ Screenshot yang diambil:
 - 390, `/id`, semua label dan pesan error (cek teks tidak terpotong).
 - 1280, keranjang kosong.
 
-Tidak boleh tampil di checkout: rekening bank, kode unik, API key atau token, koordinat mentah, ID internal, data pembeli lain, atau angka kuota harian selain pesan penuh.
+Tidak boleh tampil di checkout: rekening bank, nilai kode unik sebuah order (hanya penjelasan dan rentang umumnya, CHK-10), API key atau token, koordinat mentah, ID internal, data pembeli lain, atau angka kuota harian selain pesan penuh.
 
 ### Halaman 2: Konfirmasi pembayaran (`/{lang}/order/{token}`, state AWAITING_PAYMENT, PAYMENT_REVIEW, EXPIRED)
 
@@ -189,7 +189,7 @@ Tidak boleh tampil di cek pesanan: daftar pesanan, petunjuk yang membedakan nomo
 - A5. Rekening bank disembunyikan setelah pembayaran (PAID dan seterusnya). OpenAPI mengembalikannya di semua state.
 - A6. PAYMENT_REVIEW tetap menampilkan rekening dan nominal.
 - A7. EXPIRED: tombol klaim dan rekening tidak tampil; ada teks kontak WhatsApp. PAY-13 hanya menyebut alert di sisi admin.
-- A8. Kode unik tidak tampil di checkout; hanya di halaman pembayaran setelah order dibuat.
+- A8. Nilai kode unik tidak tampil di checkout; di sana hanya penjelasan dan rentang umumnya (CHK-10). Nilainya ada di halaman pembayaran setelah order dibuat.
 - A9. Submit checkout tidak aktif sebelum token captcha ada; dalam mode fake tampil placeholder.
 - A10. Ringkasan checkout memakai panel kotak (seperti cart); section form memakai hairline.
 - A11. Section checkout diberi nomor 01–03 dalam mono.

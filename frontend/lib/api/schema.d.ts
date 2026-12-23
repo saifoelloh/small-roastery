@@ -1105,6 +1105,11 @@ export interface components {
             pirt_number: string;
             /** @description Shown as the packaging note (SHP-13); the frontend composes the localized sentence */
             packaging_tare_g: number;
+            /** @description The usual range of the unique code added to the transfer amount (PAY-01, CHK-10). A rare fallback range exists and is not exposed. */
+            unique_code_range: {
+                min: number;
+                max: number;
+            };
             shipping_promise: {
                 instant: {
                     window_start: string;

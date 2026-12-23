@@ -278,6 +278,39 @@ func TestPublicStore(t *testing.T) { // NFR-07, ADM-05
 			t.Fatalf("promise text = %q / %q", sp.Instant.Text, sp.Regular.Text)
 		}
 	})
+	t.Run("[CHK-10] it carries the primary unique-code range (default 101-999), follows settings, and hides the fallback range", func(t *testing.T) {
+		get := func() (int, int, string) {
+			rec := e.do("GET", "/api/store", "", nil, nil)
+			var m struct {
+				Range *struct {
+					Min int `json:"min"`
+					Max int `json:"max"`
+				} `json:"unique_code_range"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &m); err != nil {
+				t.Fatal(err)
+			}
+			if m.Range == nil {
+				t.Fatalf("unique_code_range missing: %s", rec.Body)
+			}
+			return m.Range.Min, m.Range.Max, rec.Body.String()
+		}
+		if lo, hi, _ := get(); lo != 101 || hi != 999 {
+			t.Fatalf("default range = %d-%d, want 101-999", lo, hi)
+		}
+		if rec := e.put(t, `{"unique_code_range":{"min":201,"max":899,"extended_min":1201,"extended_max":1899}}`); rec.Code != 200 {
+			t.Fatal(rec.Body)
+		}
+		lo, hi, body := get()
+		if lo != 201 || hi != 899 {
+			t.Fatalf("range = %d-%d, want 201-899", lo, hi)
+		}
+		for _, hidden := range []string{"extended", "1201", "1899"} {
+			if strings.Contains(body, hidden) {
+				t.Fatalf("public store leaks the fallback range (%q): %s", hidden, body)
+			}
+		}
+	})
 	t.Run("[CAP-03] daily_cap_full follows the quota hook", func(t *testing.T) {
 		get := func() bool {
 			var m struct {

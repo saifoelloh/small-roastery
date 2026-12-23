@@ -934,7 +934,13 @@ type PublicStore struct {
 			Text     string `json:"text"`
 		} `json:"regular"`
 	} `json:"shipping_promise"`
-	StoreOpen      bool   `json:"store_open"`
+	StoreOpen bool `json:"store_open"`
+
+	// UniqueCodeRange The usual range of the unique code added to the transfer amount (PAY-01, CHK-10). A rare fallback range exists and is not exposed.
+	UniqueCodeRange struct {
+		Max int `json:"max"`
+		Min int `json:"min"`
+	} `json:"unique_code_range"`
 	WhatsappNumber string `json:"whatsapp_number"`
 }
 

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
-import { expect, type APIRequestContext } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 export type Variant = { id: string; weight_g: number; price_idr: number; is_active: boolean };
 export type Product = { id: string; slug: string; name: string; available: boolean; variants: Variant[] };
@@ -24,6 +24,15 @@ export function png(slug: string) {
   ihdr[9] = 2;
   const row = Buffer.concat([Buffer.from([0]), createHash("sha1").update(slug).digest().subarray(0, 9)]);
   return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(row)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+/** Answers the checkout area search with the real areas, each carrying `postal.current` (null: the area has no postal code). */
+export async function stubAreaPostal(page: Page, postal: { current: string | null }) {
+  await page.route("**/api/shipping/areas*", async (route) => {
+    const res = await route.fetch();
+    const body = (await res.json()) as { items: Record<string, unknown>[] };
+    await route.fulfill({ response: res, json: { items: body.items.map((a) => ({ ...a, postal_code: postal.current })) } });
+  });
 }
 
 export async function csrf(request: APIRequestContext) {

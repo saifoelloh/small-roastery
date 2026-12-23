@@ -1,10 +1,11 @@
 "use client";
 
 import type { CartItem } from "@/lib/cart";
-import { displayTotal, type VoucherReason } from "@/lib/checkout";
+import { displayTotal, transferNote, type PublicStore, type VoucherReason } from "@/lib/checkout";
 import { formatRupiah } from "@/lib/format";
 import type { Dict } from "@/lib/i18n/dict";
 import { fmt, type Locale } from "@/lib/i18n";
+import { ProductImage } from "../product-image";
 import { inputCls, labelCls, mono } from "./ui";
 
 export type VoucherState = { code: string; status: "checking" | "valid" | "invalid" | "unavailable"; discount: number; reason?: VoucherReason };
@@ -13,6 +14,7 @@ export function OrderSummary({
   lang,
   t,
   items,
+  store,
   subtotal,
   shipping,
   voucher,
@@ -24,6 +26,7 @@ export function OrderSummary({
   lang: Locale;
   t: Dict["checkout"];
   items: CartItem[];
+  store: PublicStore | null;
   subtotal: number;
   shipping: number | null;
   voucher: VoucherState | null;
@@ -40,8 +43,11 @@ export function OrderSummary({
       <h2 id="summary-h" className="font-serif text-xl font-semibold text-bean">{t.summaryTitle}</h2>
       <ul className="divide-y divide-sand border-y border-sand">
         {items.map((i) => (
-          <li key={i.variantId} className="flex items-baseline justify-between gap-3 py-2 text-sm">
-            <span className="min-w-0 text-bean">{fmt(t.summaryItem, { name: i.name, weight: i.weight_g, qty: i.qty })}</span>
+          <li key={i.variantId} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <div className="w-14 shrink-0">
+              <ProductImage src={i.image} alt="" sizes="56px" fallback="" />
+            </div>
+            <span className="min-w-0 flex-1 text-bean">{fmt(t.summaryItem, { name: i.name, weight: i.weight_g, qty: i.qty })}</span>
             <span className={`${mono} shrink-0 text-bean`}>{money(i.qty * i.unit_price_idr)}</span>
           </li>
         ))}
@@ -114,7 +120,7 @@ export function OrderSummary({
           <dd className={`${mono} text-lg font-medium text-bean`}>{money(displayTotal(subtotal, discount, shipping ?? 0))}</dd>
         </div>
       </dl>
-      <p className="text-xs text-muted">{t.totalNote}</p>
+      <p className="text-sm text-bean">{transferNote(store, t, lang)}</p>
     </aside>
   );
 }

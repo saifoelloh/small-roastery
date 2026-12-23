@@ -2258,6 +2258,21 @@ components:
           type: integer
           minimum: 0
           description: Shown as the packaging note (SHP-13); the frontend composes the localized sentence
+        unique_code_range:
+          type: object
+          description: The usual range of the unique code added to the transfer amount (PAY-01, CHK-10). A rare fallback range exists and is not exposed.
+          properties:
+            min:
+              type: integer
+              minimum: 1
+              maximum: 9999
+            max:
+              type: integer
+              minimum: 1
+              maximum: 9999
+          required:
+          - min
+          - max
         shipping_promise:
           type: object
           properties:
@@ -2318,6 +2333,7 @@ components:
       - whatsapp_number
       - pirt_number
       - packaging_tare_g
+      - unique_code_range
       - shipping_promise
     OrderCustomer:
       type: object
