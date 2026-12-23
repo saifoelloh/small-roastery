@@ -45,18 +45,26 @@ P0 = jalur kritis checkout -> kirim. P1 = perlu sebelum rilis. P2 = sesudahnya.
 - [x] W3-G Review dari sisi pengguna, 4 penilai: `docs/ux-review-2026-12-23.md` (bernomor, menunggu pilihan owner; belum ada kode yang diubah dari temuannya).
 - [x] W3-E gate penuh + mutation uang/stok + review akhir (P0). Sisa merah: `make traceability` untuk NFR-01/02 dan NTF-06 (butuh server).
 
-## State (2026-12-23 pagi)
-- Semua sudah di-commit di `master`, belum di-push; CI belum pernah jalan.
-- Gate terakhir: backend `-race` 24 paket, vitest 418, Playwright penuh (372 lolos + 1 kasus yang diperbaiki lalu diulang bersama 47 spec terkait).
-- Alat: `scripts/dev/gotest.sh <repo-root> [pkg...]`, `scripts/dev/e2e.sh [spec...]` (satu proses e2e pada satu waktu). Jangan bikin container testcontainers.
-- Disk laptop hampir penuh: mutation run butuh `go clean -cache` antar paket dan pengawas disk, kalau tidak Postgres lokal ikut terancam.
-- Migrasi: inventori 00100-199, diskon 00200-299, order 00300-399 (sampai 00305), adapter 00500-599.
+## State (2026-12-23 siang, dihentikan atas permintaan owner)
+- Commit lokal terakhir: `284d782` (FAQ satu terbuka), `beb4178` (roast level dan "roasted N days ago" dihapus, migrasi 00600), `984195a` (checkout CHK-10..13 + pin dihapus saat area ganti). Belum di-push; CI belum pernah jalan.
+- Tree bersih kecuali `mutants.sh`, `mutate.sh` (lama, jangan di-commit).
+- Gate terakhir: Playwright penuh 394, lalu checkout + numeric 62 setelah fix pin; vitest 434; `make lint` OK; backend `-race` semua paket di perubahan roast level, `httpserver` + `settings` di perubahan checkout.
+- Demo lokal mati dan DB demo sudah dihapus. Nyalakan lagi: skill `small-roastery-frontend-verification`, `scripts/demo-stack.sh` (web 127.0.0.1:3100, API 18080).
+- Alat: `scripts/dev/gotest.sh <repo-root> [pkg...]`, `scripts/dev/e2e.sh [spec...]` (satu run sekaligus). Jangan bikin container testcontainers.
+- Disk laptop hampir penuh: e2e butuh sekitar 1,3 GB bebas; `go clean -cache` di `backend/` sesudahnya. Cache lain hanya dihapus kalau owner setuju.
+- Migrasi: inventori 00100-199, diskon 00200-299, order 00300-399 (sampai 00305), adapter 00500-599, 00600 (hapus roast level).
 
 ## CARA LANJUT
-1. Owner memilih dari `docs/ux-review-2026-12-23.md` (saran: semua A dulu).
-2. Owner memutuskan pangkas/ekstrak kode (sekitar 550 baris backend, 700 frontend); helper test `internal/testutil/pg.go` menggantung saat test gagal dengan transaksi terbuka.
-3. Sebelum rilis: HTTPS, backup, SPF/DKIM, isi halaman kebijakan, nama brand dan domain, foto produk, kredensial asli Biteship/email/Turnstile (LIVE-01..03).
-4. Blog (BLG-01..08) setelah rilis.
+1. Tanggal sangrai hanya untuk backoffice (disetujui owner 2026-12-23, BELUM dikerjakan; agent dihentikan sebelum mengubah file). Owner menempel label tanggal sangrai di kemasan saat kirim.
+   - Hapus dari yang dilihat pembeli: halaman produk (`formatRoastDate`), field publik `roast_date` (openapi `PublicProduct`), email order (`notify/email.go`, `checkout/service.go`), copy home en/id yang bilang tanggal selalu ditampilkan (ganti: tercantum di label kemasan).
+   - Tambah di admin detail pesanan: tanggal sangrai per item (bisa lebih dari satu batch). Pakai schema khusus admin, bukan `OrderItemView` yang dipakai halaman pembeli; query `OrderItemRoastDates`; batch yang sudah dilepas jangan muncul; format pakai `formatShipDate` di `lib/admin-dashboard.ts`.
+   - Ubah PRD CAT-04, CAT-09, NFR-08 (v0.12); balikkan `e2e/roast-date.spec.ts`.
+2. Pin peta kurir instan (disetujui): Leaflet + OpenStreetMap, titik tampil di admin. SHP-10 minta pin peta, sekarang baru tombol "Use my location".
+3. Nyalakan demo lagi untuk owner.
+4. Sisa `docs/ux-review-2026-12-23.md` menunggu pilihan owner (saran: semua A). Dari daftar itu yang sudah: B3, dan bagian "pilih termurah" di B6.
+5. Menunggu owner: pangkas/ekstrak kode (sekitar 550 baris backend, 700 frontend); helper test `internal/testutil/pg.go` menggantung saat test gagal dengan transaksi terbuka.
+6. Sebelum rilis: HTTPS, backup, SPF/DKIM, isi halaman kebijakan, nama brand dan domain, foto produk, kredensial asli Biteship/email/Turnstile (LIVE-01..03).
+7. Blog (BLG-01..08) setelah rilis. Payment gateway tidak dulu (BRD B1: tanpa fee).
 - CR-14 [FE regresi] Dashboard baru menghapus kartu "What needs doing" (peringatan produk tanpa foto + "Daily workflow") dan dua test lamanya (`admin-shell.spec` dan `a11y.spec` Soon badges). ADM-03 dan docs/ux.md:18 terpenuhi oleh dashboard baru, tapi penghapusan test itu tidak disetujui owner: putuskan pulihkan peringatan "produk tanpa foto" (butuh data produk di dashboard) atau terima penghapusannya.
 
 ## Alur wave (disepakati owner)
