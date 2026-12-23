@@ -157,7 +157,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <h2 id="faq-title" className={`${h2} md:col-span-4`}>{t.home.faqTitle}</h2>
           <div className="divide-y divide-sand border-y border-sand md:col-span-8">
             {t.home.faq.map((it) => (
-              <details key={it.q} className="group">
+              <details key={it.q} name="faq" className="group">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 font-medium text-bean">
                   {it.q}
                   <ChevronDown aria-hidden size={18} className="shrink-0 text-muted transition-transform group-open:rotate-180" />
