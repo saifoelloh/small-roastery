@@ -300,7 +300,7 @@ func TestNTF01_DiscountLineOnlyWhenPositive(t *testing.T) {
 	d.Discount = 0
 	_ = e.n.SendOrderCreated(context.Background(), d)
 	g := e.m.Sent()
-	if !strings.Contains(g[0].TextBody, "Diskon: -Rp 10.000") || !strings.Contains(g[0].HTMLBody, "Diskon: -Rp 10.000") {
+	if !strings.Contains(g[0].TextBody, "Diskon: -Rp 10.000") || !strings.Contains(g[0].HTMLBody, ">Diskon</td>") || !strings.Contains(g[0].HTMLBody, ">-Rp 10.000</td>") {
 		t.Errorf("discount missing: %s", g[0].TextBody)
 	}
 	if strings.Contains(g[1].TextBody, "Diskon") || strings.Contains(g[1].HTMLBody, "Diskon") {

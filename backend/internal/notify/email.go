@@ -2,6 +2,7 @@ package notify
 
 import (
 	"bytes"
+	_ "embed"
 	"fmt"
 	htmltpl "html/template"
 	"strconv"
@@ -113,7 +114,7 @@ const (
 )
 
 type copyText struct {
-	Subject, Intro string
+	Subject, Title, Intro string
 }
 
 var labelSet = map[string]labels{
@@ -125,16 +126,16 @@ var labelSet = map[string]labels{
 
 var copySet = map[string]map[string]copyText{
 	"id": {
-		KindOrderCreated:    {"Pesanan %s diterima", "Terima kasih, pesanan kamu sudah kami terima. Selesaikan pembayaran sebelum batas waktu."},
-		KindPaymentReceived: {"Pembayaran pesanan %s diterima", "Pembayaran kamu sudah kami terima. Pesanan segera kami proses."},
-		KindShipped:         {"Pesanan %s dikirim", "Pesanan kamu sudah dikirim."},
-		KindExpired:         {"Pesanan %s kedaluwarsa", "Pesanan ini kedaluwarsa karena pembayaran belum diterima sebelum batas waktu."},
+		KindOrderCreated:    {"Pesanan %s diterima", "Pesanan diterima", "Terima kasih, pesanan kamu sudah kami terima. Selesaikan pembayaran sebelum batas waktu."},
+		KindPaymentReceived: {"Pembayaran pesanan %s diterima", "Pembayaran diterima", "Pembayaran kamu sudah kami terima. Pesanan segera kami proses."},
+		KindShipped:         {"Pesanan %s dikirim", "Pesanan dikirim", "Pesanan kamu sudah dikirim."},
+		KindExpired:         {"Pesanan %s kedaluwarsa", "Pesanan kedaluwarsa", "Pesanan ini kedaluwarsa karena pembayaran belum diterima sebelum batas waktu."},
 	},
 	"en": {
-		KindOrderCreated:    {"Order %s received", "Thank you, we received your order. Please complete payment before the deadline."},
-		KindPaymentReceived: {"Payment received for order %s", "Payment received. We are now processing your order."},
-		KindShipped:         {"Order %s has shipped", "Your order has shipped."},
-		KindExpired:         {"Order %s expired", "This order expired because payment was not received before the deadline."},
+		KindOrderCreated:    {"Order %s received", "Order received", "Thank you, we received your order. Please complete payment before the deadline."},
+		KindPaymentReceived: {"Payment received for order %s", "Payment received", "Payment received. We are now processing your order."},
+		KindShipped:         {"Order %s has shipped", "Order shipped", "Your order has shipped."},
+		KindExpired:         {"Order %s expired", "Order expired", "This order expired because payment was not received before the deadline."},
 	},
 }
 
@@ -142,7 +143,7 @@ type viewItem struct{ Name, Qty, Unit, Total, Weight string }
 
 type view struct {
 	L                                         labels
-	Intro, Name, Number                       string
+	Lang, Title, Intro, Name, Number          string
 	Items                                     []viewItem
 	Subtotal, Discount, Shipping, Code, Total string
 	HasDiscount                               bool
@@ -155,7 +156,7 @@ type view struct {
 func buildView(kind string, d OrderEmailData, lang string) view {
 	L := labelSet[lang]
 	v := view{
-		L: L, Intro: copySet[lang][kind].Intro, Name: d.CustomerName, Number: d.OrderNumber,
+		L: L, Lang: lang, Title: copySet[lang][kind].Title, Intro: copySet[lang][kind].Intro, Name: d.CustomerName, Number: d.OrderNumber,
 		Subtotal: FormatRupiah(d.Subtotal, lang), Discount: FormatRupiah(d.Discount, lang),
 		Shipping: FormatRupiah(d.Shipping, lang), Code: FormatRupiah(d.UniqueCode, lang),
 		Total: FormatRupiah(d.TransferAmount, lang), HasDiscount: d.Discount > 0,
@@ -205,21 +206,11 @@ const textSrc = `{{.L.Hi}} {{.Name}},
 {{.L.Footer}}
 `
 
-const htmlSrc = `<p>{{.L.Hi}} {{.Name}},</p>
-<p>{{.Intro}}</p>
-<h2>{{.L.Item}} {{.Number}}</h2>
-<ul>{{range .Items}}<li>{{.Name}} x{{.Qty}} @ {{.Unit}} = {{.Total}}{{if .Weight}}<br>{{$.L.NetWeight}}: {{.Weight}}{{end}}</li>{{end}}</ul>
-{{if .ShowInfo}}<p>{{.L.Storage}}: {{.L.StorageText}}{{if .Pirt}}<br>{{.L.Pirt}}: {{.Pirt}}{{end}}</p>{{end}}
-<p>{{.L.Subtotal}}: {{.Subtotal}}<br>
-{{if .HasDiscount}}{{.L.Discount}}: -{{.Discount}}<br>{{end}}{{.L.Shipping}}: {{.Shipping}}<br>
-{{.L.UniqueCode}}: {{.Code}}<br>
-<strong>{{.L.Total}}: {{.Total}}</strong></p>
-{{if .ShowPay}}<p>{{.L.PayTo}}: {{.Bank}} {{.Account}} ({{.Holder}})<br>
-{{.L.PayBefore}}: {{.Expires}}<br>{{.L.ExactNote}}</p>{{end}}
-{{if .ShowShip}}<p>{{.L.Courier}}: {{.Courier}}<br>{{.L.Receipt}}: {{.Resi}}</p>{{end}}
-{{if .ShowTrack}}<p><a href="{{.TrackURL}}">{{.L.Track}}</a></p>{{end}}
-<p>{{.L.Footer}}</p>
-`
+// htmlSrc mirrors the storefront: palette of frontend/app/globals.css, the shop name of lib/site.ts, inline
+// styles and no external resources, because mail clients strip or block them.
+//
+//go:embed email.html
+var htmlSrc string
 
 var (
 	textT = texttpl.Must(texttpl.New("t").Parse(textSrc))
