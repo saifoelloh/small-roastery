@@ -19,6 +19,8 @@
     "@tiptap/pm": "3.35.3",
     "@tiptap/react": "3.35.3",
     "@tiptap/starter-kit": "3.35.3",
+    "@types/leaflet": "1.9.23",
+    "leaflet": "1.9.4",
     "lucide-react": "1.94.0",
     "next": "16.5.3",
     "react": "19.3.1",

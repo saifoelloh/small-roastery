@@ -9,6 +9,7 @@ import { type AdminOrder, displayPhone, formatAdminTime } from "@/lib/admin-orde
 import { formatShipDate } from "@/lib/admin-dashboard";
 import { whatsappLink } from "@/lib/checkout";
 import { formatGrams, formatRupiah } from "@/lib/format";
+import { formatPoint, mapLink } from "@/lib/map-pin";
 import { fmt } from "@/lib/i18n";
 import { useT } from "../../i18n";
 import { ghostBtn } from "../inventory-ui";
@@ -86,6 +87,8 @@ export function OrderDetail({ id }: { id: string }) {
   }
 
   const rp = (n: number) => formatRupiah(n, lang);
+  const { dest_lat: lat, dest_lng: lng } = order.address;
+  const pin = typeof lat === "number" && typeof lng === "number" ? { lat, lng } : null;
   const time = (iso: string | null | undefined) => formatAdminTime(iso, lang);
   const updated = (next: AdminOrder, message: string) => {
     flushSync(() => {
@@ -187,6 +190,12 @@ export function OrderDetail({ id }: { id: string }) {
             <h2 id="addr" className={h2}>{d.address}</h2>
             <p className="whitespace-pre-wrap break-words text-bean">{order.address.text}</p>
             <p className="text-sm text-muted">{d.postal} <span className={mono}>{order.address.postal_code}</span></p>
+            {pin && (
+              <p className="text-sm text-muted">
+                {d.pin} <span data-testid="order-pin" className={mono}>{formatPoint(pin)}</span>{" "}
+                <a href={mapLink(pin)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-clay underline">{d.openMap}</a>
+              </p>
+            )}
             <p ref={noticeRef} tabIndex={-1} role="status" className={`text-sm text-green-800 outline-none ${notice ? "" : "hidden"}`}>{notice}</p>
             {editing === "address" ? (
               <AddressForm order={order} onSaved={updated} onCancel={() => flushSync(() => setEditing(null))} />

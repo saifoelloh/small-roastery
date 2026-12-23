@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -7,6 +8,7 @@ import { cartStore, subtotal } from "@/lib/cart";
 import { announcementFor } from "@/lib/announcement";
 import { type InputKind, guardInput } from "@/lib/number-input";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/checkout-draft";
+import { toPoint, type Point } from "@/lib/map-pin";
 import { ShopError, createOrder, fetchStore, getRates, validateVoucher } from "@/lib/api/checkout";
 import {
   FAKE_CAPTCHA_TOKEN,
@@ -35,9 +37,11 @@ import { Section, TextField, labelCls } from "./ui";
 import { useCart } from "../use-cart";
 
 const EMPTY: Values = { name: "", phone: "", email: "", address: "", postal: "", note: "" };
+const pinBtn = "inline-flex min-h-11 items-center rounded-lg border border-sand bg-white px-4 text-sm font-medium text-bean hover:border-bean disabled:opacity-60";
 const FIELD_ID: Record<string, string> = { name: "name", phone: "phone", email: "email", area: "area-q", address: "address", postal: "postal", shipping: "shipping-group", note: "note" };
 
-type Pin = { status: "idle" | "locating" | "denied" } | { status: "set"; lat: number; lng: number };
+// Leaflet is fetched only when the buyer opens the map.
+const PinMap = dynamic(() => import("./pin-map"), { ssr: false, loading: () => <div aria-hidden className="h-72 w-full rounded-lg border border-sand bg-surface" /> });
 
 export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] }) {
   const router = useRouter();
@@ -46,7 +50,9 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   const [store, setStore] = useState<PublicStore | null>(null);
   const [values, setValues] = useState<Values>(restored?.values ?? EMPTY);
   const [area, setArea] = useState<ShippingArea | null>(restored?.area ?? null);
-  const [pin, setPin] = useState<Pin>({ status: "idle" });
+  const [pin, setPin] = useState<Point | null>(null);
+  const [geo, setGeo] = useState<"idle" | "locating" | "denied">("idle");
+  const [mapOpen, setMapOpen] = useState(false);
   const [rates, setRates] = useState<RatesState>({ status: "idle" });
   const [ratesTick, setRatesTick] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -63,12 +69,14 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   const inFlight = useRef(false);
   const key = useRef<ReturnType<typeof keyHolder>>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  // A location answer that arrives after the area changed belongs to the old area and is dropped (SHP-10).
+  const geoRun = useRef(0);
   // The courier the buyer chose themselves; an automatic pick is not kept (CHK-12).
   const picked = useRef<string | null>(null);
 
   const itemsKey = useMemo(() => items.map((i) => `${i.variantId}:${i.qty}`).join(","), [items]);
   const cartItems = useMemo(() => items.map((i) => ({ variant_id: i.variantId, qty: i.qty })), [items]);
-  const coords = pin.status === "set" ? { lat: pin.lat, lng: pin.lng } : null;
+  const coords = pin;
   const coordsKey = coords ? `${coords.lat},${coords.lng}` : "";
 
   useEffect(() => {
@@ -226,11 +234,17 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   }
 
   function usePin() {
-    if (!("geolocation" in navigator)) return setPin({ status: "denied" });
-    setPin({ status: "locating" });
+    if (!("geolocation" in navigator)) return setGeo("denied");
+    const run = ++geoRun.current;
+    setGeo("locating");
     navigator.geolocation.getCurrentPosition(
-      (p) => setPin({ status: "set", lat: Math.round(p.coords.latitude * 1e5) / 1e5, lng: Math.round(p.coords.longitude * 1e5) / 1e5 }),
-      () => setPin({ status: "denied" }),
+      (p) => {
+        if (run !== geoRun.current) return;
+        const pt = toPoint(p.coords.latitude, p.coords.longitude);
+        if (pt) setPin(pt);
+        setGeo(pt ? "idle" : "denied");
+      },
+      () => run === geoRun.current && setGeo("denied"),
       { timeout: 10000, maximumAge: 60000 },
     );
   }
@@ -358,7 +372,9 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
               area={area}
               onPick={(a) => {
                 setArea(a);
-                setPin({ status: "idle" }); // the pin was set for the previous area (SHP-10)
+                setPin(null); // the pin was set for the previous area (SHP-10)
+                setGeo("idle");
+                geoRun.current++;
                 setSelected(null);
                 setRates({ status: "idle" });
                 setValues((v) => ({ ...v, postal: "" }));
@@ -380,20 +396,32 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
                 <p className={labelCls}>{t.pinTitle}</p>
                 <p id="pin-hint" className="text-xs text-muted">{t.pinHint}</p>
                 <div className="flex flex-wrap items-center gap-3">
-                  {pin.status === "set" ? (
-                    <>
-                      <p role="status" className="text-sm text-bean">{t.pinSet}</p>
-                      <button type="button" onClick={() => setPin({ status: "idle" })} className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-bean underline hover:text-clay">
-                        {t.pinRemove}
-                      </button>
-                    </>
-                  ) : (
-                    <button type="button" onClick={usePin} disabled={pin.status === "locating"} aria-describedby="pin-hint" className="inline-flex min-h-11 items-center rounded-lg border border-sand bg-white px-4 text-sm font-medium text-bean hover:border-bean disabled:opacity-60">
-                      {pin.status === "locating" ? t.pinLocating : t.pinUse}
+                  <button type="button" onClick={usePin} disabled={geo === "locating"} aria-describedby="pin-hint" className={pinBtn}>
+                    {geo === "locating" ? t.pinLocating : t.pinUse}
+                  </button>
+                  <button type="button" onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen} aria-controls="pin-map" className={pinBtn}>
+                    {mapOpen ? t.pinMapHide : t.pinMap}
+                  </button>
+                  {pin && (
+                    <button type="button" onClick={() => setPin(null)} className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-bean underline hover:text-clay">
+                      {t.pinRemove}
                     </button>
                   )}
                 </div>
-                {pin.status === "denied" && <p role="status" className="text-sm text-muted">{t.pinDenied}</p>}
+                {pin && <p role="status" className="text-sm text-bean">{t.pinSet}</p>}
+                {geo === "denied" && <p role="status" className="text-sm text-muted">{t.pinDenied}</p>}
+                {mapOpen && (
+                  <div id="pin-map">
+                    <PinMap
+                      t={t}
+                      pin={pin}
+                      onPick={(p) => {
+                        setPin(p);
+                        setGeo("idle");
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </Section>

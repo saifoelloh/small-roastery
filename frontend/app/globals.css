@@ -53,3 +53,7 @@ body {
 /* Cek Pesanan: the radio choice decides which verification field shows, so it also works without JavaScript. */
 .lookup-form:has(input[name="method"][value="phone"]:checked) .lookup-email,
 .lookup-form:not(:has(input[name="method"][value="phone"]:checked)) .lookup-phone { display: none; }
+
+/* Checkout pin map (Leaflet): 44px zoom buttons, attribution readable on tiles. */
+.pin-map.leaflet-container .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+.pin-map.leaflet-container .leaflet-control-attribution a { color: var(--color-clay-dark); }
