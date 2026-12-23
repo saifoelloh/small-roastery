@@ -13,35 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const batchRoastDates = `-- name: BatchRoastDates :many
-SELECT id, roast_date FROM roast_batches WHERE id = ANY($1::uuid[])
-`
-
-type BatchRoastDatesRow struct {
-	ID        uuid.UUID
-	RoastDate pgtype.Date
-}
-
-func (q *Queries) BatchRoastDates(ctx context.Context, ids []uuid.UUID) ([]BatchRoastDatesRow, error) {
-	rows, err := q.db.Query(ctx, batchRoastDates, ids)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []BatchRoastDatesRow
-	for rows.Next() {
-		var i BatchRoastDatesRow
-		if err := rows.Scan(&i.ID, &i.RoastDate); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const checkoutVariants = `-- name: CheckoutVariants :many
 SELECT v.id AS variant_id, v.product_id, v.weight_g, v.price_idr, v.is_active AS variant_active,
        p.name AS product_name, p.is_active AS product_active, p.is_archived

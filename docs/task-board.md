@@ -55,10 +55,8 @@ P0 = jalur kritis checkout -> kirim. P1 = perlu sebelum rilis. P2 = sesudahnya.
 - Migrasi: inventori 00100-199, diskon 00200-299, order 00300-399 (sampai 00305), adapter 00500-599, 00600 (hapus roast level).
 
 ## CARA LANJUT
-1. Tanggal sangrai hanya untuk backoffice (disetujui owner 2026-12-23, BELUM dikerjakan; agent dihentikan sebelum mengubah file). Owner menempel label tanggal sangrai di kemasan saat kirim.
-   - Hapus dari yang dilihat pembeli: halaman produk (`formatRoastDate`), field publik `roast_date` (openapi `PublicProduct`), email order (`notify/email.go`, `checkout/service.go`), copy home en/id yang bilang tanggal selalu ditampilkan (ganti: tercantum di label kemasan).
-   - Tambah di admin detail pesanan: tanggal sangrai per item (bisa lebih dari satu batch). Pakai schema khusus admin, bukan `OrderItemView` yang dipakai halaman pembeli; query `OrderItemRoastDates`; batch yang sudah dilepas jangan muncul; format pakai `formatShipDate` di `lib/admin-dashboard.ts`.
-   - Ubah PRD CAT-04, CAT-09, NFR-08 (v0.12); balikkan `e2e/roast-date.spec.ts`.
+1. SELESAI, belum di-commit: tanggal sangrai hanya untuk backoffice (PRD v0.12). Gate: backend `-race` semua paket, `make lint`, gen-check, vitest 431, Playwright penuh 393. Sisa kecil: `catalog.Stock.RoastDate` tidak lagi dibaca produksi (dipertahankan karena test inventori memakainya).
+   - Email dicek lewat Mailpit (`docker start mailpit`, UI 127.0.0.1:8025) memakai pengirim sementara di test. App belum punya adapter SMTP (LIVE-02); HTML email masih polos.
 2. Pin peta kurir instan (disetujui): Leaflet + OpenStreetMap, titik tampil di admin. SHP-10 minta pin peta, sekarang baru tombol "Use my location".
 3. Nyalakan demo lagi untuk owner.
 4. Sisa `docs/ux-review-2026-12-23.md` menunggu pilihan owner (saran: semua A). Dari daftar itu yang sudah: B3, dan bagian "pilih termurah" di B6.

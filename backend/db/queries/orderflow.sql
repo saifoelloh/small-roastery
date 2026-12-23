@@ -28,12 +28,13 @@ UPDATE daily_order_counter SET count = count - 1 WHERE cap_date = $1 AND count >
 SELECT * FROM orders WHERE id = $1;
 
 -- name: ListOrderItemRoastDates :many
--- One row per allocation; roast_date is NULL while the batch is not roasted.
-SELECT a.order_item_id, b.roast_date
+-- Allocation rows outlive an expiry, so orders whose stock was released are filtered out.
+SELECT DISTINCT a.order_item_id, b.roast_date
 FROM order_item_allocations a
 JOIN order_items i ON i.id = a.order_item_id
+JOIN orders o ON o.id = i.order_id
 JOIN roast_batches b ON b.id = a.batch_id
-WHERE i.order_id = $1
+WHERE i.order_id = $1 AND b.roast_date IS NOT NULL AND o.status NOT IN ('EXPIRED', 'REFUND_REQUIRED', 'REFUNDED')
 ORDER BY a.order_item_id, b.roast_date;
 
 -- name: ListOrderItems :many

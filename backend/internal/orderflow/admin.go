@@ -47,6 +47,12 @@ type AdminTimelineEntry struct {
 	Note string
 }
 
+// AdminItem adds what the owner writes on the package label.
+type AdminItem struct {
+	ViewItem
+	RoastDates []time.Time
+}
+
 // AdminOrder is the full, unmasked order for the admin (the buyer's note and notes of every transition included).
 type AdminOrder struct {
 	ID                                        uuid.UUID
@@ -56,7 +62,7 @@ type AdminOrder struct {
 	Address, PostalCode, DestinationAreaID    string
 	DestLat, DestLng                          *float64
 	Note                                      *string
-	Items                                     []ViewItem
+	Items                                     []AdminItem
 	TotalWeightG                              int
 	SubtotalIDR, DiscountIDR, ShippingCostIDR int64
 	UniqueCode                                int

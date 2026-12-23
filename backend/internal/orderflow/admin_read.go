@@ -73,8 +73,17 @@ func (s *Service) adminView(ctx context.Context, q *dbgen.Queries, id uuid.UUID)
 	if a.AmountDuplicates == nil {
 		a.AmountDuplicates = []DuplicateRef{}
 	}
+	roasts, err := q.ListOrderItemRoastDates(ctx, id)
+	if err != nil {
+		return AdminOrder{}, fmt.Errorf("orderflow: load roast dates: %w", err)
+	}
+	dates := map[uuid.UUID][]time.Time{}
+	for _, r := range roasts {
+		dates[r.OrderItemID] = append(dates[r.OrderItemID], r.RoastDate.Time)
+	}
 	for _, it := range items {
-		a.Items = append(a.Items, ViewItem{Name: it.NameSnapshot, WeightG: int(it.WeightGSnapshot), UnitPriceIDR: it.UnitPriceIdr, LineTotalIDR: it.LineTotalIdr, Quantity: int(it.Quantity)})
+		view := ViewItem{Name: it.NameSnapshot, WeightG: int(it.WeightGSnapshot), UnitPriceIDR: it.UnitPriceIdr, LineTotalIDR: it.LineTotalIdr, Quantity: int(it.Quantity)}
+		a.Items = append(a.Items, AdminItem{ViewItem: view, RoastDates: dates[it.ID]})
 	}
 	for _, l := range logs {
 		te := TimelineEntry{To: orders.Status(l.ToStatus), Actor: orders.Actor(l.Actor), CreatedAt: l.CreatedAt}

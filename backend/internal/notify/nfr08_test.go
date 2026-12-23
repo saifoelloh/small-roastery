@@ -4,7 +4,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-	"time"
 
 	"smallroastery/internal/notify"
 )
@@ -32,9 +31,9 @@ func nfr08Sample(lang string) notify.OrderEmailData {
 
 func TestNFR08_ItemBlock_Literal(t *testing.T) {
 	cases := []struct{ lang, text string }{
-		{"id", "- Gayo Natural 250g x2 @ Rp 60.000 = Rp 120.000\n  Berat bersih: 250 g\n  Disangrai: 18 Des 2026\n\n" +
+		{"id", "- Gayo Natural 250g x2 @ Rp 60.000 = Rp 120.000\n  Berat bersih: 250 g\n\n" +
 			"Penyimpanan: Simpan dalam wadah tertutup di tempat sejuk dan kering, jauh dari sinar matahari langsung.\n\nSubtotal: Rp 120.000\n"},
-		{"en", "- Gayo Natural 250g x2 @ Rp 60,000 = Rp 120,000\n  Net weight: 250 g\n  Roasted: Dec 18, 2026\n\n" +
+		{"en", "- Gayo Natural 250g x2 @ Rp 60,000 = Rp 120,000\n  Net weight: 250 g\n\n" +
 			"Storage: Store in a sealed container in a cool, dry place, away from direct sunlight.\n\nSubtotal: Rp 120,000\n"},
 	}
 	for _, c := range cases {
@@ -47,7 +46,7 @@ func TestNFR08_ItemBlock_Literal(t *testing.T) {
 	}
 	t.Run("[NFR-08] html id", func(t *testing.T) {
 		m := render(t, created, nfr08Sample("id"))
-		for _, w := range []string{"Berat bersih: 250 g", "Disangrai: 18 Des 2026", "Penyimpanan: Simpan dalam wadah tertutup di tempat sejuk dan kering, jauh dari sinar matahari langsung."} {
+		for _, w := range []string{"Berat bersih: 250 g", "Penyimpanan: Simpan dalam wadah tertutup di tempat sejuk dan kering, jauh dari sinar matahari langsung."} {
 			if !strings.Contains(m.HTMLBody, w) {
 				t.Errorf("html missing %q:\n%s", w, m.HTMLBody)
 			}
@@ -55,7 +54,7 @@ func TestNFR08_ItemBlock_Literal(t *testing.T) {
 	})
 	t.Run("[NFR-08] html en", func(t *testing.T) {
 		m := render(t, created, nfr08Sample("en"))
-		for _, w := range []string{"Net weight: 250 g", "Roasted: Dec 18, 2026", "Storage: Store in a sealed container in a cool, dry place, away from direct sunlight."} {
+		for _, w := range []string{"Net weight: 250 g", "Storage: Store in a sealed container in a cool, dry place, away from direct sunlight."} {
 			if !strings.Contains(m.HTMLBody, w) {
 				t.Errorf("html missing %q:\n%s", w, m.HTMLBody)
 			}
@@ -102,34 +101,24 @@ func TestNFR08_PIRT(t *testing.T) {
 	})
 }
 
-func TestNFR08_UnknownRoastDate(t *testing.T) {
-	for lang, want := range map[string]string{"id": "  Disangrai: dibuat saat dipanggang\n", "en": "  Roasted: made when roasted\n"} {
-		t.Run("[NFR-08] nil roast date "+lang, func(t *testing.T) {
-			d := nfr08Sample(lang)
-			d.Items[0].RoastDate = nil
-			m := render(t, created, d)
-			if !strings.Contains(m.TextBody, want) || !strings.Contains(m.HTMLBody, strings.TrimSpace(want)) {
-				t.Errorf("want %q:\n%s", want, m.TextBody)
-			}
-			if strings.Contains(m.TextBody, "0001") || strings.Contains(m.TextBody, "Jan 1,") || strings.Contains(m.TextBody, "1 Jan") {
-				t.Errorf("zero date printed:\n%s", m.TextBody)
-			}
-		})
+func TestNFR08_NoRoastDateInAnyMail(t *testing.T) {
+	sends := map[string]sendFn{
+		"created": created,
+		"paid": func(n *notify.Notifier, c context.Context, d notify.OrderEmailData) error {
+			return n.SendPaymentReceived(c, d)
+		},
+		"shipped": func(n *notify.Notifier, c context.Context, d notify.OrderEmailData) error { return n.SendShipped(c, d) },
 	}
-	t.Run("[NFR-08] a known date never shows the pending wording", func(t *testing.T) {
-		m := render(t, created, nfr08Sample("id"))
-		if strings.Contains(m.TextBody, "dibuat saat dipanggang") {
-			t.Errorf("pending wording with a date:\n%s", m.TextBody)
+	for name, send := range sends {
+		for lang, word := range map[string]string{"id": "Disangrai", "en": "Roasted"} {
+			t.Run("[NFR-08][CAT-09] "+name+" "+lang, func(t *testing.T) {
+				m := render(t, send, nfr08Sample(lang))
+				if strings.Contains(m.TextBody, word) || strings.Contains(m.HTMLBody, word) {
+					t.Errorf("roast line in the buyer's mail:\n%s", m.TextBody)
+				}
+			})
 		}
-	})
-	t.Run("[NFR-08] roast date is shown in Asia/Jakarta", func(t *testing.T) {
-		d := nfr08Sample("id")
-		late := time.Date(2026, 12, 18, 18, 0, 0, 0, time.UTC) // 19 Dec 01:00 WIB
-		d.Items[0].RoastDate = &late
-		if m := render(t, created, d); !strings.Contains(m.TextBody, "Disangrai: 19 Des 2026\n") {
-			t.Errorf("not WIB:\n%s", m.TextBody)
-		}
-	})
+	}
 }
 
 func TestNFR08_WeightAndKinds(t *testing.T) {
@@ -151,37 +140,24 @@ func TestNFR08_WeightAndKinds(t *testing.T) {
 			"shipped": func(n *notify.Notifier, c context.Context, d notify.OrderEmailData) error { return n.SendShipped(c, d) },
 		} {
 			m := render(t, send, d)
-			for _, w := range []string{"Berat bersih: 250 g", "Disangrai: 18 Des 2026", "Penyimpanan: ", "PIRT / izin edar: P-IRT 1"} {
+			for _, w := range []string{"Berat bersih: 250 g", "Penyimpanan: ", "PIRT / izin edar: P-IRT 1"} {
 				if !strings.Contains(m.TextBody, w) {
 					t.Errorf("%s missing %q:\n%s", name, w, m.TextBody)
 				}
 			}
 		}
 	})
-	t.Run("[NFR-08] expired mail keeps the weight but no roast/storage/PIRT", func(t *testing.T) {
+	t.Run("[NFR-08] expired mail keeps the weight but no storage/PIRT", func(t *testing.T) {
 		d := nfr08Sample("id")
 		d.PirtNumber = "P-IRT 1"
 		m := render(t, func(n *notify.Notifier, c context.Context, d notify.OrderEmailData) error { return n.SendExpired(c, d) }, d)
 		if !strings.Contains(m.TextBody, "Berat bersih: 250 g") {
 			t.Errorf("weight missing:\n%s", m.TextBody)
 		}
-		for _, w := range []string{"Disangrai", "Penyimpanan", "PIRT"} {
+		for _, w := range []string{"Penyimpanan", "PIRT"} {
 			if strings.Contains(m.TextBody, w) {
 				t.Errorf("expired mail contains %q:\n%s", w, m.TextBody)
 			}
 		}
 	})
-}
-
-func TestNFR08_EarliestRoastDate(t *testing.T) {
-	d := func(day int) *time.Time { x := time.Date(2026, 12, day, 0, 0, 0, 0, time.UTC); return &x }
-	if got := notify.EarliestRoastDate(nil); got != nil {
-		t.Errorf("no allocations = %v, want nil", got)
-	}
-	if got := notify.EarliestRoastDate([]*time.Time{d(20), d(18), d(19)}); got == nil || got.Day() != 18 {
-		t.Errorf("earliest = %v, want 18", got)
-	}
-	if got := notify.EarliestRoastDate([]*time.Time{d(20), nil}); got != nil {
-		t.Errorf("one unknown batch = %v, want nil (unknown wins)", got)
-	}
 }

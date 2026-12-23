@@ -10,13 +10,10 @@ import (
 	"smallroastery/internal/notify"
 )
 
-var jkt = time.FixedZone("WIB", 7*3600)
-
 func sample(lang string) notify.OrderEmailData {
-	roast := time.Date(2026, 12, 18, 0, 0, 0, 0, jkt)
 	return notify.OrderEmailData{
 		OrderNumber: "SR-0042", CustomerName: "Budi", Email: "budi@example.com", Lang: lang,
-		Items:    []notify.ItemLine{{Name: "Gayo Natural 250g", Qty: 2, UnitPrice: 60000, LineTotal: 120000, RoastDate: &roast}},
+		Items:    []notify.ItemLine{{Name: "Gayo Natural 250g", Qty: 2, UnitPrice: 60000, LineTotal: 120000}},
 		Subtotal: 120000, Discount: 10000, Shipping: 15000, UniqueCode: 456, TransferAmount: 125456,
 		Bank:        notify.BankAccount{Bank: "BCA", Number: "1234567890", Holder: "Roastery"},
 		ExpiresAt:   time.Date(2026, 12, 21, 20, 30, 0, 0, time.UTC), // 03:30 WIB next day
@@ -65,7 +62,7 @@ func TestNTF01_OrderCreated_IDAndEN(t *testing.T) {
 	if !strings.Contains(id.Subject, "SR-0042") || !strings.Contains(id.TextBody, "Terima kasih") {
 		t.Errorf("id wording: %s / %s", id.Subject, id.TextBody)
 	}
-	for _, c := range []string{"Rp 125,456", "Thank you", "Dec 22, 2026", "Roasted"} {
+	for _, c := range []string{"Rp 125,456", "Thank you", "Dec 22, 2026"} {
 		if !strings.Contains(en.TextBody, c) {
 			t.Errorf("en text missing %q:\n%s", c, en.TextBody)
 		}
@@ -75,9 +72,6 @@ func TestNTF01_OrderCreated_IDAndEN(t *testing.T) {
 	}
 	if strings.Contains(id.TextBody, "Thank you") {
 		t.Errorf("id leaked en")
-	}
-	if !strings.Contains(id.TextBody, "18 Des 2026") {
-		t.Errorf("roast date missing: %s", id.TextBody)
 	}
 	if e.s.Count(notify.StatusSent) != 2 {
 		t.Errorf("outbox sent=%d", e.s.Count(notify.StatusSent))

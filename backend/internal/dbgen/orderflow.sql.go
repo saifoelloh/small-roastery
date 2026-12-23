@@ -590,11 +590,12 @@ func (q *Queries) ListDueOrders(ctx context.Context, arg ListDueOrdersParams) ([
 }
 
 const listOrderItemRoastDates = `-- name: ListOrderItemRoastDates :many
-SELECT a.order_item_id, b.roast_date
+SELECT DISTINCT a.order_item_id, b.roast_date
 FROM order_item_allocations a
 JOIN order_items i ON i.id = a.order_item_id
+JOIN orders o ON o.id = i.order_id
 JOIN roast_batches b ON b.id = a.batch_id
-WHERE i.order_id = $1
+WHERE i.order_id = $1 AND b.roast_date IS NOT NULL AND o.status NOT IN ('EXPIRED', 'REFUND_REQUIRED', 'REFUNDED')
 ORDER BY a.order_item_id, b.roast_date
 `
 
@@ -603,7 +604,7 @@ type ListOrderItemRoastDatesRow struct {
 	RoastDate   pgtype.Date
 }
 
-// One row per allocation; roast_date is NULL while the batch is not roasted.
+// Allocation rows outlive an expiry, so orders whose stock was released are filtered out.
 func (q *Queries) ListOrderItemRoastDates(ctx context.Context, orderID uuid.UUID) ([]ListOrderItemRoastDatesRow, error) {
 	rows, err := q.db.Query(ctx, listOrderItemRoastDates, orderID)
 	if err != nil {

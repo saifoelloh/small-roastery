@@ -161,6 +161,7 @@ export function OrderDetail({ id }: { id: string }) {
                   <p className="min-w-0 break-words text-bean">
                     {it.name} <span className={`${mono} text-muted`}>{formatGrams(it.weight_g, lang)}</span>
                     <span className="block text-muted">{d.qty} <span className={mono}>{it.quantity}</span> × <span className={mono}>{rp(it.unit_price_idr)}</span></span>
+                    {it.roast_dates.length > 0 && <span className="block text-muted">{fmt(d.roastDates, { dates: it.roast_dates.map((x) => formatShipDate(x, lang)).join(", ") })}</span>}
                   </p>
                   <p className={`${mono} shrink-0 text-bean`}>{rp(it.line_total_idr)}</p>
                 </li>

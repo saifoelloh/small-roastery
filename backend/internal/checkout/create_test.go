@@ -203,8 +203,7 @@ FROM order_items WHERE order_id = $1 ORDER BY weight_g_snapshot`, row.ID)
 		if d.Bank.Bank != "BCA" || d.Bank.Number != "1234567890" || d.Bank.Holder != "PT Kopi Sangrai" || !d.ExpiresAt.Equal(res.ExpiresAt) {
 			t.Fatalf("bank/expiry = %+v %v", d.Bank, d.ExpiresAt)
 		}
-		if len(d.Items) != 2 || d.Items[0].Name != "Gayo Honey" || d.Items[0].Qty != 2 || d.Items[0].UnitPrice != 50000 || d.Items[0].LineTotal != 100000 ||
-			d.Items[0].RoastDate == nil || d.Items[0].RoastDate.Format("2006-01-02") != "2026-12-20" {
+		if len(d.Items) != 2 || d.Items[0].Name != "Gayo Honey" || d.Items[0].Qty != 2 || d.Items[0].UnitPrice != 50000 || d.Items[0].LineTotal != 100000 {
 			t.Fatalf("items = %+v", d.Items)
 		}
 	})

@@ -69,9 +69,8 @@ type prod struct {
 		PriceIDR int64  `json:"price_idr"`
 		IsActive bool   `json:"is_active"`
 	} `json:"variants"`
-	Available  bool    `json:"available"`
-	RoastDate  *string `json:"roast_date"`
-	IsArchived bool    `json:"is_archived"`
+	Available  bool `json:"available"`
+	IsArchived bool `json:"is_archived"`
 }
 
 const productBody = `{"slug":"guji","name":"Ethiopia Guji","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","tasting_notes":"Jasmine",
@@ -189,14 +188,14 @@ func TestPublicCatalogHTTP(t *testing.T) {
 		}
 	})
 
-	t.Run("[CAT-04] product page shows the roast date and availability; archived is never available", func(t *testing.T) {
+	t.Run("[CAT-04] product page shows availability and no roast date; archived is never available", func(t *testing.T) {
 		c := newCatEnv(t)
 		p := c.create(t, productBody)
 		c.stock[uuid.MustParse(p.ID)] = catalog.Stock{Sellable: true, RoastDate: &roast}
 
-		got := decode[prod](t, c.do("GET", "/api/products/guji", "", nil, nil))
-		if !got.Available || got.RoastDate == nil || *got.RoastDate != "2026-12-18" {
-			t.Fatalf("product = %+v", got)
+		rec := c.do("GET", "/api/products/guji", "", nil, nil)
+		if got := decode[prod](t, rec); !got.Available || strings.Contains(rec.Body.String(), "roast_date") {
+			t.Fatalf("product = %s", rec.Body)
 		}
 		c.admin("PUT", "/api/admin/products/"+p.ID, `{"slug":"guji","name":"x","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","tasting_notes":"Jasmine","is_archived":true}`)
 		if got := decode[prod](t, c.do("GET", "/api/products/guji", "", nil, nil)); got.Available || !got.IsArchived {
@@ -220,7 +219,7 @@ func TestPublicCatalogHTTP(t *testing.T) {
 			"list item":       list[0],
 			"facets":          facets,
 		} {
-			for _, k := range []string{"roast_level", "roasted_days_ago"} {
+			for _, k := range []string{"roast_level", "roasted_days_ago", "roast_date"} {
 				if _, ok := m[k]; ok {
 					t.Errorf("%s still has %s", name, k)
 				}
@@ -228,9 +227,6 @@ func TestPublicCatalogHTTP(t *testing.T) {
 		}
 		if _, ok := facets["process"]; !ok {
 			t.Errorf("facets lost process: %v", facets)
-		}
-		if got := decode[map[string]any](t, c.do("GET", "/api/products/second", "", nil, nil))["roast_date"]; got != "2026-12-18" {
-			t.Errorf("roast_date = %v, want 2026-12-18", got)
 		}
 	})
 

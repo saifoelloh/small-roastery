@@ -5,8 +5,6 @@ import (
 	"errors"
 	"net/http"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
-
 	"smallroastery/internal/api"
 	"smallroastery/internal/catalog"
 )
@@ -222,9 +220,6 @@ func publicProduct(p catalog.PublicProduct) api.PublicProduct {
 		IsArchived: a.IsArchived, IsActive: a.IsActive, Variants: a.Variants,
 		Available:       p.Available,
 		DescriptionHtml: p.DescriptionHTML, DescriptionText: p.DescriptionText,
-	}
-	if p.RoastDate != nil {
-		out.RoastDate = &openapi_types.Date{Time: *p.RoastDate}
 	}
 	return out
 }

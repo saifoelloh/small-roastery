@@ -1556,11 +1556,6 @@ components:
             available:
               type: boolean
               description: True when the product is active, not archived, and has sellable stock
-            roast_date:
-              type: string
-              format: date
-              nullable: true
-              description: Roast date of the batch that would be shipped now
     FacetValue:
       type: object
       required: [value, count]
@@ -2829,6 +2824,18 @@ components:
             nullable: true
         required:
         - note
+    AdminOrderItem:
+      allOf:
+      - $ref: '#/components/schemas/OrderItemView'
+      - type: object
+        required: [roast_dates]
+        properties:
+          roast_dates:
+            type: array
+            description: Roast dates of the batches holding stock for this line, oldest first; empty once the stock is released
+            items:
+              type: string
+              format: date
     AdminOrder:
       type: object
       properties:
@@ -2847,7 +2854,7 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/OrderItemView'
+            $ref: '#/components/schemas/AdminOrderItem'
         total_weight_g:
           type: integer
           minimum: 0

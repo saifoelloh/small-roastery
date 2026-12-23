@@ -434,24 +434,6 @@ func outOfStock(lines []line, e *inventory.InsufficientError) error {
 
 // insertItems writes order_items and their allocations and returns the lines for the email.
 func (s *Service) insertItems(ctx context.Context, q *dbgen.Queries, orderID uuid.UUID, lines []line) ([]notify.ItemLine, error) {
-	var batchIDs []uuid.UUID
-	for _, l := range lines {
-		for _, a := range l.allocated {
-			batchIDs = append(batchIDs, a.batch)
-		}
-	}
-	dates, err := q.BatchRoastDates(ctx, batchIDs)
-	if err != nil {
-		return nil, fmt.Errorf("checkout: batch roast dates: %w", err)
-	}
-	roast := make(map[uuid.UUID]*time.Time, len(dates))
-	for _, d := range dates {
-		if d.RoastDate.Valid {
-			roast[d.ID] = &d.RoastDate.Time
-		} else {
-			roast[d.ID] = nil
-		}
-	}
 	out := make([]notify.ItemLine, len(lines))
 	for i, l := range lines {
 		lineTotal := l.row.PriceIdr * int64(l.item.Qty)
@@ -462,18 +444,12 @@ func (s *Service) insertItems(ctx context.Context, q *dbgen.Queries, orderID uui
 		if err != nil {
 			return nil, fmt.Errorf("checkout: insert item: %w", err)
 		}
-		batchDates := make([]*time.Time, 0, len(l.allocated))
 		for _, a := range l.allocated {
 			if err := q.InsertOrderAllocation(ctx, dbgen.InsertOrderAllocationParams{OrderItemID: itemID, BatchID: a.batch, Grams: int32(a.grams)}); err != nil {
 				return nil, fmt.Errorf("checkout: insert allocation: %w", err)
 			}
-			batchDates = append(batchDates, roast[a.batch])
 		}
-		il := notify.ItemLine{
-			Name: l.row.ProductName, Qty: l.item.Qty, WeightG: int(l.row.WeightG), UnitPrice: l.row.PriceIdr, LineTotal: lineTotal,
-			RoastDate: notify.EarliestRoastDate(batchDates),
-		}
-		out[i] = il
+		out[i] = notify.ItemLine{Name: l.row.ProductName, Qty: l.item.Qty, WeightG: int(l.row.WeightG), UnitPrice: l.row.PriceIdr, LineTotal: lineTotal}
 	}
 	return out, nil
 }

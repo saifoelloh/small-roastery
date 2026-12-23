@@ -356,7 +356,7 @@ type AdminOrder struct {
 	EstShipDate       *openapi_types.Date  `json:"est_ship_date"`
 	ExpiresAt         time.Time            `json:"expires_at"`
 	Id                openapi_types.UUID   `json:"id"`
-	Items             []OrderItemView      `json:"items"`
+	Items             []AdminOrderItem     `json:"items"`
 	Note              *string              `json:"note"`
 	OrderNumber       string               `json:"order_number"`
 	PaidAt            *time.Time           `json:"paid_at"`
@@ -389,6 +389,18 @@ type AdminOrderCustomer struct {
 	Email string `json:"email"`
 	Name  string `json:"name"`
 	Phone string `json:"phone"`
+}
+
+// AdminOrderItem defines model for AdminOrderItem.
+type AdminOrderItem struct {
+	LineTotalIdr int64  `json:"line_total_idr"`
+	Name         string `json:"name"`
+	Quantity     int    `json:"quantity"`
+
+	// RoastDates Roast dates of the batches holding stock for this line, oldest first; empty once the stock is released
+	RoastDates   []openapi_types.Date `json:"roast_dates"`
+	UnitPriceIdr int64                `json:"unit_price_idr"`
+	WeightG      int                  `json:"weight_g"`
 }
 
 // AdminOrderSummary defines model for AdminOrderSummary.
@@ -895,12 +907,9 @@ type PublicProduct struct {
 	Process *string `json:"process,omitempty"`
 
 	// RestDaysHint Recommended days after roasting before brewing (display only)
-	RestDaysHint *int `json:"rest_days_hint"`
-
-	// RoastDate Roast date of the batch that would be shipped now
-	RoastDate *openapi_types.Date `json:"roast_date"`
-	Series    ProductSeries       `json:"series"`
-	Slug      string              `json:"slug"`
+	RestDaysHint *int          `json:"rest_days_hint"`
+	Series       ProductSeries `json:"series"`
+	Slug         string        `json:"slug"`
 
 	// TastingNotes Required (non-blank) while is_active is true
 	TastingNotes *string     `json:"tasting_notes,omitempty"`

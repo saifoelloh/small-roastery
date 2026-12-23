@@ -811,11 +811,6 @@ export interface components {
             description_text: string;
             /** @description True when the product is active, not archived, and has sellable stock */
             available: boolean;
-            /**
-             * Format: date
-             * @description Roast date of the batch that would be shipped now
-             */
-            roast_date?: string | null;
         };
         FacetValue: {
             value: string;
@@ -1299,6 +1294,10 @@ export interface components {
         AdminTimelineEntry: components["schemas"]["TimelineEntry"] & {
             note: string | null;
         };
+        AdminOrderItem: components["schemas"]["OrderItemView"] & {
+            /** @description Roast dates of the batches holding stock for this line, oldest first; empty once the stock is released */
+            roast_dates: string[];
+        };
         AdminOrder: {
             /** Format: uuid */
             id: string;
@@ -1307,7 +1306,7 @@ export interface components {
             customer: components["schemas"]["AdminOrderCustomer"];
             address: components["schemas"]["AdminOrderAddress"];
             note: string | null;
-            items: components["schemas"]["OrderItemView"][];
+            items: components["schemas"]["AdminOrderItem"][];
             total_weight_g: number;
             /** Format: int64 */
             subtotal_idr: number;

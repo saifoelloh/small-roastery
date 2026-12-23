@@ -242,7 +242,7 @@ func TestPublicCatalog(t *testing.T) {
 		}
 	})
 
-	t.Run("[CAT-04] sellable stock makes it available and exposes the roast date of the batch that would be shipped", func(t *testing.T) {
+	t.Run("[CAT-04] sellable stock makes it available", func(t *testing.T) {
 		stock := fakeStock{}
 		s, _ := setup(t, stock)
 		p := mustCreate(t, s, fields("fresh"))
@@ -250,9 +250,6 @@ func TestPublicCatalog(t *testing.T) {
 		got, err := s.PublicGet(ctx, "fresh")
 		if err != nil || !got.Available {
 			t.Fatalf("got = %+v, %v", got, err)
-		}
-		if got.RoastDate == nil || !got.RoastDate.Equal(roast) {
-			t.Fatalf("roast date = %v", got.RoastDate)
 		}
 	})
 

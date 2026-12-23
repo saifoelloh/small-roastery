@@ -1,6 +1,7 @@
 # PRD — Small Roastery Online Store
 
-Status: DRAFT v0.11 (menunggu review owner)
+Status: DRAFT v0.12 (menunggu review owner)
+Perubahan v0.12: roast date hanya untuk backoffice (CAT-04, CAT-09, NFR-08). Pembeli melihatnya di label kemasan yang ditempel owner saat kirim; halaman produk, API publik, dan email order tidak menampilkannya. Keputusan owner 2026-12-23; kontrak API ikut berubah.
 Perubahan v0.11: checkout menjelaskan cara bayar sebelum order, menampilkan foto kecil per item, memilih kurir reguler termurah otomatis, dan menyembunyikan kode pos bila area sudah memberinya (CHK-10..13). Keputusan owner 2026-12-23; `PublicStore` di GET /api/store bertambah `unique_code_range`.
 Perubahan v0.10: roast level dihapus dari produk dan katalog (CAT-01, CAT-10, CAT-13); "roasted N hari lalu" diganti roast date sebagai tanggal biasa (CAT-09). Keputusan owner 2026-12-23; kontrak API dan skema database ikut berubah (migrasi 00600).
 Perubahan v0.9: blog (BLG-01..08) dipindah ke fase 2, dikerjakan setelah rilis (keputusan owner 2026-12-22).
@@ -36,12 +37,12 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - CAT-01 [MVP] Owner membuat, mengubah, menonaktifkan produk: nama, slug, origin, process, tasting notes, deskripsi, foto.
 - CAT-02 [MVP] Produk punya varian berat (gram) dengan harga sendiri; varian 100g dan 200g tersedia di seed, varian baru dapat ditambah tanpa ubah kode.
 - CAT-03 [MVP] Tidak ada atribut gilingan di produk maupun order.
-- CAT-04 [MVP] Halaman produk menampilkan roast date batch yang akan dikirim dan ketersediaan (tersedia/habis) berdasarkan stok roasted.
+- CAT-04 [MVP] Halaman produk menampilkan ketersediaan (tersedia/habis) berdasarkan stok roasted, tanpa roast date. Detail pesanan di admin menampilkan roast date batch tiap item (bisa lebih dari satu) untuk label kemasan; batch yang stoknya sudah dilepas tidak muncul.
 - CAT-05 [MVP] Produk nonaktif atau tanpa stok tidak bisa ditambahkan ke order.
 - CAT-06 [MVP] Halaman produk punya metadata share (judul, deskripsi, gambar) untuk WhatsApp/Instagram.
 - CAT-07 [MVP] Produk punya atribut tipe (FILTER/ESPRESSO), seri (DAILY/LIMITED), dan flag arsip. Produk arsip (past release) masih bisa dilihat tetapi tidak bisa dibeli.
 - CAT-08 [MVP] Katalog dapat difilter berdasarkan tipe dan ketersediaan. Produk habis tetap tampil dengan badge "Habis", tidak disembunyikan.
-- CAT-09 [MVP] Halaman produk menampilkan rekomendasi mulai seduh (hari, field per produk) dan resep seduh (teks bebas). Roast date batch yang akan dikirim (CAT-04) ditulis sebagai tanggal biasa di zona Asia/Jakarta, mis. "Roast date: 23 Dec 2026" atau "Tanggal sangrai: 23 Des 2026", tanpa kata relatif ("roasted hari ini", "N hari lalu"); tidak tampil bila belum ada tanggal. Kartu produk tidak menampilkan baris roast sama sekali.
+- CAT-09 [MVP] Halaman produk menampilkan rekomendasi mulai seduh (hari, field per produk) dan resep seduh (teks bebas). Halaman dan kartu produk tidak menampilkan baris roast sama sekali.
 - CAT-10 [MVP] Katalog publik (`/{lang}/coffee`) punya pencarian teks (semua kata harus cocok di nama, origin, proses, rasa, deskripsi), filter jenis/seri/proses/tersedia, urutan (rekomendasi, terbaru, harga, nama), dan paging (12 per halaman, maksimal 48). Semua state ada di URL. Halaman pencarian dan halaman >1 bernilai noindex dan berkanonik ke `/kopi`.
 - CAT-11 [MVP] Keterbacaan mesin: setiap halaman produk memuat JSON-LD `ProductGroup` dengan `Offer` per ukuran aktif (harga IDR, ketersediaan) yang cocok dengan isi halaman; situs menyediakan `sitemap.xml`, `robots.txt` (memblokir `/admin` dan `/api/`), dan `llms.txt`.
 - CAT-12 [MVP] Deskripsi produk disimpan sebagai Markdown (CommonMark + tabel GFM, tanpa raw HTML). Backend merender ke HTML dan menurunkan teks polos; frontend tidak merender atau menyanitasi Markdown sendiri. Teks polos dipakai untuk pencarian (CAT-10), meta/OG (CAT-06), dan JSON-LD (CAT-11), dan harus sama dengan isi halaman. Deskripsi lama (teks biasa) tetap valid tanpa migrasi. Admin mengisinya lewat editor WYSIWYG yang menyimpan Markdown.
@@ -192,7 +193,7 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - NFR-05 [MVP] Halaman publik pertama dimuat cepat pada koneksi seluler (gambar dioptimasi).
 - NFR-06 [MVP] Halaman kebijakan: pengembalian, syarat dan ketentuan, privasi, kontak.
 - NFR-07 [MVP] Tombol WhatsApp (nomor dari setting) tersedia di semua halaman publik.
-- NFR-08 [MVP] Halaman produk dan email order menampilkan berat bersih, roast date, instruksi penyimpanan, dan nomor PIRT/izin edar bila diisi. Kewajiban hukumnya perlu dicek owner ke instansi terkait.
+- NFR-08 [MVP] Halaman produk dan email order menampilkan berat bersih, instruksi penyimpanan, dan nomor PIRT/izin edar bila diisi. Roast date tercantum di label kemasan (CAT-04). Kewajiban hukumnya perlu dicek owner ke instansi terkait.
 
 ## Bahasa (I18N)
 

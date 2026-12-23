@@ -97,7 +97,7 @@ Constraint kunci:
 - adjustment: koreksi admin, alasan wajib (+/-).
 - Alokasi FIFO: batch ROASTED dengan available > 0 diurut roast_date naik. Satu item order dapat memakai beberapa batch; tiap pecahan dicatat di order_item_allocations.
 - Ketersediaan (rest_days): hanya batch dengan roast_date + rest_days <= hari ini yang dihitung.
-- Produk menampilkan roast date batch pertama yang tersedia; email order menampilkan roast date batch yang benar-benar dialokasikan.
+- Roast date tidak dikirim ke pembeli (halaman produk, API publik, email); hanya detail pesanan admin, dari batch yang benar-benar dialokasikan.
 
 ## 5. State machine
 

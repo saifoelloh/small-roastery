@@ -21,15 +21,6 @@ export function startingPrice(variants: Variant[]): number | null {
   return prices.length ? Math.min(...prices) : null;
 }
 
-/** A date-only API value (YYYY-MM-DD) as text, in the same style as the ship date at checkout; read as UTC so no time zone can move the day. */
-export function formatRoastDate(date: string | null | undefined, lang: Locale): string | null {
-  const m = date ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(date) : null;
-  if (!m) return null;
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  if (d.toISOString().slice(0, 10) !== date) return null;
-  return new Intl.DateTimeFormat(intlTag[lang], { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(d);
-}
-
 /** Lower-case hyphenated slug matching the API pattern; empty when nothing usable remains. */
 export function slugify(name: string): string {
   return name

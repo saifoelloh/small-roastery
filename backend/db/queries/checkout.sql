@@ -44,6 +44,3 @@ RETURNING id;
 
 -- name: InsertOrderAllocation :exec
 INSERT INTO order_item_allocations (order_item_id, batch_id, grams) VALUES ($1, $2, $3);
-
--- name: BatchRoastDates :many
-SELECT id, roast_date FROM roast_batches WHERE id = ANY(@ids::uuid[]);

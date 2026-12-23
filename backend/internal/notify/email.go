@@ -14,28 +14,11 @@ import (
 type BankAccount struct{ Bank, Number, Holder string }
 
 // ItemLine is an order item snapshot. WeightG is the net weight per unit in grams (0 = unknown).
-// RoastDate is nil while the roast date is not known yet.
 type ItemLine struct {
 	Name                 string
 	Qty                  int
 	WeightG              int
 	UnitPrice, LineTotal int64
-	RoastDate            *time.Time
-}
-
-// EarliestRoastDate is the roast date shown for an item allocated from several batches: the
-// oldest one (the conservative freshness claim). Nil when there are no batches or any is unknown.
-func EarliestRoastDate(dates []*time.Time) *time.Time {
-	var out *time.Time
-	for _, d := range dates {
-		if d == nil {
-			return nil
-		}
-		if out == nil || d.Before(*out) {
-			out = d
-		}
-	}
-	return out
 }
 
 // OrderEmailData is the order data the notify package needs; amounts are rupiah.
@@ -117,9 +100,9 @@ func normLang(l string) string {
 }
 
 type labels struct {
-	Hi, Item, Qty, Subtotal, Discount, Shipping, UniqueCode, Total, PayTo, PayBefore, Roasted,
+	Hi, Item, Qty, Subtotal, Discount, Shipping, UniqueCode, Total, PayTo, PayBefore,
 	Track, Courier, Receipt, Footer, ExactNote string
-	NetWeight, RoastPending, Storage, Pirt, StorageText string
+	NetWeight, Storage, Pirt, StorageText string
 }
 
 // OWNER-REVIEWABLE (NFR-08): the storage instructions and the wording below are drafts; the owner
@@ -134,10 +117,10 @@ type copyText struct {
 }
 
 var labelSet = map[string]labels{
-	"id": {"Halo", "Pesanan", "Jumlah", "Subtotal", "Diskon", "Ongkir", "Kode unik", "Total transfer", "Transfer ke", "Bayar sebelum", "Disangrai", "Lacak pesanan", "Kurir", "No. resi", "Terima kasih sudah memesan.", "Transfer tepat sesuai nominal agar pembayaran terverifikasi.",
-		"Berat bersih", "dibuat saat dipanggang", "Penyimpanan", "PIRT / izin edar", storageTextID},
-	"en": {"Hi", "Order", "Qty", "Subtotal", "Discount", "Shipping", "Unique code", "Transfer total", "Transfer to", "Pay before", "Roasted", "Track your order", "Courier", "Tracking no.", "Thank you for ordering.", "Transfer the exact amount so the payment can be verified.",
-		"Net weight", "made when roasted", "Storage", "PIRT / distribution permit no.", storageTextEN},
+	"id": {"Halo", "Pesanan", "Jumlah", "Subtotal", "Diskon", "Ongkir", "Kode unik", "Total transfer", "Transfer ke", "Bayar sebelum", "Lacak pesanan", "Kurir", "No. resi", "Terima kasih sudah memesan.", "Transfer tepat sesuai nominal agar pembayaran terverifikasi.",
+		"Berat bersih", "Penyimpanan", "PIRT / izin edar", storageTextID},
+	"en": {"Hi", "Order", "Qty", "Subtotal", "Discount", "Shipping", "Unique code", "Transfer total", "Transfer to", "Pay before", "Track your order", "Courier", "Tracking no.", "Thank you for ordering.", "Transfer the exact amount so the payment can be verified.",
+		"Net weight", "Storage", "PIRT / distribution permit no.", storageTextEN},
 }
 
 var copySet = map[string]map[string]copyText{
@@ -155,7 +138,7 @@ var copySet = map[string]map[string]copyText{
 	},
 }
 
-type viewItem struct{ Name, Qty, Unit, Total, Weight, Roast string }
+type viewItem struct{ Name, Qty, Unit, Total, Weight string }
 
 type view struct {
 	L                                         labels
@@ -188,10 +171,6 @@ func buildView(kind string, d OrderEmailData, lang string) view {
 		if it.WeightG > 0 {
 			vi.Weight = strconv.Itoa(it.WeightG) + " g"
 		}
-		vi.Roast = L.RoastPending
-		if it.RoastDate != nil {
-			vi.Roast = fmtDate(*it.RoastDate, lang)
-		}
 		v.Items = append(v.Items, vi)
 	}
 	return v
@@ -204,7 +183,6 @@ const textSrc = `{{.L.Hi}} {{.Name}},
 {{.L.Item}} {{.Number}}
 {{range .Items}}- {{.Name}} x{{.Qty}} @ {{.Unit}} = {{.Total}}
 {{if .Weight}}  {{$.L.NetWeight}}: {{.Weight}}
-{{end}}{{if $.ShowInfo}}  {{$.L.Roasted}}: {{.Roast}}
 {{end}}{{end}}{{if .ShowInfo}}
 {{.L.Storage}}: {{.L.StorageText}}
 {{if .Pirt}}{{.L.Pirt}}: {{.Pirt}}
@@ -230,7 +208,7 @@ const textSrc = `{{.L.Hi}} {{.Name}},
 const htmlSrc = `<p>{{.L.Hi}} {{.Name}},</p>
 <p>{{.Intro}}</p>
 <h2>{{.L.Item}} {{.Number}}</h2>
-<ul>{{range .Items}}<li>{{.Name}} x{{.Qty}} @ {{.Unit}} = {{.Total}}{{if .Weight}}<br>{{$.L.NetWeight}}: {{.Weight}}{{end}}{{if $.ShowInfo}}<br>{{$.L.Roasted}}: {{.Roast}}{{end}}</li>{{end}}</ul>
+<ul>{{range .Items}}<li>{{.Name}} x{{.Qty}} @ {{.Unit}} = {{.Total}}{{if .Weight}}<br>{{$.L.NetWeight}}: {{.Weight}}{{end}}</li>{{end}}</ul>
 {{if .ShowInfo}}<p>{{.L.Storage}}: {{.L.StorageText}}{{if .Pirt}}<br>{{.L.Pirt}}: {{.Pirt}}{{end}}</p>{{end}}
 <p>{{.L.Subtotal}}: {{.Subtotal}}<br>
 {{if .HasDiscount}}{{.L.Discount}}: -{{.Discount}}<br>{{end}}{{.L.Shipping}}: {{.Shipping}}<br>

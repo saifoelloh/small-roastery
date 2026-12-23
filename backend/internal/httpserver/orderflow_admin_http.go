@@ -192,7 +192,7 @@ func adminOrder(a orderflow.AdminOrder) api.AdminOrder {
 		},
 		CreatedAt: a.CreatedAt, ExpiresAt: a.ExpiresAt, PaidAt: a.PaidAt, PaymentClaimedAt: a.PaymentClaimedAt, ClaimCount: a.ClaimCount,
 		ClaimSenderName: a.ClaimSenderName, ClaimedTransferAt: a.ClaimedTransferAt, AmountDuplicates: dupRefs(a.AmountDuplicates),
-		Items:          make([]api.OrderItemView, len(a.Items)),
+		Items:          make([]api.AdminOrderItem, len(a.Items)),
 		Timeline:       make([]api.AdminTimelineEntry, len(a.Timeline)),
 		AllowedActions: make([]api.OrderAction, 0, len(a.AllowedActions)+len(a.EditActions)),
 	}
@@ -203,7 +203,11 @@ func adminOrder(a orderflow.AdminOrder) api.AdminOrder {
 		out.Shipment = &api.ShipmentView{Courier: a.Shipment.Courier, Service: a.Shipment.Service, TrackingNumber: a.Shipment.TrackingNumber, ShippedAt: a.Shipment.ShippedAt}
 	}
 	for i, it := range a.Items {
-		out.Items[i] = api.OrderItemView{Name: it.Name, WeightG: it.WeightG, UnitPriceIdr: it.UnitPriceIDR, Quantity: it.Quantity, LineTotalIdr: it.LineTotalIDR}
+		dates := make([]openapi_types.Date, len(it.RoastDates))
+		for j, d := range it.RoastDates {
+			dates[j] = openapi_types.Date{Time: d}
+		}
+		out.Items[i] = api.AdminOrderItem{Name: it.Name, WeightG: it.WeightG, UnitPriceIdr: it.UnitPriceIDR, Quantity: it.Quantity, LineTotalIdr: it.LineTotalIDR, RoastDates: dates}
 	}
 	for i, en := range a.Timeline {
 		te := api.AdminTimelineEntry{ToStatus: api.OrderStatus(en.To), Actor: api.Actor(en.Actor), CreatedAt: en.CreatedAt}

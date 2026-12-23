@@ -224,7 +224,7 @@ func (s *Service) present(ctx context.Context, p Product) (PublicProduct, error)
 		return PublicProduct{}, fmt.Errorf("render description of %s: %w", p.Slug, err)
 	}
 	pp := PublicProduct{
-		Product: p, Available: p.IsActive && !p.IsArchived && st.Sellable, RoastDate: st.RoastDate,
+		Product: p, Available: p.IsActive && !p.IsArchived && st.Sellable,
 		DescriptionHTML: html, DescriptionText: markdown.PlainText(p.Description),
 	}
 	return pp, nil

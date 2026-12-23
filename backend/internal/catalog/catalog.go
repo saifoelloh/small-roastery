@@ -71,7 +71,6 @@ type Product struct {
 type PublicProduct struct {
 	Product
 	Available       bool
-	RoastDate       *time.Time
 	DescriptionHTML string // Description rendered by the markdown package; never contains raw HTML
 	DescriptionText string // Description without markup, for search and meta tags
 }
