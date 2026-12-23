@@ -55,10 +55,13 @@ P0 = jalur kritis checkout -> kirim. P1 = perlu sebelum rilis. P2 = sesudahnya.
 - Migrasi: inventori 00100-199, diskon 00200-299, order 00300-399 (sampai 00305), adapter 00500-599, 00600 (hapus roast level).
 
 ## CARA LANJUT
-1. SELESAI, belum di-commit: tanggal sangrai hanya untuk backoffice (PRD v0.12). Gate: backend `-race` semua paket, `make lint`, gen-check, vitest 431, Playwright penuh 393. Sisa kecil: `catalog.Stock.RoastDate` tidak lagi dibaca produksi (dipertahankan karena test inventori memakainya).
-   - Email dicek lewat Mailpit (`docker start mailpit`, UI 127.0.0.1:8025) memakai pengirim sementara di test. App belum punya adapter SMTP (LIVE-02); HTML email masih polos.
-2. Pin peta kurir instan (disetujui): Leaflet + OpenStreetMap, titik tampil di admin. SHP-10 minta pin peta, sekarang baru tombol "Use my location".
-3. Nyalakan demo lagi untuk owner.
+1. SELESAI (e279c85): tanggal sangrai hanya untuk backoffice (PRD v0.12). Gate: backend `-race` semua paket, `make lint`, gen-check, vitest 431, Playwright penuh 393. Sisa kecil: `catalog.Stock.RoastDate` tidak lagi dibaca produksi (dipertahankan karena test inventori memakainya).
+2. SELESAI: email bergaya toko (`notify/email.html`) dan pin peta kurir instan (SHP-10, Leaflet + OSM). Dicek: `map-pin` 8/8, `checkout` + `admin-orders` lolos, peta dilihat di 390px, notify `-race`, `go vet`, tsc, vitest 437.
+   - BELUM, kerjakan pertama: Playwright PENUH, `go test -race` semua paket, dan `make lint` untuk dua commit ini (dihentikan owner 2026-12-23, pindah task).
+   - Email belum dicoba di Gmail/Outlook asli. App belum punya adapter SMTP (LIVE-02); lihat hasil di Mailpit (`docker start mailpit`, UI 127.0.0.1:8025) pakai pengirim sementara di test.
+   - Saran peta: terbuka se-Jakarta (zoom 11) sehingga ketukan bisa meleset ratusan meter; zoom otomatis ke 16 setelah pin pertama.
+   - Keputusan owner: sumber tile (OSM publik vs berbayar), link admin (OSM vs Google Maps), pusat peta awal Jakarta.
+3. Demo untuk owner: `scripts/demo-stack.sh` di skill `small-roastery-frontend-verification` (sekarang mati).
 4. Sisa `docs/ux-review-2026-12-23.md` menunggu pilihan owner (saran: semua A). Dari daftar itu yang sudah: B3, dan bagian "pilih termurah" di B6.
 5. Menunggu owner: pangkas/ekstrak kode (sekitar 550 baris backend, 700 frontend); helper test `internal/testutil/pg.go` menggantung saat test gagal dengan transaksi terbuka.
 6. Sebelum rilis: HTTPS, backup, SPF/DKIM, isi halaman kebijakan, nama brand dan domain, foto produk, kredensial asli Biteship/email/Turnstile (LIVE-01..03).
