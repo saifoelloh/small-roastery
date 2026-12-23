@@ -279,7 +279,7 @@ Celah yang ketemu (detail di item masing-masing):
 - Setelah pesanan terkirim, minta ulasan (email); tampilkan ulasan asli di halaman produk; baru setelah itu pakai `Review`/`AggregateRating` yang cocok dengan isi halaman [S3, S32]. Jangan menulis ulasan sendiri. Ulasan juga memperkuat pengenalan merek di AI/mesin (**⚠ vendor** [V6] hanya kutipan umum).
 
 ### C5. Riset keyword — P1 awal, rutin kuartalan — OWNER (+ alat)
-- Mulai dari: nama produk sendiri + atribut (origin, proses, roast level, catatan rasa), istilah Indonesia dan Inggris (mis. "biji kopi arabika", "kopi single origin", "beli kopi sangrai", "kopi untuk V60/espresso"), pertanyaan pelanggan nyata (WhatsApp/DM), SERP kompetitor lokal, "People also ask". Pakai GSC (query nyata) setelah ada data. Petakan satu keyword utama per halaman agar tidak saling bersaing [V3].
+- Mulai dari: nama produk sendiri + atribut (origin, proses, catatan rasa), istilah Indonesia dan Inggris (mis. "biji kopi arabika", "kopi single origin", "beli kopi sangrai", "kopi untuk V60/espresso"), pertanyaan pelanggan nyata (WhatsApp/DM), SERP kompetitor lokal, "People also ask". Pakai GSC (query nyata) setelah ada data. Petakan satu keyword utama per halaman agar tidak saling bersaing [V3].
 - Alat: Ahrefs/Semrush/Ubersuggest berbayar atau freemium **⚠ vendor** — volume pencarian adalah estimasi, bukan data Google. Google Keyword Planner dan Google Trends: **⚠ tanpa sumber** (halaman tidak saya buka). Vendor menekankan long-tail untuk toko kecil [V2, V1]; Google tidak mengatur hal ini dan bilang kamu tidak perlu menangkap setiap variasi frasa karena sistem memahami sinonim [S1].
 - Verifikasi: tiap halaman target punya 1 keyword utama di title, H1, dan teks, tanpa stuffing [S16].
 - Sumber: S1, S16, V1, V2, V3.

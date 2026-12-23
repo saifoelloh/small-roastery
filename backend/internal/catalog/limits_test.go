@@ -32,7 +32,6 @@ func TestFieldLimits(t *testing.T) {
 			"name":          {120, func(f *catalog.Fields, v string) { f.Name = v }},
 			"origin":        {80, func(f *catalog.Fields, v string) { f.Origin = v }},
 			"process":       {80, func(f *catalog.Fields, v string) { f.Process = v }},
-			"roast_level":   {80, func(f *catalog.Fields, v string) { f.RoastLevel = v }},
 			"tasting_notes": {200, func(f *catalog.Fields, v string) { f.TastingNotes = v }},
 			"brew_recipe":   {1000, func(f *catalog.Fields, v string) { f.BrewRecipe = v }},
 			"description":   {5000, func(f *catalog.Fields, v string) { f.Description = v }},
@@ -101,7 +100,7 @@ func TestFieldLimits(t *testing.T) {
 	t.Run("[CAT-13] control characters and invalid UTF-8 are rejected; line breaks are fine only in multi-line fields", func(t *testing.T) {
 		single := map[string]func(*catalog.Fields, string){
 			"name": func(f *catalog.Fields, v string) { f.Name = v }, "origin": func(f *catalog.Fields, v string) { f.Origin = v },
-			"process": func(f *catalog.Fields, v string) { f.Process = v }, "roast_level": func(f *catalog.Fields, v string) { f.RoastLevel = v },
+			"process":       func(f *catalog.Fields, v string) { f.Process = v },
 			"tasting_notes": func(f *catalog.Fields, v string) { f.TastingNotes = v },
 		}
 		multi := map[string]func(*catalog.Fields, string){
@@ -148,14 +147,14 @@ func TestFieldLimits(t *testing.T) {
 
 	t.Run("[CAT-13] single-line text is trimmed and inner whitespace collapsed, so facets do not split on stray spaces", func(t *testing.T) {
 		f := set(func(f *catalog.Fields) {
-			f.Name, f.Origin, f.Process, f.RoastLevel, f.TastingNotes = "  Guji \t Natural ", " Guji,\n Ethiopia ", " Honey   Process ", "  Light ", " Jasmine,  peach "
+			f.Name, f.Origin, f.Process, f.TastingNotes = "  Guji \t Natural ", " Guji,\n Ethiopia ", " Honey   Process ", " Jasmine,  peach "
 		})
 		p, err := s.CreateProduct(ctx, f, variants())
 		if err != nil {
 			t.Fatal(err)
 		}
-		if p.Name != "Guji Natural" || p.Origin != "Guji, Ethiopia" || p.Process != "Honey Process" || p.RoastLevel != "Light" || p.TastingNotes != "Jasmine, peach" {
-			t.Errorf("stored %q | %q | %q | %q | %q", p.Name, p.Origin, p.Process, p.RoastLevel, p.TastingNotes)
+		if p.Name != "Guji Natural" || p.Origin != "Guji, Ethiopia" || p.Process != "Honey Process" || p.TastingNotes != "Jasmine, peach" {
+			t.Errorf("stored %q | %q | %q | %q", p.Name, p.Origin, p.Process, p.TastingNotes)
 		}
 		blank := set(func(f *catalog.Fields) { f.Name = " \t " })
 		if _, err := s.CreateProduct(ctx, blank, variants()); !errors.Is(err, catalog.ErrInvalid) {
@@ -168,11 +167,10 @@ func TestActiveProductsAreComplete(t *testing.T) {
 	ctx := context.Background()
 	s, _ := setup(t, fakeStock{})
 
-	t.Run("[CAT-13] an active product without origin, process, roast level, or tasting notes is rejected, naming the missing fields", func(t *testing.T) {
+	t.Run("[CAT-13] an active product without origin, process, or tasting notes is rejected, naming the missing fields", func(t *testing.T) {
 		for field, clear := range map[string]func(*catalog.Fields){
 			"origin":        func(f *catalog.Fields) { f.Origin = "" },
 			"process":       func(f *catalog.Fields) { f.Process = "  " },
-			"roast_level":   func(f *catalog.Fields) { f.RoastLevel = "" },
 			"tasting_notes": func(f *catalog.Fields) { f.TastingNotes = "\t" },
 		} {
 			f := complete("act-" + field)
@@ -183,18 +181,21 @@ func TestActiveProductsAreComplete(t *testing.T) {
 			}
 		}
 		f := complete("act-all")
-		f.Origin, f.Process, f.RoastLevel, f.TastingNotes = "", "", "", ""
+		f.Origin, f.Process, f.TastingNotes = "", "", ""
 		_, err := s.CreateProduct(ctx, f, variants())
-		for _, want := range []string{"origin", "process", "roast_level", "tasting_notes"} {
+		for _, want := range []string{"origin", "process", "tasting_notes"} {
 			if err == nil || !strings.Contains(err.Error(), want) {
 				t.Errorf("all missing: err = %v, want it to name %s", err, want)
 			}
+		}
+		if err != nil && strings.Contains(err.Error(), "roast_level") {
+			t.Errorf("roast level is no longer a product field, but the error names it: %v", err)
 		}
 	})
 
 	t.Run("[CAT-13] an inactive draft may be incomplete, but activating it is refused until it is complete", func(t *testing.T) {
 		f := complete("draft")
-		f.Origin, f.Process, f.RoastLevel, f.TastingNotes, f.IsActive = "", "", "", "", false
+		f.Origin, f.Process, f.TastingNotes, f.IsActive = "", "", "", false
 		p, err := s.CreateProduct(ctx, f, variants())
 		if err != nil {
 			t.Fatalf("draft: %v", err)
@@ -206,7 +207,7 @@ func TestActiveProductsAreComplete(t *testing.T) {
 		if got, _ := s.GetProduct(ctx, p.ID); got.IsActive {
 			t.Fatal("product became active despite the validation error")
 		}
-		f.Origin, f.Process, f.RoastLevel, f.TastingNotes = "Guji", "Natural", "Light", "Jasmine"
+		f.Origin, f.Process, f.TastingNotes = "Guji", "Natural", "Jasmine"
 		if got, err := s.UpdateProduct(ctx, p.ID, f); err != nil || !got.IsActive {
 			t.Fatalf("activate complete: %+v, %v", got, err)
 		}
@@ -259,8 +260,8 @@ func TestDatabaseBackstop(t *testing.T) {
 	ctx := context.Background()
 	pool := testutil.NewMigratedDB(t)
 	insert := func(name, origin string, active bool) error {
-		_, err := pool.Exec(ctx, `INSERT INTO products (slug, name, type, series, origin, process, roast_level, tasting_notes, is_active)
-			VALUES ('s'||floor(random()*1e9)::text, $1, 'FILTER', 'DAILY', $2, 'Washed', 'Light', 'Jasmine', $3)`, name, origin, active)
+		_, err := pool.Exec(ctx, `INSERT INTO products (slug, name, type, series, origin, process, tasting_notes, is_active)
+			VALUES ('s'||floor(random()*1e9)::text, $1, 'FILTER', 'DAILY', $2, 'Washed', 'Jasmine', $3)`, name, origin, active)
 		return err
 	}
 

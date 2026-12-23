@@ -64,7 +64,7 @@ erDiagram
 
 Tabel inti (kolom penting saja; semua uang INTEGER rupiah, semua waktu `timestamptz`):
 
-- products: id, slug UK, name, type (FILTER|ESPRESSO), series (DAILY|LIMITED), origin, process, roast_level, tasting_notes, brew_recipe, rest_days_hint, is_archived, is_active.
+- products: id, slug UK, name, type (FILTER|ESPRESSO), series (DAILY|LIMITED), origin, process, tasting_notes, brew_recipe, rest_days_hint, is_archived, is_active.
 - product_variants: id, product_id, sku UK, weight_g, price_idr, is_active. UNIQUE(product_id, weight_g).
 - green_lots: id, supplier, weight_g, price_per_kg_idr, received_at.
 - roast_batches: id, green_lot_id, product_id, status (PLANNED|ROASTED|CANCELLED), green_g, expected_roasted_g, roasted_g NULL, shrink_pct_actual NULL, roast_date NULL, profile, planned_for.

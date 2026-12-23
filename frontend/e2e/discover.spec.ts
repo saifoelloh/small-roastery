@@ -12,7 +12,7 @@ async function seed(request: APIRequestContext) {
       headers: { "X-CSRF-Token": csrf_token },
       data: {
         slug: `pagetest-${n}`, name: `${PREFIX} ${n}`, type: i % 2 ? "FILTER" : "ESPRESSO", series: "DAILY",
-        origin: "Testland", process: processes[i % 3], roast_level: "Medium", tasting_notes: `note ${n}`,
+        origin: "Testland", process: processes[i % 3], tasting_notes: `note ${n}`,
         variants: [{ weight_g: 100, price_idr: 50000 + i * 1000 }],
       },
     });
@@ -33,6 +33,13 @@ test.describe.serial("[CAT-10] search, filter, sort, and paging", () => {
     await page.goto("/en/coffee?q=pagetest+07");
     await expect(cards(page)).toHaveCount(1);
     await expect(cards(page).first()).toContainText(`${PREFIX} 07`);
+  });
+
+  test("[CAT-10] there is no roast level filter, and a roast_level left in an old URL is ignored", async ({ page }) => {
+    await page.goto(`/en/coffee?q=${PREFIX.toLowerCase()}&roast_level=Medium`);
+    await expect(page.getByRole("status")).toHaveText("Showing 1–12 of 14");
+    await expect(sidebar(page).getByText("Process", { exact: true })).toBeVisible();
+    await expect(sidebar(page).getByText("Roast level")).toHaveCount(0);
   });
 
   test("paging: page 2 holds the rest, the current page is marked, and previous/next work", async ({ page }) => {

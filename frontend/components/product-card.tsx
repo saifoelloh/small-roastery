@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { PublicProduct } from "@/lib/api/public";
-import { formatRupiah, roastedLabel, startingPrice } from "@/lib/format";
+import { formatRupiah, startingPrice } from "@/lib/format";
 import { getDict } from "@/lib/i18n/dict";
 import { fmt, type Locale, localePath } from "@/lib/i18n";
 import { ProductImage } from "./product-image";
@@ -8,7 +8,6 @@ import { ProductImage } from "./product-image";
 export function ProductCard({ product, lang, as: Heading = "h2" }: { product: PublicProduct; lang: Locale; as?: "h2" | "h3" }) {
   const t = getDict(lang);
   const price = startingPrice(product.variants);
-  const roasted = roastedLabel(product.roasted_days_ago, lang);
   const soldOut = !product.available;
   return (
     <li className="flex">
@@ -39,7 +38,6 @@ export function ProductCard({ product, lang, as: Heading = "h2" }: { product: Pu
           <Heading className="font-serif text-lg leading-snug text-bean group-hover:text-clay">{product.name}</Heading>
           {product.tasting_notes && <p className="line-clamp-2 text-sm text-muted">{product.tasting_notes}</p>}
           <p className="mt-auto pt-2 font-mono text-sm font-medium tabular-nums text-bean">{price != null ? fmt(t.labels.priceFrom, { price: formatRupiah(price, lang) }) : "-"}</p>
-          {roasted && <p className="font-mono text-xs tabular-nums text-muted">{roasted}</p>}
         </div>
       </Link>
     </li>

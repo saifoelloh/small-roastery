@@ -8,7 +8,7 @@ const base = "https://kopi.example";
 const product = (over: Partial<PublicProduct> = {}): PublicProduct =>
   ({
     id: "1", slug: "guji", name: "Ethiopia Guji", type: "FILTER", series: "DAILY", origin: "Guji, Ethiopia",
-    process: "Natural", roast_level: "Light", tasting_notes: "Blueberry, jasmine", description: "Manis dan floral.",
+    process: "Natural", tasting_notes: "Blueberry, jasmine", description: "Manis dan floral.",
     image_paths: ["/uploads/a.jpg"], is_active: true, is_archived: false, available: true,
     variants: [
       { id: "v1", sku: "guji-100g", weight_g: 100, price_idr: 75000, is_active: true },
@@ -46,16 +46,16 @@ describe("[CAT-11] productJsonLd", () => {
     expect(avail(product({ available: false, is_archived: true }))).toBe("https://schema.org/Discontinued");
   });
 
-  it("[CAT-06] carries origin, process, and roast level as properties, and omits what is empty", () => {
+  it("[CAT-06] carries origin, process, and tasting notes as properties, omits what is empty, and never a roast level", () => {
     const ld = productJsonLd(product(), base, "en") as any;
-    expect(ld.additionalProperty).toEqual(
-      expect.arrayContaining([
-        { "@type": "PropertyValue", name: "Origin", value: "Guji, Ethiopia" },
-        { "@type": "PropertyValue", name: "Process", value: "Natural" },
-        { "@type": "PropertyValue", name: "Roast level", value: "Light" },
-      ]),
-    );
-    const bare = productJsonLd(product({ origin: "", process: "", roast_level: "", tasting_notes: "", image_paths: [] }), base, "en") as any;
+    expect(ld.additionalProperty).toEqual([
+      { "@type": "PropertyValue", name: "Origin", value: "Guji, Ethiopia" },
+      { "@type": "PropertyValue", name: "Process", value: "Natural" },
+      { "@type": "PropertyValue", name: "Tasting notes", value: "Blueberry, jasmine" },
+    ]);
+    const legacy = productJsonLd({ ...product(), roast_level: "Light" } as PublicProduct, base, "en") as any;
+    expect(JSON.stringify(legacy)).not.toMatch(/roast level/i);
+    const bare = productJsonLd(product({ origin: "", process: "", tasting_notes: "", image_paths: [] }), base, "en") as any;
     expect(bare.additionalProperty).toBeUndefined();
     expect(bare.image).toBeUndefined();
   });
@@ -112,6 +112,12 @@ describe("buildLlmsTxt", () => {
     expect(text).toMatch(/Papua.*archived/i);
     expect(text).toContain("https://kopi.example/id");
     expect(text).toContain("https://kopi.example/sitemap.xml");
+  });
+
+  it("[CAT-11] lists type, origin, process, and tasting notes as the facts, with no roast level", () => {
+    const text = buildLlmsTxt([{ ...product(), roast_level: "Light" } as PublicProduct], base);
+    expect(text).toContain("Filter · Guji, Ethiopia · Natural · Blueberry, jasmine.");
+    expect(text).not.toContain("Light");
   });
 });
 

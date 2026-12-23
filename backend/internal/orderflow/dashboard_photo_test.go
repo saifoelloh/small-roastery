@@ -9,7 +9,7 @@ import (
 func TestDashboardProductsWithoutPhoto(t *testing.T) { // CR-14
 	e := orderflowtest.New(t)
 	add := func(slug string, active bool, photos []string) {
-		e.Exec(`INSERT INTO products (slug, name, type, series, origin, process, roast_level, tasting_notes, is_active, image_paths) VALUES ($1, $1, 'FILTER', 'DAILY', 'Gayo', 'Honey', 'Medium', 'sweet', $2, $3)`, slug, active, photos)
+		e.Exec(`INSERT INTO products (slug, name, type, series, origin, process, tasting_notes, is_active, image_paths) VALUES ($1, $1, 'FILTER', 'DAILY', 'Gayo', 'Honey', 'sweet', $2, $3)`, slug, active, photos)
 	}
 	base := dash(t, e).ProductsWithoutPhoto // the test env already holds a product
 	add("with-photo", true, []string{"/uploads/a.jpg"})

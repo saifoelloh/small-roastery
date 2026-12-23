@@ -44,7 +44,7 @@ func seedShop(t *testing.T, e senv, tare int) stock {
 		t.Fatalf("seed settings: %d %s", rec.Code, rec.Body)
 	}
 	p, err := e.cat.CreateProduct(t.Context(), catalog.Fields{
-		Slug: "guji", Name: "Guji", Type: "FILTER", Series: "DAILY", Origin: "Guji", Process: "Washed", RoastLevel: "Light", TastingNotes: "Jasmine", IsActive: true,
+		Slug: "guji", Name: "Guji", Type: "FILTER", Series: "DAILY", Origin: "Guji", Process: "Washed", TastingNotes: "Jasmine", IsActive: true,
 	}, []catalog.VariantInput{{WeightG: 100, PriceIDR: 65000}, {WeightG: 200, PriceIDR: 120000}})
 	if err != nil {
 		t.Fatal(err)
@@ -295,7 +295,7 @@ func TestShippingRatesFallback(t *testing.T) { // SHP-06
 	})
 	t.Run("[SHP-06] no origin configured degrades to the flat rate or manual confirmation, not an error", func(t *testing.T) {
 		e := newSEnv(t, sopts{})
-		p, _ := e.cat.CreateProduct(t.Context(), catalog.Fields{Slug: "x", Name: "X", Type: "FILTER", Series: "DAILY", Origin: "a", Process: "b", RoastLevel: "c", TastingNotes: "d", IsActive: true},
+		p, _ := e.cat.CreateProduct(t.Context(), catalog.Fields{Slug: "x", Name: "X", Type: "FILTER", Series: "DAILY", Origin: "a", Process: "b", TastingNotes: "d", IsActive: true},
 			[]catalog.VariantInput{{WeightG: 100, PriceIDR: 1000}})
 		code, r, _ := e.rates(t, ratesBody(destBandung, false, item(p.Variants[0].ID, 1)))
 		if code != 200 || !r.NeedManual {
@@ -375,7 +375,7 @@ func TestShippingRatesValidation(t *testing.T) { // CHK-02
 
 func mustVariant(t *testing.T, e senv, slug string, active, archived bool) uuid.UUID {
 	t.Helper()
-	f := catalog.Fields{Slug: slug, Name: slug, Type: "FILTER", Series: "DAILY", Origin: "a", Process: "b", RoastLevel: "c", TastingNotes: "d", IsActive: true, IsArchived: archived}
+	f := catalog.Fields{Slug: slug, Name: slug, Type: "FILTER", Series: "DAILY", Origin: "a", Process: "b", TastingNotes: "d", IsActive: true, IsArchived: archived}
 	p, err := e.cat.CreateProduct(t.Context(), f, []catalog.VariantInput{{WeightG: 100, PriceIDR: 1000}})
 	if err != nil {
 		t.Fatal(err)

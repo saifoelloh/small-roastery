@@ -43,7 +43,6 @@ export async function postProduct(request: APIRequestContext, slug: string, name
       series: "DAILY",
       origin: "Cartland",
       process: "Washed",
-      roast_level: "Medium",
       tasting_notes: "caramel, citrus",
       image_paths: [path],
       variants: [{ weight_g: 100, price_idr: 85000 }, { weight_g: 250, price_idr: 190000 }],

@@ -29,7 +29,7 @@ const summary = (page: Page) => page.getByRole("alert").filter({ hasText: /needs
 test.beforeAll(async ({ request }) => {
   const res = await request.post("/api/admin/products", {
     headers: { "X-CSRF-Token": await csrf(request) },
-    data: { slug: "e2e-inventory-filter", name: PRODUCT, type: "FILTER", series: "DAILY", origin: "Test", process: "Washed", roast_level: "Light", tasting_notes: "Sweet", variants: [{ weight_g: 200, price_idr: 90000 }] },
+    data: { slug: "e2e-inventory-filter", name: PRODUCT, type: "FILTER", series: "DAILY", origin: "Test", process: "Washed", tasting_notes: "Sweet", variants: [{ weight_g: 200, price_idr: 90000 }] },
   });
   expect([201, 409]).toContain(res.status());
 });

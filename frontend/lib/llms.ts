@@ -17,7 +17,7 @@ export function buildLlmsTxt(products: PublicProduct[], base: string): string {
   for (const p of products) {
     const price = startingPrice(p.variants);
     const status = p.available ? "available" : p.is_archived ? "archived, no longer sold" : "sold out";
-    const facts = [p.type === "ESPRESSO" ? "Espresso" : "Filter", p.origin, p.process, p.roast_level, p.tasting_notes].filter(Boolean).join(" · ");
+    const facts = [p.type === "ESPRESSO" ? "Espresso" : "Filter", p.origin, p.process, p.tasting_notes].filter(Boolean).join(" · ");
     const sizes = p.variants.filter((v) => v.is_active).map((v) => `${v.weight_g} g`).join(", ");
     lines.push(`- [${p.name}](${base}/en/product/${p.slug}): ${facts}. ${price != null ? `From ${formatRupiah(price, "en")}` : "Price not available"}${sizes ? ` (${sizes})` : ""}. Status: ${status}.`);
   }

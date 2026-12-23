@@ -148,7 +148,6 @@ type Product struct {
 	Series       string
 	Origin       string
 	Process      string
-	RoastLevel   string
 	TastingNotes string
 	BrewRecipe   string
 	RestDaysHint *int32

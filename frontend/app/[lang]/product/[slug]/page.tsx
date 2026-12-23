@@ -6,7 +6,7 @@ import { cache, Suspense } from "react";
 import { AddToCart } from "@/components/add-to-cart";
 import { ProductImage } from "@/components/product-image";
 import { fetchProduct } from "@/lib/api/public";
-import { formatRupiah, roastedLabel } from "@/lib/format";
+import { formatRoastDate, formatRupiah } from "@/lib/format";
 import { getDict } from "@/lib/i18n/dict";
 import { fmt, hasLocale, localePath } from "@/lib/i18n";
 import { alternatesFor, breadcrumbJsonLd, jsonLdString, openGraphFor, productDescription, productJsonLd } from "@/lib/seo";
@@ -38,13 +38,12 @@ async function Product({ params }: { params: Params }) {
   const t = getDict(lang);
   const product = await getProduct(slug);
   if (!product) notFound();
-  const roasted = roastedLabel(product.roasted_days_ago, lang);
+  const roastDate = formatRoastDate(product.roast_date, lang);
   const variants = product.variants.filter((v) => v.is_active);
   const blocked = product.is_archived ? "archived" : !product.available ? "soldOut" : variants.length === 0 ? "noSize" : null;
   const details = [
     [t.product.origin, product.origin],
     [t.product.process, product.process],
-    [t.product.roast, product.roast_level],
     [t.product.notes, product.tasting_notes],
     [t.product.rest, product.rest_days_hint != null ? fmt(t.product.restValue, { n: product.rest_days_hint }) : ""],
     [t.product.recipe, product.brew_recipe],
@@ -83,7 +82,7 @@ async function Product({ params }: { params: Params }) {
           {product.available ? (
             <p className="flex items-center gap-1.5 text-sm font-medium text-green-800">
               <CircleCheck aria-hidden size={16} />
-              {t.product.available}{roasted ? ` · ${roasted}` : ""}
+              {t.product.available}{roastDate ? ` · ${fmt(t.product.roastDate, { date: roastDate })}` : ""}
             </p>
           ) : (
             <p role="status" className="inline-block rounded-full bg-bean px-3 py-1 text-sm text-cream">

@@ -174,8 +174,8 @@ func (f *fx) product(name, typ string) uuid.UUID {
 	f.t.Helper()
 	n := f.seq.Add(1)
 	var id uuid.UUID
-	err := f.pool.QueryRow(f.ctx, `INSERT INTO products (slug, name, type, series, origin, process, roast_level, tasting_notes, is_active)
-VALUES ($1, $2, $3, 'DAILY', 'Gayo', 'Honey', 'Medium', 'sweet', true) RETURNING id`, fmt.Sprintf("p-%d", n), name, typ).Scan(&id)
+	err := f.pool.QueryRow(f.ctx, `INSERT INTO products (slug, name, type, series, origin, process, tasting_notes, is_active)
+VALUES ($1, $2, $3, 'DAILY', 'Gayo', 'Honey', 'sweet', true) RETURNING id`, fmt.Sprintf("p-%d", n), name, typ).Scan(&id)
 	if err != nil {
 		f.t.Fatal(err)
 	}

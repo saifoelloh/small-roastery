@@ -17,12 +17,11 @@ const (
 // Query is a storefront search: text, filters, sort, and paging.
 type Query struct {
 	Filter
-	Q          string
-	Process    string
-	RoastLevel string
-	Sort       string // recommended (default) | newest | price_asc | price_desc | name
-	Page       int    // 1-based; 0 means 1
-	PageSize   int    // 0 means 12; at most 48
+	Q        string
+	Process  string
+	Sort     string // recommended (default) | newest | price_asc | price_desc | name
+	Page     int    // 1-based; 0 means 1
+	PageSize int    // 0 means 12; at most 48
 }
 
 type Facet struct {
@@ -37,7 +36,6 @@ type Result struct {
 	Page          int
 	PageSize      int
 	ProcessFacets []Facet
-	RoastFacets   []Facet
 }
 
 type candidate struct {
@@ -101,15 +99,13 @@ func (s *Service) Search(ctx context.Context, q Query) (Result, error) {
 
 	res := Result{Page: q.Page, PageSize: q.PageSize}
 	res.ProcessFacets = facets(all, func(p PublicProduct) string { return p.Process })
-	res.RoastFacets = facets(all, func(p PublicProduct) string { return p.RoastLevel })
 
 	tokens := strings.Fields(strings.ToLower(q.Q))
 	matched := all[:0:0]
 	for _, c := range all {
 		if q.Type != "" && c.Type != q.Type || q.Series != "" && c.Series != q.Series ||
 			q.OnlyAvailable && !c.Available ||
-			q.Process != "" && !strings.EqualFold(strings.TrimSpace(c.Process), strings.TrimSpace(q.Process)) ||
-			q.RoastLevel != "" && !strings.EqualFold(strings.TrimSpace(c.RoastLevel), strings.TrimSpace(q.RoastLevel)) {
+			q.Process != "" && !strings.EqualFold(strings.TrimSpace(c.Process), strings.TrimSpace(q.Process)) {
 			continue
 		}
 		score, ok := relevance(c.PublicProduct, tokens)
@@ -131,14 +127,14 @@ func (s *Service) Search(ctx context.Context, q Query) (Result, error) {
 	return res, nil
 }
 
-// relevance scores every word against the product (name 3, origin/process/roast 2, other text 1) and
+// relevance scores every word against the product (name 3, origin/process 2, other text 1) and
 // reports whether all words matched. With no words it matches everything with score 0.
 func relevance(p PublicProduct, tokens []string) (int, bool) {
 	if len(tokens) == 0 {
 		return 0, true
 	}
 	name := strings.ToLower(p.Name)
-	facts := strings.ToLower(p.Origin + " " + p.Process + " " + p.RoastLevel)
+	facts := strings.ToLower(p.Origin + " " + p.Process)
 	rest := strings.ToLower(p.TastingNotes + " " + p.DescriptionText)
 	total := 0
 	for _, t := range tokens {

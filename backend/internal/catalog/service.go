@@ -96,7 +96,7 @@ func (s *Service) UpdateProduct(ctx context.Context, id uuid.UUID, f Fields) (Pr
 	p := dbgen.UpdateProductParams{ID: id}
 	c := createParams(f, s.clk.Now())
 	p.Slug, p.Name, p.Description, p.Type, p.Series = c.Slug, c.Name, c.Description, c.Type, c.Series
-	p.Origin, p.Process, p.RoastLevel, p.TastingNotes, p.BrewRecipe = c.Origin, c.Process, c.RoastLevel, c.TastingNotes, c.BrewRecipe
+	p.Origin, p.Process, p.TastingNotes, p.BrewRecipe = c.Origin, c.Process, c.TastingNotes, c.BrewRecipe
 	p.RestDaysHint, p.ImagePaths, p.IsArchived, p.IsActive, p.UpdatedAt = c.RestDaysHint, c.ImagePaths, c.IsArchived, c.IsActive, c.CreatedAt
 	if _, err := s.q.UpdateProduct(ctx, p); err != nil {
 		return Product{}, mapErr(err)
@@ -227,10 +227,6 @@ func (s *Service) present(ctx context.Context, p Product) (PublicProduct, error)
 		Product: p, Available: p.IsActive && !p.IsArchived && st.Sellable, RoastDate: st.RoastDate,
 		DescriptionHTML: html, DescriptionText: markdown.PlainText(p.Description),
 	}
-	if st.RoastDate != nil {
-		days := daysBetween(*st.RoastDate, s.clk.Now())
-		pp.RoastedDaysAgo = &days
-	}
 	return pp, nil
 }
 
@@ -242,14 +238,6 @@ func mustLocation(name string) *time.Location {
 		panic(err) // tzdata is embedded, so this cannot happen at runtime
 	}
 	return loc
-}
-
-// daysBetween counts calendar days from a roast date (its own Y-M-D) to now in Asia/Jakarta.
-func daysBetween(roast, now time.Time) int {
-	r := time.Date(roast.Year(), roast.Month(), roast.Day(), 0, 0, 0, 0, time.UTC)
-	n := now.In(jakarta)
-	t := time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC)
-	return int(t.Sub(r).Hours() / 24)
 }
 
 func (s *Service) withVariants(ctx context.Context, rows []dbgen.Product, onlyActive bool) ([]Product, error) {
@@ -291,7 +279,7 @@ func createParams(f Fields, now time.Time) dbgen.CreateProductParams {
 	}
 	return dbgen.CreateProductParams{
 		Slug: f.Slug, Name: f.Name, Description: f.Description, Type: f.Type, Series: f.Series,
-		Origin: f.Origin, Process: f.Process, RoastLevel: f.RoastLevel, TastingNotes: f.TastingNotes,
+		Origin: f.Origin, Process: f.Process, TastingNotes: f.TastingNotes,
 		BrewRecipe: f.BrewRecipe, RestDaysHint: hint, ImagePaths: images,
 		IsArchived: f.IsArchived, IsActive: f.IsActive, CreatedAt: now,
 	}
@@ -300,7 +288,7 @@ func createParams(f Fields, now time.Time) dbgen.CreateProductParams {
 func fieldsFrom(r dbgen.Product) Fields {
 	f := Fields{
 		Slug: r.Slug, Name: r.Name, Description: r.Description, Type: r.Type, Series: r.Series,
-		Origin: r.Origin, Process: r.Process, RoastLevel: r.RoastLevel, TastingNotes: r.TastingNotes,
+		Origin: r.Origin, Process: r.Process, TastingNotes: r.TastingNotes,
 		BrewRecipe: r.BrewRecipe, ImagePaths: r.ImagePaths, IsArchived: r.IsArchived, IsActive: r.IsActive,
 	}
 	if r.RestDaysHint != nil {

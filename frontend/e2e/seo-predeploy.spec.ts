@@ -8,7 +8,7 @@ async function createViaApi(request: APIRequestContext, name: string, descriptio
   const { csrf_token } = await (await request.get("/api/admin/me")).json();
   const res = await request.post("/api/admin/products", {
     headers: { "X-CSRF-Token": csrf_token },
-    data: { slug: slugOf(name), name, type: "FILTER", series: "DAILY", origin: "Guji", process: "Washed", roast_level: "Light", tasting_notes: "Jasmine", description, variants: [{ weight_g: 100, price_idr: 50000 }] },
+    data: { slug: slugOf(name), name, type: "FILTER", series: "DAILY", origin: "Guji", process: "Washed", tasting_notes: "Jasmine", description, variants: [{ weight_g: 100, price_idr: 50000 }] },
   });
   expect(res.status()).toBe(201);
   return slugOf(name);

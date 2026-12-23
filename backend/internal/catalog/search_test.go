@@ -14,8 +14,8 @@ import (
 )
 
 type spec struct {
-	slug, name, origin, process, roast, notes string
-	price                                     int64 // price of the 100 g variant
+	slug, name, origin, process, notes string
+	price                              int64 // price of the 100 g variant
 }
 
 // seed creates the products one minute apart (so "newest" is deterministic) and returns them by slug.
@@ -25,7 +25,7 @@ func seed(t *testing.T, s *catalog.Service, clkAdvance func(time.Duration), spec
 	for _, sp := range specs {
 		clkAdvance(time.Minute)
 		f := fields(sp.slug)
-		f.Name, f.Origin, f.Process, f.RoastLevel, f.TastingNotes = sp.name, sp.origin, sp.process, sp.roast, sp.notes
+		f.Name, f.Origin, f.Process, f.TastingNotes = sp.name, sp.origin, sp.process, sp.notes
 		if f.TastingNotes == "" {
 			f.TastingNotes = "Sweet" // active products need tasting notes (CAT-13)
 		}
@@ -56,10 +56,10 @@ func search(t *testing.T, s *catalog.Service, q catalog.Query) catalog.Result {
 }
 
 var catalogSpecs = []spec{
-	{"guji", "Ethiopia Guji Natural", "Guji, Ethiopia", "Natural", "Light", "Blueberry, jasmine", 75000},
-	{"kenya", "Kenya Kirinyaga AA", "Kirinyaga, Kenya", "Washed", "Light-Medium", "Blackcurrant, guji-like sweetness", 95000},
-	{"huila", "Colombia Huila Honey", "Huila, Colombia", "Honey", "Medium", "Red apple, caramel", 68000},
-	{"house", "House Espresso Blend", "Brazil & Sumatra", "Natural", "Medium-Dark", "Dark chocolate", 62000},
+	{"guji", "Ethiopia Guji Natural", "Guji, Ethiopia", "Natural", "Blueberry, jasmine", 75000},
+	{"kenya", "Kenya Kirinyaga AA", "Kirinyaga, Kenya", "Washed", "Blackcurrant, guji-like sweetness", 95000},
+	{"huila", "Colombia Huila Honey", "Huila, Colombia", "Honey", "Red apple, caramel", 68000},
+	{"house", "House Espresso Blend", "Brazil & Sumatra", "Natural", "Dark chocolate", 62000},
 }
 
 func TestSearchText(t *testing.T) {
@@ -69,10 +69,10 @@ func TestSearchText(t *testing.T) {
 		return s, stock, seed(t, s, func(d time.Duration) { clk.Advance(d) }, catalogSpecs...)
 	}
 
-	t.Run("[CAT-10] matches name, origin, process, roast level, and tasting notes, ignoring case", func(t *testing.T) {
+	t.Run("[CAT-10] matches name, origin, process, and tasting notes, ignoring case", func(t *testing.T) {
 		s, _, _ := setupSearch(t)
 		for q, want := range map[string]string{
-			"KENYA": "kenya", "colombia": "huila", "honey": "huila", "medium-dark": "house", "chocolate": "house", "blackcurrant": "kenya",
+			"KENYA": "kenya", "colombia": "huila", "honey": "huila", "chocolate": "house", "blackcurrant": "kenya",
 		} {
 			if got := slugsOf(search(t, s, catalog.Query{Q: q})); len(got) != 1 || got[0] != want {
 				t.Errorf("q=%q -> %v, want [%s]", q, got, want)
@@ -82,11 +82,11 @@ func TestSearchText(t *testing.T) {
 
 	t.Run("[CAT-10] every word must match (AND), in any order", func(t *testing.T) {
 		s, _, _ := setupSearch(t)
-		if got := slugsOf(search(t, s, catalog.Query{Q: "natural light"})); len(got) != 1 || got[0] != "guji" {
-			t.Fatalf("natural light -> %v", got)
+		if got := slugsOf(search(t, s, catalog.Query{Q: "natural blueberry"})); len(got) != 1 || got[0] != "guji" {
+			t.Fatalf("natural blueberry -> %v", got)
 		}
-		if got := slugsOf(search(t, s, catalog.Query{Q: "light natural"})); len(got) != 1 || got[0] != "guji" {
-			t.Fatalf("light natural -> %v", got)
+		if got := slugsOf(search(t, s, catalog.Query{Q: "blueberry natural"})); len(got) != 1 || got[0] != "guji" {
+			t.Fatalf("blueberry natural -> %v", got)
 		}
 		r := search(t, s, catalog.Query{Q: "natural chocolate kenya"})
 		if r.Total != 0 || len(r.Items) != 0 {
@@ -150,12 +150,9 @@ func TestSearchFilters(t *testing.T) {
 	stock[p["huila"].ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
 	stock[p["house"].ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
 
-	t.Run("[CAT-10] process and roast level match exactly, case-insensitively", func(t *testing.T) {
+	t.Run("[CAT-10] process matches exactly, case-insensitively", func(t *testing.T) {
 		if got := slugsOf(search(t, s, catalog.Query{Process: "natural"})); len(got) != 2 {
 			t.Fatalf("process=natural -> %v", got)
-		}
-		if got := slugsOf(search(t, s, catalog.Query{RoastLevel: "LIGHT"})); len(got) != 1 || got[0] != "guji" {
-			t.Fatalf("roast=LIGHT -> %v (Light-Medium must not match)", got)
 		}
 		if got := slugsOf(search(t, s, catalog.Query{Process: "nat"})); len(got) != 0 {
 			t.Fatalf("partial process matched: %v", got)
@@ -167,9 +164,12 @@ func TestSearchFilters(t *testing.T) {
 		if got := slugsOf(r); len(got) != 1 || got[0] != "house" {
 			t.Fatalf("available+natural -> %v", got)
 		}
-		r = search(t, s, catalog.Query{Filter: catalog.Filter{Type: "FILTER"}, Q: "medium"})
-		if r.Total != 2 {
-			t.Fatalf("filter+medium total = %d (kenya Light-Medium, huila Medium), want 2", r.Total)
+		if r = search(t, s, catalog.Query{Q: "natural"}); r.Total != 2 {
+			t.Fatalf("natural total = %d (guji, house), want 2", r.Total)
+		}
+		r = search(t, s, catalog.Query{Filter: catalog.Filter{Type: "FILTER"}, Q: "natural"})
+		if got := slugsOf(r); len(got) != 1 || got[0] != "guji" {
+			t.Fatalf("filter+natural -> %v (house is espresso), want [guji]", got)
 		}
 	})
 
@@ -185,10 +185,10 @@ func TestSearchSort(t *testing.T) {
 	stock := fakeStock{}
 	s, clk := setup(t, stock)
 	p := seed(t, s, func(d time.Duration) { clk.Advance(d) },
-		spec{"b-mid", "banana", "x", "Washed", "Light", "", 70000},
-		spec{"a-cheap", "Apple", "x", "Washed", "Light", "", 50000},
-		spec{"c-dear", "cherry", "x", "Washed", "Light", "", 90000},
-		spec{"d-tie", "Date", "x", "Washed", "Light", "", 70000},
+		spec{"b-mid", "banana", "x", "Washed", "", 70000},
+		spec{"a-cheap", "Apple", "x", "Washed", "", 50000},
+		spec{"c-dear", "cherry", "x", "Washed", "", 90000},
+		spec{"d-tie", "Date", "x", "Washed", "", 70000},
 	)
 	order := func(sort string) []string { return slugsOf(search(t, s, catalog.Query{Sort: sort})) }
 	eq := func(t *testing.T, got []string, want ...string) {
@@ -241,7 +241,7 @@ func TestSearchPaging(t *testing.T) {
 	s, clk := setup(t, fakeStock{})
 	var specs []spec
 	for i := 1; i <= 7; i++ {
-		specs = append(specs, spec{fmt.Sprintf("p%d", i), fmt.Sprintf("Product %d", i), "x", "Washed", "Light", "", int64(1000 * i)})
+		specs = append(specs, spec{fmt.Sprintf("p%d", i), fmt.Sprintf("Product %d", i), "x", "Washed", "", int64(1000 * i)})
 	}
 	seed(t, s, func(d time.Duration) { clk.Advance(d) }, specs...)
 
@@ -288,12 +288,12 @@ func TestFacets(t *testing.T) {
 	clk := clock.NewFake(time.Date(2026, 12, 21, 8, 0, 0, 0, time.UTC))
 	s := catalog.NewService(pool, clk, stock)
 	p := seed(t, s, func(d time.Duration) { clk.Advance(d) },
-		spec{"a", "A", "x", "Washed", "Light", "", 1000},
-		spec{"b", "B", "x", "washed", "Light", "", 1000},
-		spec{"c", "C", "x", "Natural", "Medium", "", 1000},
-		spec{"e", "E", "x", "Honey", "Dark", "", 1000},
+		spec{"a", "A", "x", "Washed", "", 1000},
+		spec{"b", "B", "x", "washed", "", 1000},
+		spec{"c", "C", "x", "Natural", "", 1000},
+		spec{"e", "E", "x", "Honey", "", 1000},
 	)
-	// A row saved before CAT-13: active without process or roast level. The app can no longer create one,
+	// A row saved before CAT-13: active without process. The app can no longer create one,
 	// so it goes in by SQL with the (NOT VALID) completeness constraint lifted.
 	for _, q := range []string{
 		`ALTER TABLE products DROP CONSTRAINT products_active_complete`,
@@ -313,16 +313,15 @@ func TestFacets(t *testing.T) {
 	t.Run("[CAT-10] counts per value over active products, case-insensitively, most common first, blanks left out", func(t *testing.T) {
 		r := search(t, s, catalog.Query{})
 		wantP := []catalog.Facet{{Value: "Washed", Count: 2}, {Value: "Natural", Count: 1}}
-		wantR := []catalog.Facet{{Value: "Light", Count: 2}, {Value: "Medium", Count: 1}}
-		if !slices.Equal(r.ProcessFacets, wantP) || !slices.Equal(r.RoastFacets, wantR) {
-			t.Fatalf("process=%v roast=%v", r.ProcessFacets, r.RoastFacets)
+		if !slices.Equal(r.ProcessFacets, wantP) {
+			t.Fatalf("process=%v", r.ProcessFacets)
 		}
 	})
 
 	t.Run("[CAT-10] facets do not shrink when a filter is applied", func(t *testing.T) {
 		all := search(t, s, catalog.Query{})
 		filtered := search(t, s, catalog.Query{Process: "Natural", Q: "C"})
-		if !slices.Equal(all.ProcessFacets, filtered.ProcessFacets) || !slices.Equal(all.RoastFacets, filtered.RoastFacets) {
+		if !slices.Equal(all.ProcessFacets, filtered.ProcessFacets) {
 			t.Fatalf("facets changed with filters: %v vs %v", all.ProcessFacets, filtered.ProcessFacets)
 		}
 	})

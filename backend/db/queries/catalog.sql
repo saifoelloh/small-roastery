@@ -1,13 +1,13 @@
 -- name: CreateProduct :one
-INSERT INTO products (slug, name, description, type, series, origin, process, roast_level, tasting_notes,
+INSERT INTO products (slug, name, description, type, series, origin, process, tasting_notes,
                       brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14)
 RETURNING *;
 
 -- name: UpdateProduct :one
 UPDATE products SET slug = $2, name = $3, description = $4, type = $5, series = $6, origin = $7, process = $8,
-                    roast_level = $9, tasting_notes = $10, brew_recipe = $11, rest_days_hint = $12,
-                    image_paths = $13, is_archived = $14, is_active = $15, updated_at = $16
+                    tasting_notes = $9, brew_recipe = $10, rest_days_hint = $11,
+                    image_paths = $12, is_archived = $13, is_active = $14, updated_at = $15
 WHERE id = $1
 RETURNING *;
 

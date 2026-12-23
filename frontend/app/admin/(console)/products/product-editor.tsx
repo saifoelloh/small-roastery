@@ -104,7 +104,6 @@ export function ProductEditor({ id }: { id?: string }) {
       series: str(data, "series") as "DAILY" | "LIMITED",
       origin: str(data, "origin"),
       process: str(data, "process"),
-      roast_level: str(data, "roast_level"),
       tasting_notes: str(data, "tasting_notes"),
       brew_recipe: str(data, "brew_recipe"),
       rest_days_hint: hint === "" ? null : Number(hint),
@@ -271,7 +270,6 @@ export function ProductEditor({ id }: { id?: string }) {
           <div className="grid grid-cols-2 gap-3">
             <Field name="origin" text={e.origin} messages={errors} defaultValue={p?.origin} attrs={{ required: active, maxLength: limits.fact, autoComplete: "off" }} />
             <Field name="process" text={e.process} messages={errors} defaultValue={p?.process} attrs={{ required: active, maxLength: limits.fact, autoComplete: "off" }} />
-            <Field name="roast_level" text={e.roast} messages={errors} defaultValue={p?.roast_level} attrs={{ required: active, maxLength: limits.fact, autoComplete: "off" }} />
             {/* A native number input, so min and max are enforced by the browser's own checks too. */}
             <Field name="rest_days_hint" text={e.restDays} type="number" messages={errors} defaultValue={p?.rest_days_hint ?? ""} attrs={{ type: "number", min: 0, max: limits.restDays, step: 1 }} />
           </div>

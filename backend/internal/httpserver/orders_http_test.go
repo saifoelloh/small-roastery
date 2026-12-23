@@ -75,7 +75,7 @@ func newOrderEnv(t *testing.T, limits *httpserver.OrderLimits) *oenv {
 		Captcha: captcha.NewFakeVerifier(), OrderLimits: limits, TrustProxy: true,
 	})
 	p, err := cat.CreateProduct(t.Context(), catalog.Fields{
-		Slug: "guji", Name: "Guji", Type: "FILTER", Series: "DAILY", Origin: "Guji", Process: "Washed", RoastLevel: "Light", TastingNotes: "Jasmine", IsActive: true,
+		Slug: "guji", Name: "Guji", Type: "FILTER", Series: "DAILY", Origin: "Guji", Process: "Washed", TastingNotes: "Jasmine", IsActive: true,
 	}, []catalog.VariantInput{{WeightG: 100, PriceIDR: 65000}, {WeightG: 200, PriceIDR: 120000}})
 	if err != nil {
 		t.Fatal(err)

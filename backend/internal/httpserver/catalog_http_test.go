@@ -69,13 +69,12 @@ type prod struct {
 		PriceIDR int64  `json:"price_idr"`
 		IsActive bool   `json:"is_active"`
 	} `json:"variants"`
-	Available      bool    `json:"available"`
-	RoastDate      *string `json:"roast_date"`
-	RoastedDaysAgo *int    `json:"roasted_days_ago"`
-	IsArchived     bool    `json:"is_archived"`
+	Available  bool    `json:"available"`
+	RoastDate  *string `json:"roast_date"`
+	IsArchived bool    `json:"is_archived"`
 }
 
-const productBody = `{"slug":"guji","name":"Ethiopia Guji","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine",
+const productBody = `{"slug":"guji","name":"Ethiopia Guji","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","tasting_notes":"Jasmine",
  "variants":[{"weight_g":200,"price_idr":120000},{"weight_g":100,"price_idr":65000}]}`
 
 func (c catEnv) create(t *testing.T, body string) prod {
@@ -106,7 +105,7 @@ func TestAdminProductsHTTP(t *testing.T) {
 	t.Run("[CAT-01] validation errors are 400 'validation', a repeated slug is 409 'conflict', unknown id is 404 'not_found'", func(t *testing.T) {
 		c := newCatEnv(t)
 		c.create(t, productBody)
-		bad := `{"slug":"Bad Slug","name":"x","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine","variants":[{"weight_g":100,"price_idr":1}]}`
+		bad := `{"slug":"Bad Slug","name":"x","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","tasting_notes":"Jasmine","variants":[{"weight_g":100,"price_idr":1}]}`
 		if rec := c.admin("POST", "/api/admin/products", bad); rec.Code != 400 || errCode(t, rec) != "validation" {
 			t.Fatalf("bad slug: %d %s", rec.Code, rec.Body)
 		}
@@ -124,12 +123,12 @@ func TestAdminProductsHTTP(t *testing.T) {
 	t.Run("[CAT-01] update replaces fields; omitted flags fall back to active and not archived", func(t *testing.T) {
 		c := newCatEnv(t)
 		p := c.create(t, productBody)
-		rec := c.admin("PUT", "/api/admin/products/"+p.ID, `{"slug":"guji-v2","name":"Renamed","type":"ESPRESSO","series":"LIMITED","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine","is_archived":true}`)
+		rec := c.admin("PUT", "/api/admin/products/"+p.ID, `{"slug":"guji-v2","name":"Renamed","type":"ESPRESSO","series":"LIMITED","origin":"Guji","process":"Washed","tasting_notes":"Jasmine","is_archived":true}`)
 		got := decode[prod](t, rec)
 		if rec.Code != 200 || got.Slug != "guji-v2" || got.Name != "Renamed" || !got.IsArchived || !got.IsActive || len(got.Variants) != 2 {
 			t.Fatalf("update: %d %+v", rec.Code, got)
 		}
-		if rec := c.admin("PUT", "/api/admin/products/"+uuid.NewString(), `{"slug":"x","name":"x","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine"}`); rec.Code != 404 {
+		if rec := c.admin("PUT", "/api/admin/products/"+uuid.NewString(), `{"slug":"x","name":"x","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","tasting_notes":"Jasmine"}`); rec.Code != 404 {
 			t.Fatalf("unknown id: %d", rec.Code)
 		}
 	})
@@ -190,18 +189,48 @@ func TestPublicCatalogHTTP(t *testing.T) {
 		}
 	})
 
-	t.Run("[CAT-04][CAT-09] product page shows roast date, days since roasting, availability; archived is never available", func(t *testing.T) {
+	t.Run("[CAT-04] product page shows the roast date and availability; archived is never available", func(t *testing.T) {
 		c := newCatEnv(t)
 		p := c.create(t, productBody)
 		c.stock[uuid.MustParse(p.ID)] = catalog.Stock{Sellable: true, RoastDate: &roast}
 
 		got := decode[prod](t, c.do("GET", "/api/products/guji", "", nil, nil))
-		if !got.Available || got.RoastDate == nil || *got.RoastDate != "2026-12-18" || got.RoastedDaysAgo == nil || *got.RoastedDaysAgo != 3 {
+		if !got.Available || got.RoastDate == nil || *got.RoastDate != "2026-12-18" {
 			t.Fatalf("product = %+v", got)
 		}
-		c.admin("PUT", "/api/admin/products/"+p.ID, `{"slug":"guji","name":"x","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","roast_level":"Light","tasting_notes":"Jasmine","is_archived":true}`)
+		c.admin("PUT", "/api/admin/products/"+p.ID, `{"slug":"guji","name":"x","type":"FILTER","series":"DAILY","origin":"Guji","process":"Washed","tasting_notes":"Jasmine","is_archived":true}`)
 		if got := decode[prod](t, c.do("GET", "/api/products/guji", "", nil, nil)); got.Available || !got.IsArchived {
 			t.Fatalf("archived product = %+v", got)
+		}
+	})
+
+	t.Run("[CAT-01][CAT-09] no response carries a roast level or a relative roast age, and a client that still sends a roast level is not refused", func(t *testing.T) {
+		c := newCatEnv(t)
+		legacy := strings.Replace(productBody, `"tasting_notes"`, `"roast_level":"Light","tasting_notes"`, 1)
+		created := decode[map[string]any](t, c.admin("POST", "/api/admin/products", legacy))
+		p := c.create(t, strings.Replace(productBody, `"guji"`, `"second"`, 1))
+		c.stock[uuid.MustParse(p.ID)] = catalog.Stock{Sellable: true, RoastDate: &roast}
+
+		list := decode[struct{ Items []map[string]any }](t, c.do("GET", "/api/products", "", nil, nil)).Items
+		facets := decode[struct{ Facets map[string]any }](t, c.do("GET", "/api/products", "", nil, nil)).Facets
+		for name, m := range map[string]map[string]any{
+			"create response": created,
+			"admin detail":    decode[map[string]any](t, c.admin("GET", "/api/admin/products/"+p.ID, "")),
+			"public detail":   decode[map[string]any](t, c.do("GET", "/api/products/second", "", nil, nil)),
+			"list item":       list[0],
+			"facets":          facets,
+		} {
+			for _, k := range []string{"roast_level", "roasted_days_ago"} {
+				if _, ok := m[k]; ok {
+					t.Errorf("%s still has %s", name, k)
+				}
+			}
+		}
+		if _, ok := facets["process"]; !ok {
+			t.Errorf("facets lost process: %v", facets)
+		}
+		if got := decode[map[string]any](t, c.do("GET", "/api/products/second", "", nil, nil))["roast_date"]; got != "2026-12-18" {
+			t.Errorf("roast_date = %v, want 2026-12-18", got)
 		}
 	})
 
@@ -261,10 +290,6 @@ func TestSearchHTTP(t *testing.T) {
 				Value string `json:"value"`
 				Count int    `json:"count"`
 			} `json:"process"`
-			RoastLevel []struct {
-				Value string `json:"value"`
-				Count int    `json:"count"`
-			} `json:"roast_level"`
 		} `json:"facets"`
 	}
 	c := newCatEnv(t)
@@ -302,12 +327,15 @@ func TestSearchHTTP(t *testing.T) {
 		}
 	})
 
-	t.Run("[CAT-10] process and roast_level filters apply", func(t *testing.T) {
-		if _, pg := get("?process=washed&roast_level=light"); pg.Total != 5 {
+	t.Run("[CAT-10] the process filter applies, and a roast_level parameter is ignored instead of filtering", func(t *testing.T) {
+		if _, pg := get("?process=washed"); pg.Total != 5 {
 			t.Fatalf("total = %d", pg.Total)
 		}
 		if _, pg := get("?process=natural"); pg.Total != 0 {
 			t.Fatalf("total = %d", pg.Total)
+		}
+		if rec, pg := get("?roast_level=Nonexistent"); rec.Code != 200 || pg.Total != 5 {
+			t.Fatalf("roast_level=Nonexistent: %d total %d, want 200 and all 5 products", rec.Code, pg.Total)
 		}
 	})
 

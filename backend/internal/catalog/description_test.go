@@ -58,7 +58,7 @@ func TestDescriptionMarkdown(t *testing.T) {
 		s, _ := setup(t, fakeStock{})
 		f := fields("cherry-bomb")
 		f.Name = "Plain name"
-		f.Origin, f.Process, f.RoastLevel, f.TastingNotes = "Peru", "Washed", "Medium", "Nuts"
+		f.Origin, f.Process, f.TastingNotes = "Peru", "Washed", "Nuts"
 		f.Description = "Notes of **cherry** and [honey](/en/secretpath)"
 		if _, err := s.CreateProduct(ctx, f, variants()); err != nil {
 			t.Fatal(err)

@@ -6,7 +6,6 @@ export type CatalogParams = {
   type?: "FILTER" | "ESPRESSO";
   series?: "DAILY" | "LIMITED";
   process?: string;
-  roast_level?: string;
   available?: boolean;
   sort: Sort;
   page: number;
@@ -29,8 +28,6 @@ export function parseCatalogParams(sp: RawParams): CatalogParams {
   if (series === "DAILY" || series === "LIMITED") out.series = series;
   const process = first(sp.process)?.trim().slice(0, 60);
   if (process) out.process = process;
-  const roast = first(sp.roast_level)?.trim().slice(0, 60);
-  if (roast) out.roast_level = roast;
   if (first(sp.available) === "true") out.available = true;
   const sort = first(sp.sort);
   if (sort && (sorts as string[]).includes(sort)) out.sort = sort as Sort;
@@ -46,7 +43,6 @@ export function catalogQuery(p: CatalogParams): URLSearchParams {
   if (p.type) q.set("type", p.type);
   if (p.series) q.set("series", p.series);
   if (p.process) q.set("process", p.process);
-  if (p.roast_level) q.set("roast_level", p.roast_level);
   if (p.available) q.set("available", "true");
   if (p.sort !== "recommended") q.set("sort", p.sort);
   return q;
@@ -64,7 +60,7 @@ export function withChange(p: CatalogParams, patch: Partial<CatalogParams>): Cat
   return { ...p, page: 1, ...patch };
 }
 
-export type FilterChip = { kind: "q" | "type" | "series" | "process" | "roast_level" | "available"; value: string; removeHref: string };
+export type FilterChip = { kind: "q" | "type" | "series" | "process" | "available"; value: string; removeHref: string };
 
 export function activeFilters(p: CatalogParams, lang: Locale): FilterChip[] {
   const chips: FilterChip[] = [];
@@ -74,7 +70,6 @@ export function activeFilters(p: CatalogParams, lang: Locale): FilterChip[] {
   if (p.type) add("type", p.type, { type: undefined });
   if (p.series) add("series", p.series, { series: undefined });
   if (p.process) add("process", p.process, { process: undefined });
-  if (p.roast_level) add("roast_level", p.roast_level, { roast_level: undefined });
   if (p.available) add("available", "true", { available: undefined });
   return chips;
 }

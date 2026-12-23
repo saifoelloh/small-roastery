@@ -37,7 +37,6 @@ const fields = (slug: string, image: string) => ({
   series: "DAILY",
   origin: "Cartland",
   process: "Washed",
-  roast_level: "Medium",
   tasting_notes: "caramel, citrus",
   image_paths: [image],
 });

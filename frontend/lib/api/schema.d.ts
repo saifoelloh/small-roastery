@@ -769,8 +769,6 @@ export interface components {
             /** @description Required (non-blank) while is_active is true */
             process?: string;
             /** @description Required (non-blank) while is_active is true */
-            roast_level?: string;
-            /** @description Required (non-blank) while is_active is true */
             tasting_notes?: string;
             brew_recipe?: string;
             /** @description Recommended days after roasting before brewing (display only) */
@@ -818,7 +816,6 @@ export interface components {
              * @description Roast date of the batch that would be shipped now
              */
             roast_date?: string | null;
-            roasted_days_ago?: number | null;
         };
         FacetValue: {
             value: string;
@@ -839,7 +836,6 @@ export interface components {
         /** @description Filter options over the whole active catalog, independent of the current filters */
         Facets: {
             process: components["schemas"]["FacetValue"][];
-            roast_level: components["schemas"]["FacetValue"][];
         };
         /**
          * @description ORD-01
@@ -2919,14 +2915,12 @@ export interface operations {
     listProducts: {
         parameters: {
             query?: {
-                /** @description Search text; every word must match name, origin, process, roast level, tasting notes, or description */
+                /** @description Search text; every word must match name, origin, process, tasting notes, or description */
                 q?: string;
                 type?: components["schemas"]["ProductType"];
                 series?: components["schemas"]["ProductSeries"];
                 /** @description Exact process name (case-insensitive), see facets */
                 process?: string;
-                /** @description Exact roast level (case-insensitive), see facets */
-                roast_level?: string;
                 /** @description When true, only products that can be bought now */
                 available?: boolean;
                 /** @description recommended puts buyable products first (or best matches first when q is set) */

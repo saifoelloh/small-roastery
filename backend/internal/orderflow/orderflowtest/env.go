@@ -164,8 +164,8 @@ func (e *Env) product(name, typ string) uuid.UUID {
 	e.T.Helper()
 	n := e.seq.Add(1)
 	var id uuid.UUID
-	err := e.Pool.QueryRow(e.Ctx, `INSERT INTO products (slug, name, type, series, origin, process, roast_level, tasting_notes, is_active)
-VALUES ($1, $2, $3, 'DAILY', 'Gayo', 'Honey', 'Medium', 'sweet', true) RETURNING id`, fmt.Sprintf("p-%d", n), name, typ).Scan(&id)
+	err := e.Pool.QueryRow(e.Ctx, `INSERT INTO products (slug, name, type, series, origin, process, tasting_notes, is_active)
+VALUES ($1, $2, $3, 'DAILY', 'Gayo', 'Honey', 'sweet', true) RETURNING id`, fmt.Sprintf("p-%d", n), name, typ).Scan(&id)
 	if err != nil {
 		e.T.Fatal(err)
 	}

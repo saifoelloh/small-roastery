@@ -1,6 +1,7 @@
 # PRD — Small Roastery Online Store
 
-Status: DRAFT v0.8 (menunggu review owner)
+Status: DRAFT v0.10 (menunggu review owner)
+Perubahan v0.10: roast level dihapus dari produk dan katalog (CAT-01, CAT-10, CAT-13); "roasted N hari lalu" diganti roast date sebagai tanggal biasa (CAT-09). Keputusan owner 2026-12-23; kontrak API dan skema database ikut berubah (migrasi 00600).
 Perubahan v0.9: blog (BLG-01..08) dipindah ke fase 2, dikerjakan setelah rilis (keputusan owner 2026-12-22).
 Perubahan v0.8: batasan input produk dan varian (CAT-13).
 Perubahan v0.7: deskripsi produk berformat Markdown (CAT-12) dan blog untuk SEO/GEO (BLG-01..08). Perlu persetujuan owner sebelum `openapi.yaml` diubah; usulan kontrak ada di `docs/proposal-markdown-blog.md`.
@@ -31,7 +32,7 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 
 ## 1. Katalog (CAT)
 
-- CAT-01 [MVP] Owner membuat, mengubah, menonaktifkan produk: nama, slug, origin, process, roast level, tasting notes, deskripsi, foto.
+- CAT-01 [MVP] Owner membuat, mengubah, menonaktifkan produk: nama, slug, origin, process, tasting notes, deskripsi, foto.
 - CAT-02 [MVP] Produk punya varian berat (gram) dengan harga sendiri; varian 100g dan 200g tersedia di seed, varian baru dapat ditambah tanpa ubah kode.
 - CAT-03 [MVP] Tidak ada atribut gilingan di produk maupun order.
 - CAT-04 [MVP] Halaman produk menampilkan roast date batch yang akan dikirim dan ketersediaan (tersedia/habis) berdasarkan stok roasted.
@@ -39,11 +40,11 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - CAT-06 [MVP] Halaman produk punya metadata share (judul, deskripsi, gambar) untuk WhatsApp/Instagram.
 - CAT-07 [MVP] Produk punya atribut tipe (FILTER/ESPRESSO), seri (DAILY/LIMITED), dan flag arsip. Produk arsip (past release) masih bisa dilihat tetapi tidak bisa dibeli.
 - CAT-08 [MVP] Katalog dapat difilter berdasarkan tipe dan ketersediaan. Produk habis tetap tampil dengan badge "Habis", tidak disembunyikan.
-- CAT-09 [MVP] Halaman produk menampilkan "roasted N hari lalu", rekomendasi mulai seduh (hari, field per produk), dan resep seduh (teks bebas).
-- CAT-10 [MVP] Katalog publik (`/{lang}/coffee`) punya pencarian teks (semua kata harus cocok di nama, origin, proses, roast level, rasa, deskripsi), filter jenis/seri/proses/roast level/tersedia, urutan (rekomendasi, terbaru, harga, nama), dan paging (12 per halaman, maksimal 48). Semua state ada di URL. Halaman pencarian dan halaman >1 bernilai noindex dan berkanonik ke `/kopi`.
+- CAT-09 [MVP] Halaman produk menampilkan rekomendasi mulai seduh (hari, field per produk) dan resep seduh (teks bebas). Roast date batch yang akan dikirim (CAT-04) ditulis sebagai tanggal biasa di zona Asia/Jakarta, mis. "Roast date: 23 Dec 2026" atau "Tanggal sangrai: 23 Des 2026", tanpa kata relatif ("roasted hari ini", "N hari lalu"); tidak tampil bila belum ada tanggal. Kartu produk tidak menampilkan baris roast sama sekali.
+- CAT-10 [MVP] Katalog publik (`/{lang}/coffee`) punya pencarian teks (semua kata harus cocok di nama, origin, proses, rasa, deskripsi), filter jenis/seri/proses/tersedia, urutan (rekomendasi, terbaru, harga, nama), dan paging (12 per halaman, maksimal 48). Semua state ada di URL. Halaman pencarian dan halaman >1 bernilai noindex dan berkanonik ke `/kopi`.
 - CAT-11 [MVP] Keterbacaan mesin: setiap halaman produk memuat JSON-LD `ProductGroup` dengan `Offer` per ukuran aktif (harga IDR, ketersediaan) yang cocok dengan isi halaman; situs menyediakan `sitemap.xml`, `robots.txt` (memblokir `/admin` dan `/api/`), dan `llms.txt`.
 - CAT-12 [MVP] Deskripsi produk disimpan sebagai Markdown (CommonMark + tabel GFM, tanpa raw HTML). Backend merender ke HTML dan menurunkan teks polos; frontend tidak merender atau menyanitasi Markdown sendiri. Teks polos dipakai untuk pencarian (CAT-10), meta/OG (CAT-06), dan JSON-LD (CAT-11), dan harus sama dengan isi halaman. Deskripsi lama (teks biasa) tetap valid tanpa migrasi. Admin mengisinya lewat editor WYSIWYG yang menyimpan Markdown.
-- CAT-13 [MVP] Batasan input produk, dicek di backend (sumber kebenaran), di database (CHECK sebagai jaring pengaman), dan di form admin (atribut HTML + pesan). Teks satu baris (nama, origin, process, roast level, tasting notes) dirapikan sebelum disimpan (trim, spasi berulang jadi satu) dan tidak boleh berisi karakter kontrol atau UTF-8 tidak valid; deskripsi dan resep seduh boleh multibaris tetapi bebas karakter kontrol selain baris baru dan tab. Batas: nama 1-120, slug 1-80, origin/process/roast level 80, tasting notes 200, resep seduh 1.000, deskripsi 5.000 karakter, rest_days_hint 0-60, foto maksimal 8 tanpa duplikat, berat varian 1-10.000 g, harga varian Rp1-Rp100.000.000. Produk aktif (tampil di toko) wajib punya origin, process, roast level, dan tasting notes; produk nonaktif boleh belum lengkap sebagai draf, dan mengaktifkannya ditolak sampai lengkap. Pesan error menyebut field yang salah.
+- CAT-13 [MVP] Batasan input produk, dicek di backend (sumber kebenaran), di database (CHECK sebagai jaring pengaman), dan di form admin (atribut HTML + pesan). Teks satu baris (nama, origin, process, tasting notes) dirapikan sebelum disimpan (trim, spasi berulang jadi satu) dan tidak boleh berisi karakter kontrol atau UTF-8 tidak valid; deskripsi dan resep seduh boleh multibaris tetapi bebas karakter kontrol selain baris baru dan tab. Batas: nama 1-120, slug 1-80, origin/process 80, tasting notes 200, resep seduh 1.000, deskripsi 5.000 karakter, rest_days_hint 0-60, foto maksimal 8 tanpa duplikat, berat varian 1-10.000 g, harga varian Rp1-Rp100.000.000. Produk aktif (tampil di toko) wajib punya origin, process, dan tasting notes; produk nonaktif boleh belum lengkap sebagai draf, dan mengaktifkannya ditolak sampai lengkap. Pesan error menyebut field yang salah.
 
 ## 2. Stok dan roasting (INV)
 

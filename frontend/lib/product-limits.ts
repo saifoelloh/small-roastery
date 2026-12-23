@@ -2,7 +2,7 @@
 export const limits = {
   name: 120,
   slug: 80,
-  fact: 80, // origin, process, roast level
+  fact: 80, // origin, process
   notes: 200,
   recipe: 1000,
   description: 5000,

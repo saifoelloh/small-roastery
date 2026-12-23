@@ -6,17 +6,6 @@ import { type CatalogParams, catalogHref, withChange } from "@/lib/catalog-query
 import type { Dict } from "@/lib/i18n/dict";
 import type { Locale } from "@/lib/i18n";
 
-const roastOrder = ["light", "light-medium", "medium", "medium-dark", "dark"];
-
-/** Roast spectrum first (light to dark, case-insensitive), then anything else alphabetically. */
-function byRoast(a: { value: string }, b: { value: string }) {
-  const rank = (v: string) => {
-    const i = roastOrder.indexOf(v.toLowerCase());
-    return i === -1 ? roastOrder.length : i;
-  };
-  return rank(a.value) - rank(b.value) || a.value.localeCompare(b.value);
-}
-
 function Option({ href, selected, label, count }: { href: string; selected: boolean; label: string; count?: number }) {
   return (
     <Link
@@ -73,13 +62,6 @@ export function FilterPanel({ params, facets, lang, t, labels }: { params: Catal
         <Group title={t.process}>
           {facetOptions(facets.process, params.process).map((o) => (
             <Option key={o.value} href={href({ process: is(params.process, o.value) ? undefined : o.value })} selected={is(params.process, o.value)} label={o.value} count={o.count || undefined} />
-          ))}
-        </Group>
-      )}
-      {facets.roast_level.length > 0 && (
-        <Group title={t.roast}>
-          {facetOptions(facets.roast_level, params.roast_level).sort(byRoast).map((o) => (
-            <Option key={o.value} href={href({ roast_level: is(params.roast_level, o.value) ? undefined : o.value })} selected={is(params.roast_level, o.value)} label={o.value} count={o.count || undefined} />
           ))}
         </Group>
       )}

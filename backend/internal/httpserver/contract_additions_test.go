@@ -91,7 +91,7 @@ func TestDashboardProductsWithoutPhotoHTTP(t *testing.T) { // CR-14
 		return *d.N
 	}
 	base := get()
-	f.Exec(`INSERT INTO products (slug, name, type, series, origin, process, roast_level, tasting_notes, is_active, image_paths) VALUES ('np-1', 'np', 'FILTER', 'DAILY', 'Gayo', 'Honey', 'Medium', 'sweet', true, '{}')`)
+	f.Exec(`INSERT INTO products (slug, name, type, series, origin, process, tasting_notes, is_active, image_paths) VALUES ('np-1', 'np', 'FILTER', 'DAILY', 'Gayo', 'Honey', 'sweet', true, '{}')`)
 	if got := get(); got != base+1 {
 		t.Errorf("[ADM-03] products_without_photo = %d, want %d", got, base+1)
 	}

@@ -35,7 +35,7 @@ func setup(t *testing.T, stock catalog.Availability) (*catalog.Service, *clock.F
 func fields(slug string) catalog.Fields {
 	return catalog.Fields{
 		Slug: slug, Name: "Ethiopia " + slug, Type: "FILTER", Series: "DAILY",
-		Origin: "Guji", Process: "Washed", RoastLevel: "Light", TastingNotes: "Jasmine",
+		Origin: "Guji", Process: "Washed", TastingNotes: "Jasmine",
 		BrewRecipe: "15g : 250ml", IsActive: true,
 	}
 }
@@ -242,34 +242,17 @@ func TestPublicCatalog(t *testing.T) {
 		}
 	})
 
-	t.Run("[CAT-04][CAT-09] sellable stock makes it available and exposes the roast date and days since roasting", func(t *testing.T) {
+	t.Run("[CAT-04] sellable stock makes it available and exposes the roast date of the batch that would be shipped", func(t *testing.T) {
 		stock := fakeStock{}
 		s, _ := setup(t, stock)
 		p := mustCreate(t, s, fields("fresh"))
 		stock[p.ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
 		got, err := s.PublicGet(ctx, "fresh")
-		if err != nil || !got.Available || got.RoastedDaysAgo == nil || *got.RoastedDaysAgo != 3 {
+		if err != nil || !got.Available {
 			t.Fatalf("got = %+v, %v", got, err)
 		}
 		if got.RoastDate == nil || !got.RoastDate.Equal(roast) {
 			t.Fatalf("roast date = %v", got.RoastDate)
-		}
-	})
-
-	t.Run("[CAT-09] days since roasting count calendar days in Asia/Jakarta, not UTC", func(t *testing.T) {
-		stock := fakeStock{}
-		s, clk := setup(t, stock)
-		p := mustCreate(t, s, fields("tz"))
-		stock[p.ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
-		clk.Set(time.Date(2026, 12, 20, 18, 0, 0, 0, time.UTC)) // 21 Dec 01:00 WIB
-		got, _ := s.PublicGet(ctx, "tz")
-		if *got.RoastedDaysAgo != 3 {
-			t.Fatalf("days = %d, want 3 (21 Dec WIB minus 18 Dec)", *got.RoastedDaysAgo)
-		}
-		clk.Set(time.Date(2026, 12, 18, 16, 0, 0, 0, time.UTC)) // 18 Dec 23:00 WIB, same day as roast
-		got, _ = s.PublicGet(ctx, "tz")
-		if *got.RoastedDaysAgo != 0 {
-			t.Fatalf("days = %d, want 0", *got.RoastedDaysAgo)
 		}
 	})
 

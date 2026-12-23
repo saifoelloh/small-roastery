@@ -29,7 +29,6 @@ export async function searchProducts(params: CatalogParams, pageSize: number): P
   set("type", params.type);
   set("series", params.series);
   set("process", params.process);
-  set("roast_level", params.roast_level);
   if (params.available) url.searchParams.set("available", "true");
   if (params.sort !== "recommended") url.searchParams.set("sort", params.sort);
   if (params.page > 1) url.searchParams.set("page", String(params.page));

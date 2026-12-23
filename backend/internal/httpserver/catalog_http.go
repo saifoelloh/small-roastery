@@ -74,7 +74,7 @@ func (s *server) AdminCreateProduct(ctx context.Context, req api.AdminCreateProd
 	p, err := s.deps.Catalog.CreateProduct(ctx, fieldsFromAPI(api.ProductFields{
 		BrewRecipe: b.BrewRecipe, Description: b.Description, ImagePaths: b.ImagePaths, IsActive: b.IsActive,
 		IsArchived: b.IsArchived, Name: b.Name, Origin: b.Origin, Process: b.Process, RestDaysHint: b.RestDaysHint,
-		RoastLevel: b.RoastLevel, Series: b.Series, Slug: b.Slug, TastingNotes: b.TastingNotes, Type: b.Type,
+		Series: b.Series, Slug: b.Slug, TastingNotes: b.TastingNotes, Type: b.Type,
 	}), vs)
 	if err != nil {
 		return nil, catalogErr(err)
@@ -127,7 +127,7 @@ func (s *server) ListProducts(ctx context.Context, req api.ListProductsRequestOb
 	if p.Series != nil {
 		q.Series = string(*p.Series)
 	}
-	q.Process, q.RoastLevel = orDefault(p.Process, ""), orDefault(p.RoastLevel, "")
+	q.Process = orDefault(p.Process, "")
 	q.OnlyAvailable = orDefault(p.Available, false)
 	if p.Sort != nil {
 		q.Sort = string(*p.Sort)
@@ -155,7 +155,7 @@ func (s *server) ListProducts(ctx context.Context, req api.ListProductsRequestOb
 	}
 	return api.ListProducts200JSONResponse{
 		Items: items, Total: res.Total, Page: res.Page, PageSize: res.PageSize,
-		Facets: api.Facets{Process: facetValues(res.ProcessFacets), RoastLevel: facetValues(res.RoastFacets)},
+		Facets: api.Facets{Process: facetValues(res.ProcessFacets)},
 	}, nil
 }
 
@@ -186,7 +186,7 @@ func orDefault[T any](p *T, def T) T {
 func fieldsFromAPI(b api.ProductFields) catalog.Fields {
 	return catalog.Fields{
 		Slug: b.Slug, Name: b.Name, Description: orDefault(b.Description, ""), Type: string(b.Type), Series: string(b.Series),
-		Origin: orDefault(b.Origin, ""), Process: orDefault(b.Process, ""), RoastLevel: orDefault(b.RoastLevel, ""),
+		Origin: orDefault(b.Origin, ""), Process: orDefault(b.Process, ""),
 		TastingNotes: orDefault(b.TastingNotes, ""), BrewRecipe: orDefault(b.BrewRecipe, ""), RestDaysHint: b.RestDaysHint,
 		ImagePaths: orDefault(b.ImagePaths, nil), IsArchived: orDefault(b.IsArchived, false), IsActive: orDefault(b.IsActive, true),
 	}
@@ -207,7 +207,7 @@ func adminProduct(p catalog.Product) api.AdminProduct {
 	}
 	return api.AdminProduct{
 		Id: p.ID, Slug: p.Slug, Name: p.Name, Description: &p.Description, Type: api.ProductType(p.Type),
-		Series: api.ProductSeries(p.Series), Origin: &p.Origin, Process: &p.Process, RoastLevel: &p.RoastLevel,
+		Series: api.ProductSeries(p.Series), Origin: &p.Origin, Process: &p.Process,
 		TastingNotes: &p.TastingNotes, BrewRecipe: &p.BrewRecipe, RestDaysHint: p.RestDaysHint, ImagePaths: &images,
 		IsArchived: &p.IsArchived, IsActive: &p.IsActive, Variants: vs,
 	}
@@ -217,10 +217,10 @@ func publicProduct(p catalog.PublicProduct) api.PublicProduct {
 	a := adminProduct(p.Product)
 	out := api.PublicProduct{
 		Id: a.Id, Slug: a.Slug, Name: a.Name, Description: a.Description, Type: a.Type, Series: a.Series,
-		Origin: a.Origin, Process: a.Process, RoastLevel: a.RoastLevel, TastingNotes: a.TastingNotes,
+		Origin: a.Origin, Process: a.Process, TastingNotes: a.TastingNotes,
 		BrewRecipe: a.BrewRecipe, RestDaysHint: a.RestDaysHint, ImagePaths: a.ImagePaths,
 		IsArchived: a.IsArchived, IsActive: a.IsActive, Variants: a.Variants,
-		Available: p.Available, RoastedDaysAgo: p.RoastedDaysAgo,
+		Available:       p.Available,
 		DescriptionHtml: p.DescriptionHTML, DescriptionText: p.DescriptionText,
 	}
 	if p.RoastDate != nil {

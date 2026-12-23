@@ -29,8 +29,8 @@ func TestNoGrindAttribute(t *testing.T) {
 		}
 	})
 	t.Run("[CAT-03] the column probe does find existing attributes (it can fail)", func(t *testing.T) {
-		if n := count(`^(roast_level|weight_g_snapshot)$`); n != 2 {
-			t.Errorf("probe found %d of roast_level, weight_g_snapshot; the schema query is not looking at the right tables", n)
+		if n := count(`^(tasting_notes|weight_g_snapshot)$`); n != 2 {
+			t.Errorf("probe found %d of tasting_notes, weight_g_snapshot; the schema query is not looking at the right tables", n)
 		}
 	})
 	t.Run("[CAT-03] the API contract has no grind property", func(t *testing.T) {
@@ -41,8 +41,8 @@ func TestNoGrindAttribute(t *testing.T) {
 		if loc := regexp.MustCompile(`(?i)` + grindWord).FindIndex(spec); loc != nil {
 			t.Errorf("openapi.yaml mentions a grind attribute at byte %d: %q", loc[0], spec[loc[0]:loc[1]])
 		}
-		if !regexp.MustCompile(`(?m)^\s+roast_level:`).Match(spec) {
-			t.Error("probe property roast_level not found in openapi.yaml; the file read is wrong")
+		if !regexp.MustCompile(`(?m)^\s+tasting_notes:`).Match(spec) {
+			t.Error("probe property tasting_notes not found in openapi.yaml; the file read is wrong")
 		}
 	})
 }

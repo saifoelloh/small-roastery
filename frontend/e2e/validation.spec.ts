@@ -34,7 +34,7 @@ async function fillBasics(page: Page, name: string) {
 test.describe.serial("[CAT-13] product form constraints", () => {
   test("every text field carries its length limit and every number its range", async ({ page }) => {
     await page.goto("/admin/products/new");
-    for (const [name, max] of [["name", "120"], ["slug", "80"], ["origin", "80"], ["process", "80"], ["roast_level", "80"], ["tasting_notes", "200"], ["brew_recipe", "1000"]]) {
+    for (const [name, max] of [["name", "120"], ["slug", "80"], ["origin", "80"], ["process", "80"], ["tasting_notes", "200"], ["brew_recipe", "1000"]]) {
       expect(await attr(page, name, "maxlength"), `${name} maxlength`).toBe(max);
     }
     expect(await attr(page, "rest_days_hint", "max")).toBe("60");
@@ -45,9 +45,11 @@ test.describe.serial("[CAT-13] product form constraints", () => {
     }
   });
 
-  test("an active product cannot be saved without origin, process, roast level, and tasting notes", async ({ page }) => {
+  test("an active product cannot be saved without origin, process, and tasting notes, and has no roast level field", async ({ page }) => {
     await fillBasics(page, `E2E Bare ${stamp}`);
-    for (const name of ["origin", "process", "roast_level", "tasting_notes"]) expect(await invalid(page, name), `${name} should be required`).toBe(true);
+    for (const name of ["origin", "process", "tasting_notes"]) expect(await invalid(page, name), `${name} should be required`).toBe(true);
+    await expect(page.getByLabel("Roast level"), "the roast level field is gone").toHaveCount(0);
+    await expect(field(page, "roast_level")).toHaveCount(0);
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(/\/admin\/products\/new$/);
   });
@@ -56,7 +58,7 @@ test.describe.serial("[CAT-13] product form constraints", () => {
     const name = `E2E Draft ${stamp}`;
     await fillBasics(page, name);
     await field(page, "is_active").uncheck();
-    for (const name of ["origin", "process", "roast_level", "tasting_notes"]) expect(await invalid(page, name), `${name} should be optional`).toBe(false);
+    for (const name of ["origin", "process", "tasting_notes"]) expect(await invalid(page, name), `${name} should be optional`).toBe(false);
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(/\/admin\/products\/[0-9a-f-]{36}$/);
     await expect(field(page, "is_active")).not.toBeChecked();

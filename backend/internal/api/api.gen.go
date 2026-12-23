@@ -427,12 +427,9 @@ type AdminProduct struct {
 	Process *string `json:"process,omitempty"`
 
 	// RestDaysHint Recommended days after roasting before brewing (display only)
-	RestDaysHint *int `json:"rest_days_hint"`
-
-	// RoastLevel Required (non-blank) while is_active is true
-	RoastLevel *string       `json:"roast_level,omitempty"`
-	Series     ProductSeries `json:"series"`
-	Slug       string        `json:"slug"`
+	RestDaysHint *int          `json:"rest_days_hint"`
+	Series       ProductSeries `json:"series"`
+	Slug         string        `json:"slug"`
 
 	// TastingNotes Required (non-blank) while is_active is true
 	TastingNotes *string     `json:"tasting_notes,omitempty"`
@@ -644,8 +641,7 @@ type FacetValue struct {
 
 // Facets Filter options over the whole active catalog, independent of the current filters
 type Facets struct {
-	Process    []FacetValue `json:"process"`
-	RoastLevel []FacetValue `json:"roast_level"`
+	Process []FacetValue `json:"process"`
 }
 
 // GreenLot defines model for GreenLot.
@@ -829,12 +825,9 @@ type ProductFields struct {
 	Process *string `json:"process,omitempty"`
 
 	// RestDaysHint Recommended days after roasting before brewing (display only)
-	RestDaysHint *int `json:"rest_days_hint"`
-
-	// RoastLevel Required (non-blank) while is_active is true
-	RoastLevel *string       `json:"roast_level,omitempty"`
-	Series     ProductSeries `json:"series"`
-	Slug       string        `json:"slug"`
+	RestDaysHint *int          `json:"rest_days_hint"`
+	Series       ProductSeries `json:"series"`
+	Slug         string        `json:"slug"`
 
 	// TastingNotes Required (non-blank) while is_active is true
 	TastingNotes *string     `json:"tasting_notes,omitempty"`
@@ -859,12 +852,9 @@ type ProductInput struct {
 	Process *string `json:"process,omitempty"`
 
 	// RestDaysHint Recommended days after roasting before brewing (display only)
-	RestDaysHint *int `json:"rest_days_hint"`
-
-	// RoastLevel Required (non-blank) while is_active is true
-	RoastLevel *string       `json:"roast_level,omitempty"`
-	Series     ProductSeries `json:"series"`
-	Slug       string        `json:"slug"`
+	RestDaysHint *int          `json:"rest_days_hint"`
+	Series       ProductSeries `json:"series"`
+	Slug         string        `json:"slug"`
 
 	// TastingNotes Required (non-blank) while is_active is true
 	TastingNotes *string        `json:"tasting_notes,omitempty"`
@@ -909,12 +899,8 @@ type PublicProduct struct {
 
 	// RoastDate Roast date of the batch that would be shipped now
 	RoastDate *openapi_types.Date `json:"roast_date"`
-
-	// RoastLevel Required (non-blank) while is_active is true
-	RoastLevel     *string       `json:"roast_level,omitempty"`
-	RoastedDaysAgo *int          `json:"roasted_days_ago"`
-	Series         ProductSeries `json:"series"`
-	Slug           string        `json:"slug"`
+	Series    ProductSeries       `json:"series"`
+	Slug      string              `json:"slug"`
 
 	// TastingNotes Required (non-blank) while is_active is true
 	TastingNotes *string     `json:"tasting_notes,omitempty"`
@@ -1362,16 +1348,13 @@ type CreateOrderParams struct {
 
 // ListProductsParams defines parameters for ListProducts.
 type ListProductsParams struct {
-	// Q Search text; every word must match name, origin, process, roast level, tasting notes, or description
+	// Q Search text; every word must match name, origin, process, tasting notes, or description
 	Q      *string        `form:"q,omitempty" json:"q,omitempty"`
 	Type   *ProductType   `form:"type,omitempty" json:"type,omitempty"`
 	Series *ProductSeries `form:"series,omitempty" json:"series,omitempty"`
 
 	// Process Exact process name (case-insensitive), see facets
 	Process *string `form:"process,omitempty" json:"process,omitempty"`
-
-	// RoastLevel Exact roast level (case-insensitive), see facets
-	RoastLevel *string `form:"roast_level,omitempty" json:"roast_level,omitempty"`
 
 	// Available When true, only products that can be bought now
 	Available *bool `form:"available,omitempty" json:"available,omitempty"`
@@ -3010,19 +2993,6 @@ func (siw *ServerInterfaceWrapper) ListProducts(w http.ResponseWriter, r *http.R
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "process"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "process", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "roast_level" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "roast_level", r.URL.Query(), &params.RoastLevel, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "roast_level"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "roast_level", Err: err})
 		}
 		return
 	}

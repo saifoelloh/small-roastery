@@ -5,8 +5,15 @@ describe("parseCatalogParams", () => {
   it("[CAT-10] reads known params and applies defaults", () => {
     expect(parseCatalogParams({})).toEqual({ sort: "recommended", page: 1 });
     expect(
-      parseCatalogParams({ q: " guji ", type: "FILTER", series: "LIMITED", process: "Natural", roast_level: "Light", available: "true", sort: "price_asc", page: "3" }),
-    ).toEqual({ q: "guji", type: "FILTER", series: "LIMITED", process: "Natural", roast_level: "Light", available: true, sort: "price_asc", page: 3 });
+      parseCatalogParams({ q: " guji ", type: "FILTER", series: "LIMITED", process: "Natural", available: "true", sort: "price_asc", page: "3" }),
+    ).toEqual({ q: "guji", type: "FILTER", series: "LIMITED", process: "Natural", available: true, sort: "price_asc", page: 3 });
+  });
+
+  it("[CAT-10] ignores a roast_level left in an old link, and never writes one back", () => {
+    const parsed = parseCatalogParams({ process: "Natural", roast_level: "Light" });
+    expect(parsed).toEqual({ process: "Natural", sort: "recommended", page: 1 });
+    expect(catalogHref(parsed, "en")).toBe("/en/coffee?process=Natural");
+    expect(activeFilters(parsed, "en").map((c) => c.kind)).toEqual(["process"]);
   });
 
   it("[CAT-10] ignores invalid values instead of failing", () => {

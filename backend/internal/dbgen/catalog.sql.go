@@ -71,7 +71,7 @@ func (q *Queries) AdminProductSummary(ctx context.Context) (AdminProductSummaryR
 }
 
 const adminSearchProducts = `-- name: AdminSearchProducts :many
-SELECT id, slug, name, description, type, series, origin, process, roast_level, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at FROM products p
+SELECT id, slug, name, description, type, series, origin, process, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at FROM products p
 WHERE ($1::text = 'all'
        OR ($1::text = 'active' AND p.is_active AND NOT p.is_archived)
        OR ($1::text = 'archived' AND p.is_archived)
@@ -116,7 +116,6 @@ func (q *Queries) AdminSearchProducts(ctx context.Context, arg AdminSearchProduc
 			&i.Series,
 			&i.Origin,
 			&i.Process,
-			&i.RoastLevel,
 			&i.TastingNotes,
 			&i.BrewRecipe,
 			&i.RestDaysHint,
@@ -137,10 +136,10 @@ func (q *Queries) AdminSearchProducts(ctx context.Context, arg AdminSearchProduc
 }
 
 const createProduct = `-- name: CreateProduct :one
-INSERT INTO products (slug, name, description, type, series, origin, process, roast_level, tasting_notes,
+INSERT INTO products (slug, name, description, type, series, origin, process, tasting_notes,
                       brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15)
-RETURNING id, slug, name, description, type, series, origin, process, roast_level, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14)
+RETURNING id, slug, name, description, type, series, origin, process, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at
 `
 
 type CreateProductParams struct {
@@ -151,7 +150,6 @@ type CreateProductParams struct {
 	Series       string
 	Origin       string
 	Process      string
-	RoastLevel   string
 	TastingNotes string
 	BrewRecipe   string
 	RestDaysHint *int32
@@ -170,7 +168,6 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (P
 		arg.Series,
 		arg.Origin,
 		arg.Process,
-		arg.RoastLevel,
 		arg.TastingNotes,
 		arg.BrewRecipe,
 		arg.RestDaysHint,
@@ -189,7 +186,6 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (P
 		&i.Series,
 		&i.Origin,
 		&i.Process,
-		&i.RoastLevel,
 		&i.TastingNotes,
 		&i.BrewRecipe,
 		&i.RestDaysHint,
@@ -235,7 +231,7 @@ func (q *Queries) CreateVariant(ctx context.Context, arg CreateVariantParams) (P
 }
 
 const getProduct = `-- name: GetProduct :one
-SELECT id, slug, name, description, type, series, origin, process, roast_level, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at FROM products WHERE id = $1
+SELECT id, slug, name, description, type, series, origin, process, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at FROM products WHERE id = $1
 `
 
 func (q *Queries) GetProduct(ctx context.Context, id uuid.UUID) (Product, error) {
@@ -250,7 +246,6 @@ func (q *Queries) GetProduct(ctx context.Context, id uuid.UUID) (Product, error)
 		&i.Series,
 		&i.Origin,
 		&i.Process,
-		&i.RoastLevel,
 		&i.TastingNotes,
 		&i.BrewRecipe,
 		&i.RestDaysHint,
@@ -264,7 +259,7 @@ func (q *Queries) GetProduct(ctx context.Context, id uuid.UUID) (Product, error)
 }
 
 const getProductBySlug = `-- name: GetProductBySlug :one
-SELECT id, slug, name, description, type, series, origin, process, roast_level, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at FROM products WHERE slug = $1
+SELECT id, slug, name, description, type, series, origin, process, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at FROM products WHERE slug = $1
 `
 
 func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (Product, error) {
@@ -279,7 +274,6 @@ func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (Product, e
 		&i.Series,
 		&i.Origin,
 		&i.Process,
-		&i.RoastLevel,
 		&i.TastingNotes,
 		&i.BrewRecipe,
 		&i.RestDaysHint,
@@ -312,7 +306,7 @@ func (q *Queries) GetVariant(ctx context.Context, id uuid.UUID) (ProductVariant,
 }
 
 const listProducts = `-- name: ListProducts :many
-SELECT id, slug, name, description, type, series, origin, process, roast_level, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at FROM products
+SELECT id, slug, name, description, type, series, origin, process, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at FROM products
 WHERE ($1::text IS NULL OR type = $1)
   AND ($2::text IS NULL OR series = $2)
   AND (NOT $3::bool OR is_active)
@@ -343,7 +337,6 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]P
 			&i.Series,
 			&i.Origin,
 			&i.Process,
-			&i.RoastLevel,
 			&i.TastingNotes,
 			&i.BrewRecipe,
 			&i.RestDaysHint,
@@ -397,10 +390,10 @@ func (q *Queries) ListVariantsByProducts(ctx context.Context, dollar_1 []uuid.UU
 
 const updateProduct = `-- name: UpdateProduct :one
 UPDATE products SET slug = $2, name = $3, description = $4, type = $5, series = $6, origin = $7, process = $8,
-                    roast_level = $9, tasting_notes = $10, brew_recipe = $11, rest_days_hint = $12,
-                    image_paths = $13, is_archived = $14, is_active = $15, updated_at = $16
+                    tasting_notes = $9, brew_recipe = $10, rest_days_hint = $11,
+                    image_paths = $12, is_archived = $13, is_active = $14, updated_at = $15
 WHERE id = $1
-RETURNING id, slug, name, description, type, series, origin, process, roast_level, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at
+RETURNING id, slug, name, description, type, series, origin, process, tasting_notes, brew_recipe, rest_days_hint, image_paths, is_archived, is_active, created_at, updated_at
 `
 
 type UpdateProductParams struct {
@@ -412,7 +405,6 @@ type UpdateProductParams struct {
 	Series       string
 	Origin       string
 	Process      string
-	RoastLevel   string
 	TastingNotes string
 	BrewRecipe   string
 	RestDaysHint *int32
@@ -432,7 +424,6 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		arg.Series,
 		arg.Origin,
 		arg.Process,
-		arg.RoastLevel,
 		arg.TastingNotes,
 		arg.BrewRecipe,
 		arg.RestDaysHint,
@@ -451,7 +442,6 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		&i.Series,
 		&i.Origin,
 		&i.Process,
-		&i.RoastLevel,
 		&i.TastingNotes,
 		&i.BrewRecipe,
 		&i.RestDaysHint,

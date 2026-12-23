@@ -192,7 +192,7 @@ Req: `PAY-07..11`, `ORD-07, 12`, `SHP-08, 12, 15`, `CAP-06`, `DSC-08`.
 
 **FE-02 Kerangka dan klien API** [P0, S]. Layout publik dan admin, token desain Tailwind, klien `fetch` bertipe (cookie sesi, header CSRF), halaman error, tombol WhatsApp global dari setting (`NFR-07`).
 
-**FE-10 Katalog publik** [P0, M, setelah SPEC-1]. Gambar lewat `next/image` dengan ukuran responsif (`NFR-05`). Daftar produk dengan filter tipe dan ketersediaan, badge Habis, halaman produk SSR dengan metadata share (`CAT-06`), roast date dan "roasted N hari lalu", resep dan hint seduh, berat bersih dan info label (`NFR-08`). Test: render badge dan produk arsip tidak bisa dibeli (komponen), `[CAT-xx]` tag.
+**FE-10 Katalog publik** [P0, M, setelah SPEC-1]. Gambar lewat `next/image` dengan ukuran responsif (`NFR-05`). Daftar produk dengan filter tipe dan ketersediaan, badge Habis, halaman produk SSR dengan metadata share (`CAT-06`), roast date sebagai tanggal biasa, resep dan hint seduh, berat bersih dan info label (`NFR-08`). Test: render badge dan produk arsip tidak bisa dibeli (komponen), `[CAT-xx]` tag.
 
 **FE-11 Login admin dan shell** [P0, S, setelah BE-12 contract]. Halaman login, guard sesi, navigasi admin responsif untuk layar HP (`ADM-02`).
 

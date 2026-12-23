@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { formatGrams, formatKg, formatNumber, formatRupiah, roastedLabel, slugify, startingPrice } from "./format";
+import { describe, expect, it, vi } from "vitest";
+import { formatGrams, formatKg, formatNumber, formatRoastDate, formatRupiah, slugify, startingPrice } from "./format";
 
 describe("formatRupiah", () => {
   it("[CAT-02] formats integer rupiah with the separators of the language", () => {
@@ -27,18 +27,27 @@ describe("startingPrice", () => {
   });
 });
 
-describe("roastedLabel", () => {
-  it("[CAT-09] describes days since roasting", () => {
-    expect(roastedLabel(0, "id")).toBe("Roasted hari ini");
-    expect(roastedLabel(1, "id")).toBe("Roasted kemarin");
-    expect(roastedLabel(3, "id")).toBe("Roasted 3 hari lalu");
-    expect(roastedLabel(0, "en")).toBe("Roasted today");
-    expect(roastedLabel(1, "en")).toBe("Roasted yesterday");
-    expect(roastedLabel(3, "en")).toBe("Roasted 3 days ago");
+describe("formatRoastDate", () => {
+  it("[CAT-04] writes a date-only value as a plain date in the page language", () => {
+    expect(formatRoastDate("2026-12-23", "en")).toBe("Dec 23, 2026");
+    expect(formatRoastDate("2026-12-23", "id")).toBe("23 Des 2026");
   });
-  it("is null when the roast date is unknown", () => {
-    expect(roastedLabel(null, "en")).toBeNull();
-    expect(roastedLabel(undefined, "id")).toBeNull();
+  it("[CAT-04] keeps the day on the edges of a month and a year, whatever the viewer's time zone", () => {
+    // West and east of UTC: a formatter that uses the viewer's zone moves the day in one of them.
+    for (const zone of ["America/Los_Angeles", "Pacific/Kiritimati"]) {
+      vi.stubEnv("TZ", zone);
+      expect(formatRoastDate("2026-12-01", "en"), zone).toBe("Dec 1, 2026");
+      expect(formatRoastDate("2026-12-31", "en"), zone).toBe("Dec 31, 2026");
+      expect(formatRoastDate("2027-01-01", "id"), zone).toBe("1 Jan 2027");
+    }
+    vi.unstubAllEnvs();
+  });
+  it("[CAT-04] gives nothing when there is no date or it is not a real date", () => {
+    expect(formatRoastDate(null, "en")).toBeNull();
+    expect(formatRoastDate(undefined, "id")).toBeNull();
+    expect(formatRoastDate("", "en")).toBeNull();
+    expect(formatRoastDate("23/12/2026", "en")).toBeNull();
+    expect(formatRoastDate("2026-02-30", "en")).toBeNull();
   });
 });
 

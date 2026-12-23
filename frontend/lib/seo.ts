@@ -31,7 +31,6 @@ export function productJsonLd(p: PublicProduct, base: string, lang: Locale): obj
   const props = [
     ["Origin", p.origin],
     ["Process", p.process],
-    ["Roast level", p.roast_level],
     ["Tasting notes", p.tasting_notes],
   ]
     .filter(([, v]) => v)

@@ -1251,7 +1251,7 @@ paths:
       parameters:
         - name: q
           in: query
-          description: Search text; every word must match name, origin, process, roast level, tasting notes, or description
+          description: Search text; every word must match name, origin, process, tasting notes, or description
           schema:
             type: string
             maxLength: 100
@@ -1266,12 +1266,6 @@ paths:
         - name: process
           in: query
           description: Exact process name (case-insensitive), see facets
-          schema:
-            type: string
-            maxLength: 60
-        - name: roast_level
-          in: query
-          description: Exact roast level (case-insensitive), see facets
           schema:
             type: string
             maxLength: 60
@@ -1461,10 +1455,6 @@ components:
           type: string
           maxLength: 80
           description: Required (non-blank) while is_active is true
-        roast_level:
-          type: string
-          maxLength: 80
-          description: Required (non-blank) while is_active is true
         tasting_notes:
           type: string
           maxLength: 200
@@ -1571,9 +1561,6 @@ components:
               format: date
               nullable: true
               description: Roast date of the batch that would be shipped now
-            roasted_days_ago:
-              type: integer
-              nullable: true
     FacetValue:
       type: object
       required: [value, count]
@@ -1596,13 +1583,9 @@ components:
     Facets:
       type: object
       description: Filter options over the whole active catalog, independent of the current filters
-      required: [process, roast_level]
+      required: [process]
       properties:
         process:
-          type: array
-          items:
-            $ref: "#/components/schemas/FacetValue"
-        roast_level:
           type: array
           items:
             $ref: "#/components/schemas/FacetValue"

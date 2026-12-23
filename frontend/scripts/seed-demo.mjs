@@ -7,32 +7,32 @@ const email = process.env.DEMO_ADMIN_EMAIL;
 const password = process.env.DEMO_ADMIN_PASSWORD;
 if (!email || !password) throw new Error("DEMO_ADMIN_EMAIL and DEMO_ADMIN_PASSWORD are required");
 
-// name | origin | process | roast | notes | type | series | 100 g price | extra sizes | flags
+// name | origin | process | notes | type | series | 100 g price | extra sizes | flags
 const rows = [
-  ["Ethiopia Guji Natural", "Guji, Ethiopia", "Natural", "Light", "Blueberry, jasmine, honey", "FILTER", "DAILY", 75000, [500, 1000]],
-  ["Ethiopia Yirgacheffe Kochere", "Yirgacheffe, Ethiopia", "Washed", "Light", "Bergamot, lemon, peach tea", "FILTER", "DAILY", 78000, [500]],
-  ["Ethiopia Sidamo Anaerobic", "Sidamo, Ethiopia", "Anaerobic", "Light", "Strawberry, wine, candy", "FILTER", "LIMITED", 120000, []],
-  ["Kenya Kirinyaga AA", "Kirinyaga, Kenya", "Washed", "Light-Medium", "Blackcurrant, grapefruit, brown sugar", "FILTER", "LIMITED", 95000, []],
-  ["Kenya Nyeri Peaberry", "Nyeri, Kenya", "Washed", "Light-Medium", "Tomato, blackberry, floral", "FILTER", "DAILY", 88000, [500]],
-  ["Rwanda Nyamasheke", "Nyamasheke, Rwanda", "Washed", "Light", "Orange blossom, black tea, caramel", "FILTER", "DAILY", 72000, []],
-  ["Colombia Huila Honey", "Huila, Colombia", "Honey", "Medium", "Red apple, caramel, almond", "FILTER", "DAILY", 68000, [500, 1000]],
-  ["Colombia Pink Bourbon", "Nariño, Colombia", "Washed", "Light", "Rose, raspberry, honey", "FILTER", "LIMITED", 135000, []],
-  ["Brazil Santos Natural", "Sul de Minas, Brazil", "Natural", "Medium", "Hazelnut, milk chocolate, sweet", "FILTER", "DAILY", 58000, [500, 1000]],
-  ["Guatemala Huehuetenango", "Huehuetenango, Guatemala", "Washed", "Medium", "Cocoa, orange, brown sugar", "FILTER", "DAILY", 70000, [500]],
-  ["Costa Rica Tarrazú Honey", "Tarrazú, Costa Rica", "Honey", "Light-Medium", "Peach, honey, sweet citrus", "FILTER", "DAILY", 82000, []],
-  ["Panama Geisha Reserve", "Boquete, Panama", "Washed", "Light", "Jasmine, bergamot, mango", "FILTER", "LIMITED", 295000, []],
-  ["Gayo Aceh Wih Ilang", "Gayo, Aceh", "Wet-hulled", "Medium", "Dark chocolate, cedar, spice", "FILTER", "DAILY", 62000, [500, 1000]],
-  ["Kintamani Bali Honey", "Kintamani, Bali", "Honey", "Light-Medium", "Citrus, caramel, floral", "FILTER", "DAILY", 66000, []],
-  ["Flores Bajawa Washed", "Bajawa, Flores", "Washed", "Medium", "Brown sugar, nutty, mild citrus", "FILTER", "DAILY", 64000, [500]],
-  ["Toraja Sapan", "Sapan, Toraja", "Washed", "Medium-Dark", "Herbal, dark chocolate, tobacco", "FILTER", "DAILY", 69000, []],
-  ["Java Preanger Natural", "Preanger, Jawa Barat", "Natural", "Medium", "Dried fruit, cacao, honey", "FILTER", "DAILY", 63000, [500, 1000]],
-  ["Temanggung Carbonic", "Temanggung, Jawa Tengah", "Carbonic Maceration", "Light", "Lychee, rum raisin, floral", "FILTER", "LIMITED", 110000, []],
-  ["House Espresso Blend", "Brazil & Sumatra", "Natural", "Medium-Dark", "Dark chocolate, hazelnut, toasted sugar", "ESPRESSO", "DAILY", 62000, [500, 1000]],
-  ["Espresso Classic Italian", "Brazil, Vietnam & Uganda", "Natural", "Dark", "Bittersweet cocoa, caramel, smoky", "ESPRESSO", "DAILY", 52000, [500, 1000]],
-  ["Espresso Fruity Blend", "Ethiopia & Colombia", "Washed", "Medium", "Berry, brown sugar, silky body", "ESPRESSO", "DAILY", 68000, [500]],
-  ["Decaf Colombia Sugarcane", "Tolima, Colombia", "Washed", "Medium", "Brown sugar, cocoa, soft acidity", "ESPRESSO", "DAILY", 90000, []],
-  ["Papua Wamena Reserve", "Wamena, Papua", "Washed", "Medium", "Cacao nibs, orange peel, tea-like", "FILTER", "LIMITED", 75000, [], { archived: true }],
-  ["Yemen Haraaz Past Release", "Haraaz, Yemen", "Natural", "Light", "Raisin, spice, wine", "FILTER", "LIMITED", 160000, [], { archived: true }],
+  ["Ethiopia Guji Natural", "Guji, Ethiopia", "Natural", "Blueberry, jasmine, honey", "FILTER", "DAILY", 75000, [500, 1000]],
+  ["Ethiopia Yirgacheffe Kochere", "Yirgacheffe, Ethiopia", "Washed", "Bergamot, lemon, peach tea", "FILTER", "DAILY", 78000, [500]],
+  ["Ethiopia Sidamo Anaerobic", "Sidamo, Ethiopia", "Anaerobic", "Strawberry, wine, candy", "FILTER", "LIMITED", 120000, []],
+  ["Kenya Kirinyaga AA", "Kirinyaga, Kenya", "Washed", "Blackcurrant, grapefruit, brown sugar", "FILTER", "LIMITED", 95000, []],
+  ["Kenya Nyeri Peaberry", "Nyeri, Kenya", "Washed", "Tomato, blackberry, floral", "FILTER", "DAILY", 88000, [500]],
+  ["Rwanda Nyamasheke", "Nyamasheke, Rwanda", "Washed", "Orange blossom, black tea, caramel", "FILTER", "DAILY", 72000, []],
+  ["Colombia Huila Honey", "Huila, Colombia", "Honey", "Red apple, caramel, almond", "FILTER", "DAILY", 68000, [500, 1000]],
+  ["Colombia Pink Bourbon", "Nariño, Colombia", "Washed", "Rose, raspberry, honey", "FILTER", "LIMITED", 135000, []],
+  ["Brazil Santos Natural", "Sul de Minas, Brazil", "Natural", "Hazelnut, milk chocolate, sweet", "FILTER", "DAILY", 58000, [500, 1000]],
+  ["Guatemala Huehuetenango", "Huehuetenango, Guatemala", "Washed", "Cocoa, orange, brown sugar", "FILTER", "DAILY", 70000, [500]],
+  ["Costa Rica Tarrazú Honey", "Tarrazú, Costa Rica", "Honey", "Peach, honey, sweet citrus", "FILTER", "DAILY", 82000, []],
+  ["Panama Geisha Reserve", "Boquete, Panama", "Washed", "Jasmine, bergamot, mango", "FILTER", "LIMITED", 295000, []],
+  ["Gayo Aceh Wih Ilang", "Gayo, Aceh", "Wet-hulled", "Dark chocolate, cedar, spice", "FILTER", "DAILY", 62000, [500, 1000]],
+  ["Kintamani Bali Honey", "Kintamani, Bali", "Honey", "Citrus, caramel, floral", "FILTER", "DAILY", 66000, []],
+  ["Flores Bajawa Washed", "Bajawa, Flores", "Washed", "Brown sugar, nutty, mild citrus", "FILTER", "DAILY", 64000, [500]],
+  ["Toraja Sapan", "Sapan, Toraja", "Washed", "Herbal, dark chocolate, tobacco", "FILTER", "DAILY", 69000, []],
+  ["Java Preanger Natural", "Preanger, Jawa Barat", "Natural", "Dried fruit, cacao, honey", "FILTER", "DAILY", 63000, [500, 1000]],
+  ["Temanggung Carbonic", "Temanggung, Jawa Tengah", "Carbonic Maceration", "Lychee, rum raisin, floral", "FILTER", "LIMITED", 110000, []],
+  ["House Espresso Blend", "Brazil & Sumatra", "Natural", "Dark chocolate, hazelnut, toasted sugar", "ESPRESSO", "DAILY", 62000, [500, 1000]],
+  ["Espresso Classic Italian", "Brazil, Vietnam & Uganda", "Natural", "Bittersweet cocoa, caramel, smoky", "ESPRESSO", "DAILY", 52000, [500, 1000]],
+  ["Espresso Fruity Blend", "Ethiopia & Colombia", "Washed", "Berry, brown sugar, silky body", "ESPRESSO", "DAILY", 68000, [500]],
+  ["Decaf Colombia Sugarcane", "Tolima, Colombia", "Washed", "Brown sugar, cocoa, soft acidity", "ESPRESSO", "DAILY", 90000, []],
+  ["Papua Wamena Reserve", "Wamena, Papua", "Washed", "Cacao nibs, orange peel, tea-like", "FILTER", "LIMITED", 75000, [], { archived: true }],
+  ["Yemen Haraaz Past Release", "Haraaz, Yemen", "Natural", "Raisin, spice, wine", "FILTER", "LIMITED", 160000, [], { archived: true }],
 ];
 const palettes = [
   { bg: ["#f2ece2", "#ece4d6"], bag: "#c8553d", accent: "#fff3e0" },
@@ -46,12 +46,12 @@ const palettes = [
 ];
 const slugify = (n) => n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const sizePrice = { 200: 1.85, 500: 4.2, 1000: 8 };
-const products = rows.map(([name, origin, process, roast_level, tasting_notes, type, series, p100, extra, flags = {}], i) => {
+const products = rows.map(([name, origin, process, tasting_notes, type, series, p100, extra, flags = {}], i) => {
   const sizes = flags.archived ? [200] : [100, 200, ...extra];
   return {
-    slug: slugify(name), name, type, series, origin, process, roast_level, tasting_notes,
+    slug: slugify(name), name, type, series, origin, process, tasting_notes,
     description: [
-      `${name} from **${origin.split(",")[0]}**. ${process} process, ${roast_level.toLowerCase()} roast.`,
+      `${name} from **${origin.split(",")[0]}**. ${process} process.`,
       `- **Tastes of:** ${tasting_notes.toLowerCase()}\n- **Best brewed:** ${type === "ESPRESSO" ? "as espresso or milk drinks" : "as pour-over or filter"}\n- **Rest:** ${type === "ESPRESSO" ? 7 : 5} days after roasting`,
     ].join("\n\n"),
     brew_recipe: type === "ESPRESSO" ? "Espresso: 18 g in, 36 g out, 28 seconds." : "V60: 15 g coffee, 250 ml water at 92°C, 2:30 minutes.",
@@ -151,7 +151,6 @@ if (bulk > 0) {
   const photos = (await allProducts()).flatMap((p) => p.image_paths ?? []);
   const origins = ["Huila, Colombia", "Sidamo, Ethiopia", "Gayo, Aceh", "Cerrado, Brazil", "Antigua, Guatemala", "Bali, Indonesia"];
   const procs = ["Washed", "Natural", "Honey", "Anaerobic", "Wet-hulled"];
-  const roasts = ["Light", "Light-Medium", "Medium", "Medium-Dark", "Dark"];
   let made = 0;
   for (let i = 1; i <= bulk; i++) {
     const n = String(i).padStart(3, "0");
@@ -160,7 +159,7 @@ if (bulk > 0) {
       cookie, csrf,
       body: {
         slug: `sample-coffee-${n}`, name: `Sample Coffee ${n}`, type: i % 4 === 0 ? "ESPRESSO" : "FILTER", series: i % 7 === 0 ? "LIMITED" : "DAILY",
-        origin: origins[i % origins.length], process: procs[i % procs.length], roast_level: roasts[i % roasts.length],
+        origin: origins[i % origins.length], process: procs[i % procs.length],
         tasting_notes: "Sample data for testing lists", description: "Filler product for testing paging and search.", brew_recipe: "V60: 15 g coffee, 250 ml water.",
         image_paths: photos.length ? [photos[i % photos.length]] : [], is_active: true,
         variants: [{ weight_g: 100, price_idr: 50000 + (i % 40) * 1500 }, { weight_g: 200, price_idr: 95000 + (i % 40) * 2500 }],
@@ -172,9 +171,9 @@ if (bulk > 0) {
   console.log("bulk created:", made);
 }
 
-// Active products need origin, process, roast level, and tasting notes (CAT-13); older rows may not have them.
-const incomplete = (await allProducts()).filter((p) => p.is_active && ["origin", "process", "roast_level", "tasting_notes"].some((k) => !String(p[k] ?? "").trim()));
+// Active products need origin, process, and tasting notes (CAT-13); older rows may not have them.
+const incomplete = (await allProducts()).filter((p) => p.is_active && ["origin", "process", "tasting_notes"].some((k) => !String(p[k] ?? "").trim()));
 if (incomplete.length > 0) {
-  console.warn(`WARNING: ${incomplete.length} active product(s) are missing origin, process, roast level, or tasting notes; edit them in the admin before saving:`);
+  console.warn(`WARNING: ${incomplete.length} active product(s) are missing origin, process, or tasting notes; edit them in the admin before saving:`);
   for (const p of incomplete) console.warn(`  - ${p.slug}`);
 }

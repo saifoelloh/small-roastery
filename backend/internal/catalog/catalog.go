@@ -35,7 +35,6 @@ type Fields struct {
 	Series       string // DAILY | LIMITED
 	Origin       string
 	Process      string
-	RoastLevel   string
 	TastingNotes string
 	BrewRecipe   string
 	RestDaysHint *int
@@ -73,7 +72,6 @@ type PublicProduct struct {
 	Product
 	Available       bool
 	RoastDate       *time.Time
-	RoastedDaysAgo  *int
 	DescriptionHTML string // Description rendered by the markdown package; never contains raw HTML
 	DescriptionText string // Description without markup, for search and meta tags
 }
@@ -109,7 +107,7 @@ func validSeries(s string) bool { return s == "DAILY" || s == "LIMITED" }
 const (
 	maxName        = 120
 	maxSlug        = 80
-	maxFact        = 80 // origin, process, roast level
+	maxFact        = 80 // origin, process
 	maxNotes       = 200
 	maxRecipe      = 1000
 	maxDescription = 5000
@@ -123,7 +121,7 @@ const (
 // normalized trims single-line text and collapses inner whitespace so facets do not split on stray spaces.
 func (f Fields) normalized() Fields {
 	one := func(s string) string { return strings.Join(strings.Fields(s), " ") }
-	f.Name, f.Origin, f.Process, f.RoastLevel, f.TastingNotes = one(f.Name), one(f.Origin), one(f.Process), one(f.RoastLevel), one(f.TastingNotes)
+	f.Name, f.Origin, f.Process, f.TastingNotes = one(f.Name), one(f.Origin), one(f.Process), one(f.TastingNotes)
 	f.Slug = strings.TrimSpace(f.Slug)
 	return f
 }
@@ -152,7 +150,7 @@ func (f Fields) validate() error {
 		multiline bool
 	}{
 		{"name", f.Name, maxName, false}, {"origin", f.Origin, maxFact, false}, {"process", f.Process, maxFact, false},
-		{"roast_level", f.RoastLevel, maxFact, false}, {"tasting_notes", f.TastingNotes, maxNotes, false},
+		{"tasting_notes", f.TastingNotes, maxNotes, false},
 		{"brew_recipe", f.BrewRecipe, maxRecipe, true}, {"description", f.Description, maxDescription, true},
 	}
 	for _, t := range text {
@@ -191,7 +189,7 @@ func (f Fields) validate() error {
 	}
 	if f.IsActive {
 		var missing []string
-		for _, m := range []struct{ name, value string }{{"origin", f.Origin}, {"process", f.Process}, {"roast_level", f.RoastLevel}, {"tasting_notes", f.TastingNotes}} {
+		for _, m := range []struct{ name, value string }{{"origin", f.Origin}, {"process", f.Process}, {"tasting_notes", f.TastingNotes}} {
 			if m.value == "" {
 				missing = append(missing, m.name)
 			}

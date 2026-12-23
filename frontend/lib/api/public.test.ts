@@ -44,14 +44,14 @@ describe("public catalog client", () => {
 });
 
 describe("searchProducts", () => {
-  const page = { items: [{ slug: "a" }], total: 30, page: 2, page_size: 12, facets: { process: [], roast_level: [] } };
+  const page = { items: [{ slug: "a" }], total: 30, page: 2, page_size: 12, facets: { process: [] } };
 
   it("[CAT-10] maps every parameter to the query string and returns the whole page", async () => {
     const fn = mockFetch(200, page);
-    const res = await searchProducts({ q: "guji", type: "FILTER", series: "LIMITED", process: "Natural", roast_level: "Light", available: true, sort: "price_asc", page: 2 }, 12);
+    const res = await searchProducts({ q: "guji", type: "FILTER", series: "LIMITED", process: "Natural", available: true, sort: "price_asc", page: 2 }, 12);
     const url = new URL(fn.mock.calls[0][0]);
     expect(Object.fromEntries(url.searchParams)).toEqual({
-      q: "guji", type: "FILTER", series: "LIMITED", process: "Natural", roast_level: "Light", available: "true", sort: "price_asc", page: "2", page_size: "12",
+      q: "guji", type: "FILTER", series: "LIMITED", process: "Natural", available: "true", sort: "price_asc", page: "2", page_size: "12",
     });
     expect(res.total).toBe(30);
   });
