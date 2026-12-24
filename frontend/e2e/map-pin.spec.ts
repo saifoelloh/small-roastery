@@ -110,6 +110,8 @@ test.describe("[SHP-10] map pin in checkout", () => {
 
     await expect(map.getByRole("link", { name: "OpenStreetMap" }), "[SHP-10] the OSM attribution is shown").toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
     await expect(map).toHaveAttribute("aria-label", "Map for placing your pin");
+    await expect(page.locator("#pin-hint"), "[NFR-04] the buyer is told the point leaves the browser before an instant courier is chosen").toContainText("courier partner to price delivery");
+    await expect(page.locator("#pin-map-help")).toContainText("OpenStreetMap, which sees your IP address");
     const zoom = (await map.locator(".leaflet-control-zoom-in").boundingBox())!;
     expect(Math.min(zoom.width, zoom.height), "zoom buttons are 44px targets").toBeGreaterThanOrEqual(44);
     for (const name of ["Use my location", "Hide map", "Pin the map centre"]) {
@@ -150,6 +152,7 @@ test.describe("[SHP-10] map pin in checkout", () => {
     await expect(page.locator("label", { hasText: "Instant" })).toBeVisible();
     await expect(page.locator("body")).not.toContainText(String(placed.lng));
 
+    await marker(map).scrollIntoViewIfNeeded(); // page.mouse works in viewport coordinates
     const m = (await marker(map).boundingBox())!;
     const [cx, cy] = [m.x + m.width / 2, m.y + m.height / 2];
     await page.mouse.move(cx, cy);
@@ -255,6 +258,42 @@ test.describe("[SHP-10] map pin in checkout", () => {
     await page.getByRole("button", { name: "Remove pin" }).click();
     await expect(marker(page.locator(".pin-map"))).toHaveCount(0);
     await expect.poll(() => s.last()).not.toHaveProperty("dest_lat");
+  });
+
+  test("[SHP-10] a location answer that arrives late does not override what the buyer did since", async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { answers: PositionCallback[] };
+      w.answers = [];
+      navigator.geolocation.getCurrentPosition = (ok) => void w.answers.push(ok);
+    });
+    const s = await setup(page);
+    await page.goto("/en/checkout");
+    await pickArea(page);
+    const map = await openMap(page);
+    const locate = page.getByRole("button", { name: "Use my location" });
+    const answerLate = async () => {
+      await page.evaluate(() => (window as unknown as { answers: PositionCallback[] }).answers.shift()!({ coords: { latitude: -6.3, longitude: 106.81 } } as GeolocationPosition));
+      await page.waitForTimeout(500);
+    };
+
+    await locate.click();
+    await clickMap(map, 100);
+    await expect.poll(() => s.last()?.dest_lng).toBeGreaterThan(DEFAULT.lng + 0.04);
+    await answerLate();
+    expect(s.last()!.dest_lat, "the point picked on the map stays").not.toBe(-6.3);
+
+    await locate.click();
+    await page.getByRole("button", { name: "Remove pin" }).click();
+    await answerLate();
+    await expect(marker(map)).toHaveCount(0);
+    expect(s.last(), "a removed pin stays removed").not.toHaveProperty("dest_lat");
+
+    await locate.click();
+    await page.getByRole("button", { name: "Change area" }).click();
+    await pickArea(page, "coblong", /^Choose Coblong/);
+    await answerLate();
+    await expect(page.getByRole("button", { name: "Remove pin" })).toHaveCount(0);
+    expect(s.last(), "nothing is pinned for the new area").not.toHaveProperty("dest_lat");
   });
 
   test("[SHP-10] the map and its controls are in Indonesian", async ({ page }) => {

@@ -233,6 +233,13 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
     if (code) checkVoucher(code);
   }
 
+  /** Anything the buyer does to the pin also drops a location answer still on its way. */
+  function choosePin(p: Point | null) {
+    geoRun.current++;
+    setPin(p);
+    setGeo("idle");
+  }
+
   function usePin() {
     if (!("geolocation" in navigator)) return setGeo("denied");
     const run = ++geoRun.current;
@@ -372,9 +379,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
               area={area}
               onPick={(a) => {
                 setArea(a);
-                setPin(null); // the pin was set for the previous area (SHP-10)
-                setGeo("idle");
-                geoRun.current++;
+                choosePin(null); // the pin was set for the previous area (SHP-10)
                 setSelected(null);
                 setRates({ status: "idle" });
                 setValues((v) => ({ ...v, postal: "" }));
@@ -403,7 +408,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
                     {mapOpen ? t.pinMapHide : t.pinMap}
                   </button>
                   {pin && (
-                    <button type="button" onClick={() => setPin(null)} className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-bean underline hover:text-clay">
+                    <button type="button" onClick={() => choosePin(null)} className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-bean underline hover:text-clay">
                       {t.pinRemove}
                     </button>
                   )}
@@ -412,14 +417,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
                 {geo === "denied" && <p role="status" className="text-sm text-muted">{t.pinDenied}</p>}
                 {mapOpen && (
                   <div id="pin-map">
-                    <PinMap
-                      t={t}
-                      pin={pin}
-                      onPick={(p) => {
-                        setPin(p);
-                        setGeo("idle");
-                      }}
-                    />
+                    <PinMap t={t} pin={pin} onPick={choosePin} />
                   </div>
                 )}
               </div>
