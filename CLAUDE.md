@@ -40,3 +40,5 @@ E-commerce roastery solo: guest checkout, transfer manual dengan nominal unik, s
 ## Alur review
 
 ubah -> self-review diff -> satu kali review (reviewer terpisah, read-only) -> test. Test terarah saat iterasi, suite penuh sekali sebelum commit.
+
+Akhir tiap wave: loop di `docs/review-loop.md`. Kerjaan berat (browser, build, go test, mutation) satu per satu lewat `scripts/dev/heavy.sh`.

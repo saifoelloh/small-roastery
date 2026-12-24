@@ -2,6 +2,11 @@
 # Runs the Playwright e2e suite against a throwaway database on the local Postgres container.
 # usage: e2e.sh <spec-args...>
 set -u
+# One heavy job at a time: re-run under heavy.sh unless already inside it.
+if [ -z "${HEAVY_HELD:-}" ]; then
+  C=$HOME/.hermes/cache/scratch
+  HEAVY_WATCH="$C/pw-out.txt $C/web-build.log" exec bash "$(dirname "$0")/heavy.sh" e2e 1800 600 -- bash "$0" "$@"
+fi
 ROOT=/Users/ekuid/Documents/saipul/small-roastery
 S=/Users/ekuid/.hermes/cache/scratch
 E=$(docker inspect local-postgresql-1 --format '{{range .Config.Env}}{{println .}}{{end}}')
@@ -9,6 +14,7 @@ U=$(echo "$E" | sed -n 's/^POSTGRES_USER=//p'); P=$(echo "$E" | sed -n 's/^POSTG
 BASE="postgres://${U:-postgres}:${P}@localhost:6432"
 DB=roastery_e2e
 cleanup() {
+  trap '' INT TERM HUP
   [ -n "${API_PID:-}" ] && kill "$API_PID" 2>/dev/null
   [ -n "${WEB_PID:-}" ] && pkill -P "$WEB_PID" 2>/dev/null; [ -n "${WEB_PID:-}" ] && kill "$WEB_PID" 2>/dev/null
   lsof -tiTCP:3100 -sTCP:LISTEN 2>/dev/null | xargs -r kill 2>/dev/null
