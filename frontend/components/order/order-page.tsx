@@ -57,7 +57,7 @@ export function OrderPage({ lang, token, t }: { lang: Locale; token: string; t: 
   const phase = order ? phaseOf(order.status) : null;
   const watching = order !== null && order.status !== "COMPLETED" && order.status !== "REFUNDED";
   const pastDeadline = order !== null && phase === "pay" && now > 0 && Date.parse(order.expires_at) <= now;
-  const store = useStore(phase === "expired" || (order !== null && order.bank_accounts.length === 0));
+  const store = useStore(phase === "pay" || phase === "expired");
 
   useEffect(() => {
     if (!watching) return;

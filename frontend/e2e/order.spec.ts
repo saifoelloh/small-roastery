@@ -241,6 +241,20 @@ test.describe("[PAY-06] payment page: what the buyer must transfer", () => {
     expect(text).not.toMatch(/e2e@roastery\.id/);
   });
 
+  test("[PAY-06] the payment page copies its own link and offers WhatsApp for a wrong amount", async ({ page, context, request }) => {
+    const before = await getSettings(request);
+    await putSettings(request, { whatsapp_number: "081234567890" });
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await open(page, A, "id");
+    await page.getByRole("button", { name: "Salin tautan halaman" }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+    const href = await page.getByRole("link", { name: "Salah nominal? Chat kami" }).getAttribute("href");
+    expect(href).toContain("https://wa.me/6281234567890");
+    expect(decodeURIComponent(href!)).toContain(A.order_number);
+    expect(decodeURIComponent(href!), "the secret order link never leaves for WhatsApp").not.toContain(A.tracking_token);
+    await putSettings(request, { whatsapp_number: before.whatsapp_number });
+  });
+
   test("[I18N-01] the Indonesian page has the same facts in Indonesian", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, A, "id");

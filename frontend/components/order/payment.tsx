@@ -75,6 +75,17 @@ function Accounts({ o, t, store }: { o: OrderView; t: T; store: PublicStore | nu
   );
 }
 
+/** PAY-06: a way back to this page from another device, and help when the transferred amount was wrong. */
+function Help({ o, t, store }: { o: OrderView; t: T; store: PublicStore | null }) {
+  const wa = store ? whatsappLink(store.whatsapp_number, fmt(t.pay.wrongAmountText, { number: o.order_number })) : null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <CopyButton text={typeof window === "undefined" ? "" : window.location.href} label={t.pay.copyLink} doneLabel={t.pay.copied} />
+      {wa && <a href={wa} className="inline-flex min-h-11 items-center font-medium text-clay-dark underline">{t.pay.wrongAmount}</a>}
+    </div>
+  );
+}
+
 function ClaimForm({ t, a }: { t: T; a: Actions }) {
   const [sender, setSender] = useState("");
   const [at, setAt] = useState("");
@@ -163,6 +174,7 @@ export function PaymentColumn({ o, t, lang, now, a, store }: { o: OrderView; t: 
         </div>
       </section>
       <Accounts o={o} t={t} store={store} />
+      <Help o={o} t={t} store={store} />
       {review ? <ReviewPanel o={o} t={t} now={now} a={a} /> : <ClaimArea o={o} t={t} now={now} a={a} />}
     </div>
   );
