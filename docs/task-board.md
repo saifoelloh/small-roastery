@@ -92,7 +92,7 @@ Requirement baru membuat `make traceability` merah sampai dibangun dan ditest.
 - [ ] F2 Refund dari order dibayar, hitungan dashboard, email (PAY-10, NTF-14).
 - [ ] F3 Umpan balik layar, cari area, klaim satu tombol (NFR-09..11, SHP-17, PAY-13). Menggantikan T6c.1..3.
 - [ ] F3b Tampilan ringkas (NFR-13), rincian di `docs/audit-ux-2026-12-25.md`: P1 daftar admin, P2 aksi, P3 bar bawah admin, P4 toko, P5 visual. Menunggu "gas" owner. Sekalian buang skeleton berdenyut.
-- [ ] F0 Cacat yang sudah ada sekarang: salin tautan + WhatsApp di halaman bayar (PAY-06), voucher belum "Pakai" ikut terkirim, label harga per ukuran di admin.
+- [ ] F0 Cacat yang sudah ada sekarang: salin tautan + WhatsApp di halaman bayar (PAY-06), label harga per ukuran di admin. Voucher belum "Pakai" pindah ke F1 (ditutup oleh CHK-15).
 - [ ] F4 Lonceng dan konfirmasi lunas (NTF-10..13, PAY-08). Menggantikan T6b.
 - [ ] F5 Kirim ulang email (NTF-05), expiry setelah mati (ORD-13).
 - [ ] Rilis: NFR-12, heartbeat worker, deploy, backup DB dan foto, LIVE-01..03.
