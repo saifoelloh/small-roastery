@@ -16,7 +16,8 @@ export default async function CheckoutPage({ params }: PageProps<"/[lang]/checko
   if (!hasLocale(lang)) notFound();
   const t = getDict(lang).checkout;
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    // Full screen height from the start, so the footer does not move when the cart is read from the browser.
+    <main className="mx-auto min-h-svh max-w-5xl px-4 py-8">
       <h1 className="mb-6 font-serif text-3xl font-bold text-bean">{t.title}</h1>
       <CheckoutView lang={lang} t={t} />
     </main>

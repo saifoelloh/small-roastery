@@ -52,7 +52,7 @@ async function Hero({ lang }: { lang: Locale }) {
   if (!p) return null;
   return (
     <Link href={localePath(lang, `/product/${p.slug}`)} className="mx-auto block w-full max-w-sm md:max-w-none" aria-label={fmt(t.home.viewProduct, { name: p.name })}>
-      <ProductImage src={p.image_paths?.[0]} alt={p.name} fallback={t.common.photoSoon} sizes="(min-width: 768px) 40vw, 80vw" priority />
+      <ProductImage src={p.image_paths?.[0]} alt={p.name} fallback={t.common.photoSoon} sizes="(min-width: 768px) 40vw, 80vw" preload fetchPriority="high" />
     </Link>
   );
 }

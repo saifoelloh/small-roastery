@@ -69,7 +69,7 @@ async function Product({ params }: { params: Params }) {
       </nav>
       <article className="grid gap-8 md:grid-cols-2 md:gap-12">
         <div className={product.available ? "" : "opacity-70"}>
-          <ProductImage src={product.image_paths?.[0]} alt={product.name} fallback={t.common.photoSoon} sizes="(min-width: 768px) 50vw, 100vw" priority />
+          <ProductImage src={product.image_paths?.[0]} alt={product.name} fallback={t.common.photoSoon} sizes="(min-width: 768px) 50vw, 100vw" preload fetchPriority="high" />
         </div>
         <div className="space-y-5">
           <div className="space-y-1">

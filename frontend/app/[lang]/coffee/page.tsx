@@ -122,8 +122,8 @@ async function Results({ lang, searchParams }: { lang: Locale; searchParams: Sea
             </div>
           ) : (
             <ul className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3">
-              {res.items.map((p) => (
-                <ProductCard key={p.id} product={p} lang={lang} />
+              {res.items.map((p, i) => (
+                <ProductCard key={p.id} product={p} lang={lang} position={i} />
               ))}
             </ul>
           )}

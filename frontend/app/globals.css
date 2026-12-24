@@ -24,6 +24,16 @@ body {
   color: var(--color-bean);
 }
 
+/* iOS zooms the page into a focused control whose text is under 16px. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea { font-size: max(16px, 1em); }
+}
+
+/* The page stays put behind a modal sheet or dialog. */
+html:has(dialog:modal) { overflow: hidden; }
+
 :focus-visible {
   outline: 2px solid var(--color-clay);
   outline-offset: 2px;

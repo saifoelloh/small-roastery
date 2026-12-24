@@ -5,10 +5,12 @@ import { getDict } from "@/lib/i18n/dict";
 import { fmt, type Locale, localePath } from "@/lib/i18n";
 import { ProductImage } from "./product-image";
 
-export function ProductCard({ product, lang, as: Heading = "h2" }: { product: PublicProduct; lang: Locale; as?: "h2" | "h3" }) {
+/** `position` is set where the grid is the first thing on the page: the first row is not lazy-loaded. */
+export function ProductCard({ product, lang, as: Heading = "h2", position }: { product: PublicProduct; lang: Locale; as?: "h2" | "h3"; position?: number }) {
   const t = getDict(lang);
   const price = startingPrice(product.variants);
   const soldOut = !product.available;
+  const firstRow = position !== undefined && position < 4;
   return (
     <li className="flex">
       <Link href={localePath(lang, `/product/${product.slug}`)} className="group flex h-full w-full flex-col gap-3">
@@ -19,6 +21,8 @@ export function ProductCard({ product, lang, as: Heading = "h2" }: { product: Pu
               alt={product.name}
               fallback={t.common.photoSoon}
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+              loading={firstRow ? "eager" : undefined}
+              fetchPriority={firstRow && position < 2 ? "high" : undefined}
             />
           </div>
           {soldOut && (

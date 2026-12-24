@@ -25,7 +25,7 @@ async function Cart({ params }: { params: PageProps<"/[lang]/cart">["params"] })
 
 export default function CartPage({ params }: PageProps<"/[lang]/cart">) {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    <main className="mx-auto min-h-svh max-w-5xl px-4 py-8">
       <Suspense fallback={<p className="text-muted">…</p>}>
         <Cart params={params} />
       </Suspense>
