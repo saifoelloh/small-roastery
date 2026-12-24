@@ -4,7 +4,7 @@ Tujuan: pembeli guest bisa checkout, bayar (transfer manual), admin approve, kir
 
 ## Aturan kerja agent
 - Test dulu, buktikan merah, baru implementasi. Jangan ubah/hapus/lemahkan test yang ada. Tag ID requirement di nama test.
-- Jangan commit/push. Jangan baca `.env`. Pihak ketiga hanya fake. Diff kecil, komentar minimal (Inggris).
+- Jangan commit/push di luar aturan "commit dan push tiap wave AMAN" (bagian Antrean kerja). Jangan baca `.env`. Pihak ketiga hanya fake. Diff kecil, komentar minimal (Inggris).
 - Uang `int64` rupiah, waktu bisnis Asia/Jakarta, `context.Context` pertama, error dibungkus konteks.
 - Wajib hijau sebelum lapor: `gofmt`, `go vet`, `go test -race` paket sendiri; frontend: lint, typecheck, vitest, Playwright spec sendiri.
 - Paket uang/stok: integration test Postgres asli, tes concurrency, mutation test manual (ubah satu baris penjaga, pastikan test merah, pulihkan).
@@ -54,18 +54,66 @@ P0 = jalur kritis checkout -> kirim. P1 = perlu sebelum rilis. P2 = sesudahnya.
 - Disk laptop hampir penuh: e2e butuh sekitar 1,3 GB bebas; `go clean -cache` di `backend/` sesudahnya. Cache lain hanya dihapus kalau owner setuju.
 - Migrasi: inventori 00100-199, diskon 00200-299, order 00300-399 (sampai 00305), adapter 00500-599, 00600 (hapus roast level).
 
-## CARA LANJUT
-1. SELESAI (e279c85): tanggal sangrai hanya untuk backoffice (PRD v0.12). Gate: backend `-race` semua paket, `make lint`, gen-check, vitest 431, Playwright penuh 393. Sisa kecil: `catalog.Stock.RoastDate` tidak lagi dibaca produksi (dipertahankan karena test inventori memakainya).
-2. SELESAI: email bergaya toko (`notify/email.html`) dan pin peta kurir instan (SHP-10, Leaflet + OSM). Dicek: `map-pin` 8/8, `checkout` + `admin-orders` lolos, peta dilihat di 390px, notify `-race`, `go vet`, tsc, vitest 437.
-   - BELUM, kerjakan pertama: Playwright PENUH, `go test -race` semua paket, dan `make lint` untuk dua commit ini (dihentikan owner 2026-12-23, pindah task).
-   - Email belum dicoba di Gmail/Outlook asli. App belum punya adapter SMTP (LIVE-02); lihat hasil di Mailpit (`docker start mailpit`, UI 127.0.0.1:8025) pakai pengirim sementara di test.
-   - Saran peta: terbuka se-Jakarta (zoom 11) sehingga ketukan bisa meleset ratusan meter; zoom otomatis ke 16 setelah pin pertama.
-   - Keputusan owner: sumber tile (OSM publik vs berbayar), link admin (OSM vs Google Maps), pusat peta awal Jakarta.
-3. Demo untuk owner: `scripts/demo-stack.sh` di skill `small-roastery-frontend-verification` (sekarang mati).
-4. Sisa `docs/ux-review-2026-12-23.md` menunggu pilihan owner (saran: semua A). Dari daftar itu yang sudah: B3, dan bagian "pilih termurah" di B6.
-5. Menunggu owner: pangkas/ekstrak kode (sekitar 550 baris backend, 700 frontend); helper test `internal/testutil/pg.go` menggantung saat test gagal dengan transaksi terbuka.
-6. Sebelum rilis: HTTPS, backup, SPF/DKIM, isi halaman kebijakan, nama brand dan domain, foto produk, kredensial asli Biteship/email/Turnstile (LIVE-01..03).
-7. Blog (BLG-01..08) setelah rilis. Payment gateway tidak dulu (BRD B1: tanpa fee).
+## Antrean kerja (2026-12-24)
+Kerjakan urut dari atas. Tiap wave ditutup dengan loop di `docs/review-loop.md`; wave berikutnya mulai setelah AMAN. Temuan lama diverifikasi ulang di kode sebelum diperbaiki. Antrean ini hidup (aturan masuk di `docs/review-loop.md`). Owner sudah "gas" 2026-12-24 untuk semua wave; commit dan push tiap wave yang sudah AMAN dan layak diizinkan owner (2026-12-25); ubah `openapi.yaml`/PRD tetap ditanya.
+
+### W4: hutang gate (P0)
+- [x] T4.1 Playwright penuh (400 lolos), `go test -race` semua paket, lint, vitest 437 (2026-12-24, `gate.sh`); traceability sisa NFR-01/02, NTF-06 (rilis). Review kedua commit itu ikut loop W5.
+
+### W5: temuan Modern Web Guidance (P0/P1, ukuran lab 2026-12-24)
+- [x] T5.1 CLS checkout dan keranjang: 0,53 -> 0,063 dan 0,20 -> 0,011 (ledger `docs/review/w5.md`, belum di-commit).
+- [x] T5.2 LCP katalog 1,8 s -> 1,1 s.
+- [x] T5.3 (CR-15) Header keamanan halaman Next, `poweredByHeader: false`. HSTS ikut OPS-01.
+- [ ] T5.4 LCP halaman order 2,9-3,3 s. BACKLOG (owner 2026-12-25).
+- [x] T5.5 Input 16px, halaman diam di belakang sheet filter, `85dvh`, foto utama `fetchPriority="high"`.
+- [ ] T5.7 LCP keranjang/checkout 2,3-2,7 s (w5 #13). BACKLOG (owner 2026-12-25).
+- [ ] T5.8 SEKARANG (owner 2026-12-25): peta buka di area terpilih dan pin yang jauh dari area ditolak, juga di server (w5 #19).
+- [x] T5.6 Blocking diukur 3 run setelah perubahan W5: 44-216 ms, mayoritas di bawah 100. Tidak ada aksi.
+
+### W6: UX bagian A, bug dan aksesibilitas (P1)
+Rincian di `docs/ux-review-2026-12-23.md`.
+- [ ] T6.1 Admin: A1 (cari nominal desimal), A2 (spasi resi), A5 (bar simpan menutupi kolom), A13 (teks/tanggal/menu HP).
+- [ ] T6.2 Toko: A3 (keranjang kosong), A4 (404 produk), A6 (fokus setelah pilih area), A10 (pengumuman tambah kedua).
+- [ ] T6.3 Aksesibilitas: A7 (garis input), A8 (placeholder), A9 (kontras tinggi), A11 (teks 200%), A12 (lang/judul/fokus).
+
+### W7: UX pembeli (butuh pilihan owner; B3 sudah, B6 sebagian)
+- [ ] T7.1 B1, B5, B6, B10 (saran pertama).
+- [ ] T7.2 B4, B7, B8, B9, B11, B13.
+- [ ] T7.3 B2 (pencarian, backend), B12 (checkout fokus, ubah `ux.md`).
+
+### W8: UX owner dan tampilan (butuh pilihan owner)
+- [ ] T8.1 C1, C3, C4, C7, C8.
+- [ ] T8.2 C5, C6, C9, D3, D4; C2 (ubah openapi).
+- [ ] T8.3 D2 galeri foto; D1 (butuh foto dan nama brand).
+
+### W9: CR terbuka
+- [ ] T9.1 CR-04 query list ramping + paging di DB; CR-13 pesan error API diterjemahkan.
+- [ ] T9.2 CR-09 kutipan total sebelum order; CR-11 checklist setup dashboard (keduanya ubah openapi, butuh persetujuan).
+- [ ] T9.3 CR-05 Suspense halaman produk; CR-03 riset kasus roastery.
+- Sudah ada di kode (cek singkat 2026-12-24): CR-01, CR-06, CR-10, CR-12, CR-14, `claim.extended`. CR-02 dan CR-07 (ukuran halaman ADM-09) diverifikasi di loop.
+
+### W10: hutang teknis
+- [ ] T10.1 `internal/testutil/pg.go` menggantung saat test gagal dengan transaksi terbuka.
+- [ ] T10.2 Pangkas/ekstrak kode (sekitar 550 baris backend, 700 frontend): butuh persetujuan owner per potongan.
+- [ ] T10.3 Cek ulang `docs/seo-audit.md`, sisanya jadi task.
+- [ ] T10.4 Loop akhir seluruh toko (`docs/review-loop.md`).
+
+### Rilis (butuh owner atau akun)
+- [ ] OPS-01 Dockerfile/compose/Caddyfile, OPS-02 deploy HTTPS (NFR-01), OPS-03 backup dan restore (NFR-02), OPS-04 monitoring. Owner (2026-12-24): 1 VPS + 1 DB, seirit mungkin, dikerjakan paling akhir; hanya Caddy yang dibuka ke internet, image di-build di luar VPS.
+- [ ] LIVE-01..03 Biteship, email + SPF/DKIM (NTF-06), Turnstile (CR-08); uji email di Gmail/Outlook.
+- [ ] Konten owner: kebijakan, brand, domain, foto, rekening, tarif cadangan.
+- [ ] CI pertama (butuh push; commit lokal belum di-push).
+
+### Setelah rilis
+BLG-01..08 (blog); P2: INV-17, SHP-09, PAY-12, 2FA admin (belum dicek). Payment gateway tidak dulu (BRD B1).
+
+### Menunggu keputusan owner
+- Peta: sumber tile, link admin (OSM/Google), pusat awal, zoom otomatis setelah pin pertama.
+- Font: buang axis `opsz` Newsreader (129 KB) dengan sedikit perubahan tampilan.
+- UX bagian E di `ux-review`: bahasa bawaan, kebijakan giling.
+- W7 dan W8: semua atau pilih nomor.
+
+Demo untuk owner: `demo-stack.sh` di skill `small-roastery-frontend-verification`, lewat `heavy.sh` (lihat `docs/review-loop.md` langkah 2).
 - CR-14 [FE regresi] Dashboard baru menghapus kartu "What needs doing" (peringatan produk tanpa foto + "Daily workflow") dan dua test lamanya (`admin-shell.spec` dan `a11y.spec` Soon badges). ADM-03 dan docs/ux.md:18 terpenuhi oleh dashboard baru, tapi penghapusan test itu tidak disetujui owner: putuskan pulihkan peringatan "produk tanpa foto" (butuh data produk di dashboard) atau terima penghapusannya.
 
 ## Alur wave (disepakati owner)
