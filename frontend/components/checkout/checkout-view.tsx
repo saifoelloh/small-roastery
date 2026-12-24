@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cartStore, subtotal } from "@/lib/cart";
-import { announcementFor } from "@/lib/announcement";
+import { announcementFor, announcementLang } from "@/lib/announcement";
 import { type InputKind, guardInput } from "@/lib/number-input";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/checkout-draft";
 import { cityCentre, nearCity, toPoint, type Cities, type Point } from "@/lib/map-pin";
@@ -324,11 +324,11 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
         <div id="store-banner" role="status" className="mb-8 space-y-1 border-l-4 border-clay bg-white px-4 py-3">
           {closed && <p className="font-medium text-bean">{t.closedTitle}. <span className="font-normal text-muted">{t.closedHint}</span></p>}
           {!closed && capFull && <p className="font-medium text-bean">{t.capFullTitle}. <span className="font-normal text-muted">{t.capFullHint}</span></p>}
-          {announcement && <p className="text-sm text-bean">{announcement}</p>}
+          {announcement && <p lang={announcementLang(store, lang)} className="text-sm text-bean">{announcement}</p>}
         </div>
       )}
 
-      <form onSubmit={onSubmit} noValidate aria-busy={busy} className="grid gap-x-10 gap-y-8 lg:grid-cols-[1fr_20rem]">
+      <form onSubmit={onSubmit} noValidate aria-busy={busy} className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-10 lg:col-start-1">
           <div ref={summaryRef} tabIndex={-1} role={fieldErrorList.length > 0 || failure ? "alert" : undefined} className="space-y-2 text-sm outline-none empty:hidden">
             {fieldErrorList.length > 0 && (
@@ -424,7 +424,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
                 {geo === "denied" && <p role="status" className="text-sm text-muted">{t.pinDenied}</p>}
                 {mapOpen && (
                   <div id="pin-map">
-                    <PinMap t={t} pin={pin} centre={cities ? cityCentre(cities, area.city) : null} onPick={choosePin} />
+                    <PinMap t={t} pin={pin} far={farPin} centre={cities ? cityCentre(cities, area.city) : null} onPick={choosePin} />
                   </div>
                 )}
               </div>

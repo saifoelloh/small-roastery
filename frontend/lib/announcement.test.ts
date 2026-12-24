@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementFor } from "./announcement";
+import { announcementFor, announcementLang } from "./announcement";
 
 const store = (announcement: string, announcement_en: string) => ({ announcement, announcement_en });
 
@@ -41,5 +41,13 @@ describe("announcementFor", () => {
   it("[ADM-05] an API answer without announcement_en still shows the Indonesian text on /en", () => {
     const old = { announcement: "Libur tanggal 25" } as Parameters<typeof announcementFor>[0];
     expect(announcementFor(old, "en")).toBe("Libur tanggal 25");
+  });
+});
+
+describe("announcementLang", () => {
+  it("[ADM-05] marks the text as Indonesian only when an English page falls back to it", () => {
+    expect(announcementLang(store("Libur tanggal 25", "  "), "en")).toBe("id");
+    expect(announcementLang(store("Libur tanggal 25", "Closed on the 25th"), "en")).toBeUndefined();
+    expect(announcementLang(store("Libur tanggal 25", ""), "id")).toBeUndefined();
   });
 });

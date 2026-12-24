@@ -9,7 +9,7 @@ export function SortSelect({ name, value, options, label }: { name: string; valu
   // False on the server and during hydration, true once the change handler is attached (tests wait for it).
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   return (
-    <label className="flex items-center gap-2 text-sm text-muted">
+    <label className="flex flex-wrap items-center justify-end gap-2 text-sm text-muted">
       <span className="whitespace-nowrap">{label}</span>
       <select
         key={value}

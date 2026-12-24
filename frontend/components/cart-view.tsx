@@ -64,7 +64,7 @@ export function CartView({ lang, t, photoSoon }: { lang: Locale; t: Dict["cart"]
   const money = (n: number) => formatRupiah(n, lang);
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
+    <div className={`grid gap-10 ${items.length > 0 ? "lg:grid-cols-[1fr_20rem]" : ""}`}>
       <div>
         <div role="status" className="space-y-1 text-sm text-muted empty:hidden">
           {checking && <p>{t.checking}</p>}
@@ -140,6 +140,7 @@ export function CartView({ lang, t, photoSoon }: { lang: Locale; t: Dict["cart"]
         )}
       </div>
 
+      {items.length > 0 && (
       <aside className="space-y-4 self-start rounded-2xl border border-sand bg-white p-5 lg:sticky lg:top-24">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-sm text-muted">
@@ -161,6 +162,7 @@ export function CartView({ lang, t, photoSoon }: { lang: Locale; t: Dict["cart"]
           </>
         )}
       </aside>
+      )}
     </div>
   );
 }

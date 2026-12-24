@@ -7,6 +7,7 @@
   --color-muted: #7a6a5d;
   --color-clay: #a2552f;
   --color-clay-dark: #82411f;
+  --color-line: #8f8072; /* field borders: 3:1 on white and cream (WCAG 1.4.11) */
   --color-surface: #f2ece2;
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
@@ -24,6 +25,15 @@ body {
   color: var(--color-bean);
 }
 
+/* Unlayered, so these beat the utilities. A refused field keeps its red border. */
+:is(input:not([type="checkbox"], [type="radio"]), select, textarea):not([aria-invalid="true"]) { border-color: var(--color-line); }
+::placeholder { color: var(--color-muted); }
+
+/* Forced colours drop the background and ring that mark a chosen option. */
+@media (forced-colors: active) {
+  label:has(input:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
 /* iOS zooms the page into a focused control whose text is under 16px. */
 @media (pointer: coarse) {
   input,
@@ -33,6 +43,11 @@ body {
 
 /* The page stays put behind a modal sheet or dialog. */
 html:has(dialog:modal) { overflow: hidden; }
+
+/* A focused field scrolls clear of the sticky save bar on phones (WCAG 2.4.11). */
+@media (width < 48rem) {
+  html:has([data-save-bar]) { scroll-padding-bottom: 8rem; }
+}
 
 :focus-visible {
   outline: 2px solid var(--color-clay);

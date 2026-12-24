@@ -169,7 +169,7 @@ export function OrderPage({ lang, token, t }: { lang: Locale; token: string; t: 
         )}
         {phase === "pay" && <p className="text-sm text-muted">{t.lead}</p>}
       </div>
-      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_20rem]">
+      <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_20rem]">
         {phase === "pay" && <PaymentColumn o={order} t={t} lang={lang} now={now} a={actions} store={store} />}
         {phase === "expired" && <ExpiredColumn o={order} t={t} now={now} a={actions} store={store} />}
         {phase === "track" && <TrackColumn o={order} t={t} lang={lang} />}

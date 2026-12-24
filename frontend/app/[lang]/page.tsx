@@ -93,10 +93,10 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString([organizationJsonLd(base, lang), websiteJsonLd(base, lang)]) }} />
 
-      <section className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-12 md:grid-cols-2 md:gap-14 md:py-20">
+      <section className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-10 px-4 py-12 md:grid-cols-2 md:gap-14 md:py-20">
         <div className="space-y-6">
           <p className="text-xs font-medium uppercase tracking-widest text-clay">{t.site.tagline}</p>
-          <h1 className="font-serif text-5xl font-medium leading-[1.05] tracking-tight text-bean md:text-6xl">{t.home.heroTitle}</h1>
+          <h1 className="break-words font-serif text-5xl font-medium leading-[1.05] tracking-tight text-bean md:text-6xl">{t.home.heroTitle}</h1>
           <p className="max-w-prose text-lg text-muted">{t.site.description} {t.home.heroLead}</p>
           <div className="flex flex-wrap gap-3">
             <Link href={localePath(lang, "/coffee")} className={`${cta} bg-bean text-cream hover:bg-bean/90`}>{t.home.shop} <ArrowRight aria-hidden size={18} /></Link>

@@ -30,6 +30,7 @@ test.describe("[ADM-05] English announcement banner", () => {
     await putSettings(request, { announcement: ID, announcement_en: EN });
     await page.goto("/en");
     await expect(en(page)).toContainText(EN);
+    await expect(en(page).getByText(EN), "[NFR-05] English text carries no other language mark").not.toHaveAttribute("lang");
     await expect(en(page)).not.toContainText(ID);
     await page.goto("/id/coffee");
     await expect(id(page)).toContainText(ID);
@@ -40,6 +41,7 @@ test.describe("[ADM-05] English announcement banner", () => {
     await putSettings(request, { announcement: ID, announcement_en: "" });
     await page.goto("/en/contact");
     await expect(en(page)).toContainText(ID);
+    await expect(en(page).getByText(ID), "[NFR-05] marked as Indonesian on an English page").toHaveAttribute("lang", "id");
     await page.goto("/id/contact");
     await expect(id(page)).toContainText(ID);
   });

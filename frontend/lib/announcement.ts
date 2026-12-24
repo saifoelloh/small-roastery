@@ -8,3 +8,8 @@ export function announcementFor(store: Texts | null, lang: Locale): string {
   const en = store.announcement_en ?? "";
   return lang === "en" && en.trim() !== "" ? en : store.announcement;
 }
+
+/** The lang attribute for the banner text: "id" when an English page falls back to the Indonesian text. */
+export function announcementLang(store: Texts | null, lang: Locale): "id" | undefined {
+  return lang === "en" && !store?.announcement_en?.trim() ? "id" : undefined;
+}

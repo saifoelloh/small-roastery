@@ -67,7 +67,7 @@ async function Product({ params }: { params: Params }) {
         <ChevronRight aria-hidden size={14} className="mx-1" />
         <span>{product.name}</span>
       </nav>
-      <article className="grid gap-8 md:grid-cols-2 md:gap-12">
+      <article className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12">
         <div className={product.available ? "" : "opacity-70"}>
           <ProductImage src={product.image_paths?.[0]} alt={product.name} fallback={t.common.photoSoon} sizes="(min-width: 768px) 50vw, 100vw" preload fetchPriority="high" />
         </div>
@@ -89,7 +89,7 @@ async function Product({ params }: { params: Params }) {
             </p>
           )}
           {product.description_html && <div className="md-body leading-relaxed text-bean/80" dangerouslySetInnerHTML={{ __html: product.description_html }} />}
-          <dl className="grid grid-cols-[7.5rem_1fr] gap-x-3 gap-y-2 border-y border-sand py-4 text-sm">
+          <dl className="grid grid-cols-[min(7.5rem,35%)_minmax(0,1fr)] gap-x-3 gap-y-2 break-words border-y border-sand py-4 text-sm">
             {details.map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-muted">{k}</dt>

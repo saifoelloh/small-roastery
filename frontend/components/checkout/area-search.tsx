@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ShopError, searchAreas } from "@/lib/api/checkout";
 import { AREA_MAX_RESULTS, AREA_MIN_QUERY, type ShippingArea } from "@/lib/checkout";
 import type { Dict } from "@/lib/i18n/dict";
@@ -13,6 +14,7 @@ export function AreaSearch({ lang, t, area, onPick, error, errorId }: { lang: Lo
   const [q, setQ] = useState("");
   const [state, setState] = useState<State>({ status: "idle" });
   const input = useRef<HTMLInputElement>(null);
+  const change = useRef<HTMLButtonElement>(null);
   const term = q.trim();
   const long = [...term].length >= AREA_MIN_QUERY;
 
@@ -40,11 +42,13 @@ export function AreaSearch({ lang, t, area, onPick, error, errorId }: { lang: Lo
       <div id="area-q" tabIndex={-1} className="space-y-1 outline-none">
         <p className={labelCls}>{t.areaChosen}</p>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <p className="min-w-0 font-medium text-bean">
+          <p id="area-chosen" className="min-w-0 font-medium text-bean">
             {area.name}
             {area.postal_code && !area.name.includes(area.postal_code) && <span className="ml-2 font-mono text-sm font-normal tabular-nums text-muted">{area.postal_code}</span>}
           </p>
           <button
+            ref={change}
+            aria-describedby="area-chosen"
             type="button"
             onClick={() => {
               onPick(null);
@@ -97,8 +101,12 @@ export function AreaSearch({ lang, t, area, onPick, error, errorId }: { lang: Lo
                 type="button"
                 aria-label={fmt(t.areaChoose, { name: a.name, city: a.city, province: a.province })}
                 onClick={() => {
-                  onPick(a);
-                  setQ("");
+                  // The list disappears with the clicked button: move focus on at once, not a frame later.
+                  flushSync(() => {
+                    onPick(a);
+                    setQ("");
+                  });
+                  change.current?.focus();
                 }}
                 className="flex min-h-11 w-full flex-col items-start justify-center px-1 py-2 text-left hover:bg-white"
               >

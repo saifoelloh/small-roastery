@@ -154,8 +154,9 @@ test.describe("[CHK-01] the buyer cart, end to end", () => {
     await rows(page).first().getByRole("button", { name: /^Remove / }).click();
     await expect(page.getByRole("heading", { name: "Your cart is empty" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Browse coffee" })).toHaveAttribute("href", "/en/coffee");
-    await expect(panel.getByRole("button", { name: "Continue to checkout" })).toBeDisabled();
-    await expect(panel.getByRole("link", { name: "Continue to checkout" })).toHaveCount(0);
+    await expect(panel).toHaveCount(0); // nothing to sum, so no subtotal and no dead button (UX A3)
+    await expect(page.getByRole("button", { name: "Continue to checkout" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Continue to checkout" })).toHaveCount(0);
     await expect(cartLink(page, 0)).toBeVisible();
     await shot(page, "cart-empty-desktop");
   });

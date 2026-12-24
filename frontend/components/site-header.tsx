@@ -23,14 +23,14 @@ export function SiteHeader({ lang }: { lang: Locale }) {
         <Link href={localePath(lang, "/")} className="inline-flex min-h-11 items-center font-serif text-lg font-semibold tracking-tight text-bean sm:text-2xl">
           {site.name}
         </Link>
-        <nav aria-label={t.nav.main} className="order-last flex w-full items-center gap-6 border-t border-sand text-sm text-muted sm:order-none sm:ml-8 sm:w-auto sm:border-0">
+        <nav aria-label={t.nav.main} className="order-last flex w-full flex-wrap items-center gap-x-6 border-t border-sand text-sm text-muted sm:order-none sm:ml-8 sm:w-auto sm:border-0">
           <Suspense fallback={<Link href={localePath(lang, "/coffee")} className={navLink}>{t.nav.coffee}</Link>}>
             <NavLink href={localePath(lang, "/coffee")} className={navLink}>{t.nav.coffee}</NavLink>
           </Suspense>
           <Link href={`${localePath(lang, "/")}#how-to-order`} className={navLink}>{t.nav.howToOrder}</Link>
           <Link href={`${localePath(lang, "/")}#faq`} className={navLink}>{t.nav.faq}</Link>
         </nav>
-        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:gap-4">
           <Suspense fallback={<span className="hidden h-11 w-44 md:block" aria-hidden />}>
             <HeaderSearch action={localePath(lang, "/coffee")} label={t.nav.search} placeholder={t.nav.searchPlaceholder} />
           </Suspense>

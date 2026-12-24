@@ -38,7 +38,7 @@ export function AddToCart({
 }) {
   const [variantId, setVariantId] = useState(variants[0]?.id ?? "");
   const [qty, setQty] = useState(1);
-  const [done, setDone] = useState<{ status: AddStatus; qty: number; weight: number } | null>(null);
+  const [done, setDone] = useState<{ status: AddStatus; qty: number; weight: number; seq: number } | null>(null);
   const cartHref = localePath(lang, "/cart");
 
   if (blocked) {
@@ -54,7 +54,7 @@ export function AddToCart({
   const variant = variants.find((v) => v.id === variantId) ?? variants[0];
   const add = () => {
     const status = cartStore.add({ variantId: variant.id, productSlug: slug, name, weight_g: variant.weight_g, unit_price_idr: variant.price_idr, qty, image });
-    setDone({ status, qty, weight: variant.weight_g });
+    setDone({ status, qty, weight: variant.weight_g, seq: (done?.seq ?? 0) + 1 });
     if (status === "ok" || status === "capped") setQty(1);
   };
 
@@ -75,14 +75,15 @@ export function AddToCart({
           ))}
         </div>
       </fieldset>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm text-muted">{t.qty}</span>
         <QtyStepper value={qty} onChange={setQty} labels={{ group: t.qty, decrease: t.decrease, increase: t.increase }} />
       </div>
       <button type="button" onClick={add} className={primary}>{t.add}</button>
       <div role="status" className="text-sm">
         {done && (
-          <div className="space-y-1 border-t border-sand pt-3">
+          // A new node each time: a live region only reads out what changes, and two identical adds do not.
+          <div key={done.seq} className="space-y-1 border-t border-sand pt-3">
             {done.status === "full" ? (
               <p className="font-medium text-bean">{t.full}</p>
             ) : (
