@@ -8,9 +8,10 @@ Hasil riset (lima toko kopi: A Roastworks, Onward, NiR, Panna, SEY; panduan admi
 
 ## Aturan visual & UI (storefront)
 Supaya halaman baru tidak jatuh ke pola template generik.
-- Tiga peran font, jangan dicampur: `font-serif` (Newsreader) untuk judul dan nama kopi; `font-sans` (DM Sans) untuk body dan UI; `font-mono tabular-nums` (IBM Plex Mono) untuk data teknis: origin/proses, roast date, berat gram, harga, jumlah facet, nomor langkah `01`–`04`.
+- Tiga peran font, jangan dicampur: `font-serif` (Newsreader) untuk judul dan nama kopi; `font-sans` (DM Sans) untuk body dan UI; `font-mono tabular-nums` (IBM Plex Mono) untuk data teknis: origin/proses, berat gram, harga, jumlah facet, nomor langkah `01`–`04`.
 - Anti card-itis: kotak kartu (`bg-white` + `rounded-2xl`) hanya untuk item yang bisa diklik/dibeli atau panel kontrol utama. Section informasional (Why shop here, How to order, FAQ) tanpa kotak: grid terbuka, `border-t border-sand` (hairline 1px), ruang kosong lega.
-- Ikon hanya untuk affordance fungsional (navigasi, filter, modal, chevron). Tidak ada ikon dekoratif di daftar fitur, keunggulan, atau langkah order.
+- Ikon hanya bila membawa arti: aksi (navigasi, filter, salin, tutup) atau pengganti label data (origin, proses, rest, kurir, bank) disertai nilainya. Tidak ada ikon hiasan di daftar keunggulan atau langkah order. Ikon tanpa teks: lihat NFR-13. Satu gaya garis, satu ukuran per konteks.
+- Ringkas dulu: satu informasi tampil sekali; yang jarang dibaca dilipat; aksi utama tidak tertutup penjelasan (NFR-13).
 - Semua section storefront memakai lebar container yang sama: `max-w-5xl`.
 - Warna: palet `cream`, `sand`, `bean`, `muted`, `clay`, `clay-dark` sudah lolos WCAG; `surface` (`#f2ece2`) untuk latar netral gambar. Fokus keyboard: `:focus-visible` global (outline clay 2px). Target sentuh minimal 44x44px.
 
@@ -18,12 +19,36 @@ Supaya halaman baru tidak jatuh ke pola template generik.
 - Beranda admin menjawab "apa yang perlu dikerjakan sekarang" (daftar langkah dari data nyata), bukan grafik.
 - Navigasi sidebar berbasis tugas dan bergrup: Katalog, Stok & roasting, Penjualan, Toko. Modul yang belum ada tampil nonaktif berlabel "Segera" agar alur kerja utuh terlihat.
 - Daftar memakai tab status dan pencarian; form dibagi per bagian dengan tombol simpan yang selalu terlihat di HP.
-- Berikutnya (saat modulnya ada): daftar pesanan dengan tab Belum bayar / Perlu dicek / Perlu dikirim, pencarian global (nominal, nomor pesanan, email), halaman detail pesanan satu layar.
+- Daftar pesanan bertab status, pencarian nominal/nomor/email, dan detail pesanan satu layar.
 
 ## SEO dan AI
 - Google: structured data tidak wajib untuk AI search, tapi `Product`/`ProductGroup` + `Offer` (harga, IDR, availability) di HTML awal tetap jalur paling andal agar harga dan stok terbaca mesin. Isi markup harus sama dengan yang tampil.
 - `llms.txt` hanyalah usulan (bukan standar) dan diabaikan Google Search; dibuat karena murah dan dibaca beberapa agen AI.
-- Halaman pencarian tidak diindeks; kanonik ke `/kopi`.
+- Halaman pencarian tidak diindeks; kanonik ke `/{lang}/coffee`.
+
+## Yang dipangkas (audit 2026-12-25, 390 px)
+
+- Produk: tombol tambah jauh di bawah lipatan; rasa, seduh, dan rest tampil tiga kali (deskripsi, daftar tebal, tabel). Urutan baru: foto lebih pendek, nama, label data, ukuran + jumlah + tombol, lalu "Tentang kopi ini" dan "Resep" terlipat.
+- Checkout: bantuan di hampir tiap field, penjelasan bayar lima baris, dua kalimat soal captcha.
+- Footer: janji kirim satu paragraf panjang di tiap halaman; jadi dua baris berikon.
+- Katalog sudah cukup ringkas.
+- Belum difoto: keranjang, halaman order, admin.
+
+## Umpan balik dan gerak
+
+Aturan: PRD NFR-09..11 dan SHP-17. Versi pertama, urut dampak:
+
+| Interaksi | Yang terlihat |
+| --- | --- |
+| Tambah ke keranjang | Label tombol jadi "Masuk keranjang" sekitar 1,5 detik, angka keranjang bertambah, pesan mengambang di bawah dengan tautan keranjang |
+| Jumlah mentok stok | Tombol + mati, sebabnya tertulis di dekatnya |
+| Cari area | Petunjuk huruf, "Mencari…", jumlah hasil, kosong, gagal (SHP-17) |
+| Buat Pesanan | Tombol sibuk seketika; galat diringkas di atas tombol, isian utuh |
+| Saya sudah bayar | Tombol sibuk, lalu status dan batas waktu baru |
+| Salin nominal atau tautan | "Tersalin" di tombolnya |
+| Aksi admin | Konfirmasi untuk lunas dan refund; baris berubah dan ada pesan hasil |
+
+Pesan mengambang tidak menutupi tombol WhatsApp atau area aman HP, dan diumumkan ke pembaca layar tanpa memindahkan fokus. Tidak ada skeleton berkilau, animasi lonceng, atau library animasi.
 
 ## Dua bahasa
 - Toko: `/en` dan `/id` (Inggris bawaan). URL tanpa awalan diarahkan ke bahasa yang diingat atau Inggris. Admin berbagi cookie `lang` yang sama.
@@ -32,7 +57,7 @@ Supaya halaman baru tidak jatuh ke pola template generik.
 ## Strategi paging
 - Backend yang memotong data (`LIMIT/OFFSET`, `count`, ringkasan terpisah), frontend hanya meminta satu halaman. Query dan state ada di URL.
 - Nomor halaman memakai jendela: halaman pertama, terakhir, dan tetangga halaman aktif, sisanya `…`. Maksimal 7 slot untuk 1.000 halaman. Untuk loncat jauh ada kotak "ke halaman" (muncul bila halaman > 7). Di HP hanya "Halaman X dari Y".
-- Offset cukup sampai puluhan ribu baris. Untuk daftar yang terus tumbuh (order, ledger stok) pindah ke keyset: urut `(created_at, id)`, kursor "setelah baris ini", hanya Berikutnya/Sebelumnya, dan pencarian/rentang tanggal sebagai pengganti loncat halaman.
+- Semua daftar memakai offset; keyset ditunda.
 - Halaman di luar jangkauan tidak kosong tanpa penjelasan: ada pesan dan tautan ke halaman terakhir.
 
 ## Keputusan terbuka: akun pelanggan
@@ -40,13 +65,13 @@ PRD sekarang guest-only (permintaan awal owner). Usulan bila ingin akun: opsiona
 
 ## Checklist QA visual: checkout, pembayaran, dan pelacakan
 
-Dipakai QA visual agent untuk menilai screenshot. Tiap item lulus atau gagal dengan bukti screenshot. Sumber: PRD v0.8, TRD, `backend/api/openapi.yaml`, dan aturan visual di atas. Halaman ini belum ada di `frontend/app/[lang]/` (baru cart, coffee, product), jadi checklist ini acuan sebelum implementasi. Item bertanda **ASUMSI** belum punya dasar di PRD; owner perlu memutuskan sebelum dipakai untuk menilai gagal.
+Dipakai QA visual agent untuk menilai screenshot. Tiap item lulus atau gagal dengan bukti screenshot. Sumber: PRD v0.13, TRD v0.5, `backend/api/openapi.yaml`, dan aturan visual di atas. Item bertanda **ASUMSI** belum punya dasar di PRD; owner perlu memutuskan sebelum dipakai untuk menilai gagal.
 
 ### Route yang dipakai
 
 - Checkout: `/{lang}/checkout` (sudah ditautkan dari cart).
-- Pembayaran dan tracking: `/{lang}/order/{token}`. ASUMSI: satu route. Bagian pembayaran tampil saat AWAITING_PAYMENT, PAYMENT_REVIEW, atau EXPIRED; timeline dan resi tampil di state setelahnya.
-- Cek Pesanan: `/{lang}/cek-pesanan`. ASUMSI: PRD tidak menyebut URL.
+- Pembayaran dan tracking: `/{lang}/order/{token}`. Satu route (ORD-05). Bagian pembayaran tampil saat AWAITING_PAYMENT, PAYMENT_REVIEW, atau EXPIRED; timeline dan resi tampil di state setelahnya.
+- Cek Pesanan: `/{lang}/cek-pesanan` (ORD-10).
 
 ### Konvensi lintas halaman
 
@@ -66,7 +91,7 @@ Checklist (14 item):
 3. Nomor section 01, 02, 03 memakai `font-mono`. Header section tanpa ikon dekoratif. Section dipisah `border-t border-sand`, bukan kotak per section (ASUMSI: section bernomor dipakai di checkout).
 4. Setiap field punya label terlihat, bukan hanya placeholder. Field: Nama, WhatsApp, Email, Alamat lengkap; Kode pos hanya tampil bila area terpilih tidak punya kode pos 5 digit (CHK-13).
 5. Field WhatsApp memakai `type="tel"` dan helper "08xx atau +62" terlihat. Pesan error muncul di bawah field dan menyebut field yang salah.
-6. Pencarian area: helper "minimal 3 huruf". Hasil maksimal 20 baris; tiap baris menampilkan nama, kota, provinsi, dan kode pos. Kondisi kosong menampilkan pesan "tidak ada area", bukan daftar kosong tanpa teks.
+6. Pencarian area mengikuti SHP-17. Hasil maksimal 20 baris; tiap baris menampilkan nama, kota, provinsi, dan kode pos.
 7. Pengiriman: radio group dengan legend. Kurir reguler termurah sudah terpilih saat tarif muncul (CHK-12). Tiap opsi menampilkan kurir + layanan, kelas (INSTANT atau REGULAR), biaya dalam mono, perkiraan hari kirim, dan etd. Teks janji kirim per kelas (jendela jam untuk INSTANT, cut-off untuk REGULAR) ada di dalam opsi, bukan di footnote (SHP-11, SHP-16).
 8. Catatan "berat sudah termasuk kemasan" (SHP-13) terlihat di section pengiriman tanpa perlu diklik.
 9. Opsi tarif cadangan (`is_fallback`) diberi label dari setting. Jika `need_manual_confirmation` true, tampil tombol WhatsApp dan submit tidak aktif (SHP-06).
@@ -74,7 +99,7 @@ Checklist (14 item):
 11. Ringkasan: daftar item (foto kecil, nama, gram, qty, total baris; CHK-11), subtotal, diskon (tidak tampil jika 0), ongkir, total. Tidak ada baris kode unik di checkout (ASUMSI). Di bawah total ada kalimat cara bayar: transfer bank manual dan kode unik (rentang umum dari server) ditambahkan saat order dibuat (CHK-10).
 12. Captcha: slot berlabel di atas tombol submit. Submit tidak aktif sebelum token captcha ada (ASUMSI). Dalam mode fake, slot menampilkan placeholder bertulisan, bukan area kosong.
 13. Tombol "Buat Pesanan" lebar penuh di mobile, `min-h-12`. Saat submit: tombol tidak aktif, status loading tampil, dan klik kedua tidak membuat pesanan kedua (E-04, CHK-05).
-14. State error dan kosong: banner toko tutup (CHK-09); "kuota hari ini penuh" (CAP-03); daftar kekurangan stok dengan nama produk dan sisa (out_of_stock); "coba lagi dalam N detik" (rate_limited). Keranjang kosong: form tidak tampil, ada pesan dan tautan ke `/coffee`. Tanpa JS: pesan "perlu JavaScript" tampil dan layout tidak rusak.
+14. State error dan kosong: banner toko tutup (CHK-09); "kuota hari ini penuh" (CAP-03); daftar kekurangan stok dengan nama produk dan sisa (out_of_stock); "coba lagi dalam N detik" (rate_limited). Keranjang kosong: form tidak tampil, ada pesan dan tautan ke `/coffee`. Tanpa JS: pesan "perlu JavaScript" tampil dan layout tidak rusak. Baris melebihi stok ditandai dengan jumlah yang masih muat dan tombol Buat Pesanan mati sampai disesuaikan (CHK-14).
 
 Screenshot yang diambil:
 - 1280, normal, form terisi sebagian, dua kolom.
@@ -92,19 +117,19 @@ Tidak boleh tampil di checkout: rekening bank, nilai kode unik sebuah order (han
 ### Halaman 2: Konfirmasi pembayaran (`/{lang}/order/{token}`, state AWAITING_PAYMENT, PAYMENT_REVIEW, EXPIRED)
 
 Checklist (14 item):
-1. Di atas: nomor order (mono) dan badge status. Badge "Menunggu pembayaran" untuk AWAITING_PAYMENT, "Sedang dicek" untuk PAYMENT_REVIEW, "Kedaluwarsa" untuk EXPIRED (ASUMSI: label status).
+1. Di atas: nomor order (mono) dan badge status. Badge "Menunggu pembayaran" untuk AWAITING_PAYMENT, "Sedang dicek" untuk PAYMENT_REVIEW, "Kedaluwarsa" untuk EXPIRED (ORD-11).
 2. Nominal transfer tepat adalah elemen paling besar di section pembayaran, `font-mono tabular-nums`, dan terlihat tanpa scroll di 390x844.
 3. Rincian di bawah nominal: subtotal, diskon (jika ada), ongkir, kode unik. Subtotal − diskon + ongkir + kode unik sama dengan nominal transfer. Kode unik diberi label jelas dan bukan dihitung sebagai pendapatan (PRD: nominal_transfer).
 4. Rekening tujuan: tiap rekening menampilkan bank, nomor rekening (mono), dan atas nama. Maksimal 5 rekening dalam satu daftar.
 5. Tombol "Salin nominal" ada di dekat nominal, min 44 px, dan memberi umpan balik "Tersalin" yang terlihat (PAY-06).
 6. Batas bayar: "Bayar sebelum" dalam tanggal dan jam WIB (Asia/Jakarta) dan sisa waktu hitung mundur. Countdown tidak menampilkan angka negatif.
-7. Tombol "Saya sudah bayar" adalah aksi utama, di bawah rekening. Field opsional "nama pengirim" dan "waktu transfer" berlabel "opsional" (PAY-13).
+7. Tombol "Saya sudah bayar" adalah aksi utama, di bawah rekening. Tidak ada isian apa pun (PAY-13).
 8. Setelah klaim: status berubah ke "Sedang dicek" dan tombol klaim berubah. Tombol "Batalkan klaim" (undo) tampil dengan sisa waktu selama `claim_undo_seconds` (PAY-17).
 9. Undo hilang setelah jendela habis atau setelah admin memproses order, dan tidak muncul lagi setelah dipakai sekali (PAY-17).
 10. Setelah klaim pertama tampil keterangan batas bayar diperpanjang (`claim_extension_hours`), dengan jam baru (PAY-15) (ASUMSI: teks keterangan).
 11. Batas klaim: setelah 3 klaim, tombol tidak aktif dengan alasan terlihat. Saat jeda 10 menit belum habis, tampil "bisa klaim lagi pukul hh:mm" (PAY-14).
 12. Catatan admin (`admin_note`, PAY-18) tampil sebagai blok terpisah di atas aksi, dengan label "Catatan admin". Blok tidak tampil jika catatan kosong.
-13. State EXPIRED: badge "Kedaluwarsa", tidak ada countdown, tombol klaim tidak tampil, rekening tidak tampil, dan ada teks kontak WhatsApp dari setting (ASUMSI: PRD PAY-13 hanya menyebut alert di sisi admin).
+13. State EXPIRED: badge "Kedaluwarsa", tidak ada countdown dan rekening tidak tampil; tombol klaim untuk transfer terlambat tetap ada (PAY-13) beserta kontak WhatsApp.
 14. Layout 320: nominal mono tidak melebihi lebar layar, label rekening tidak terpotong, dan tombol klaim tetap min 44 px.
 
 Screenshot yang diambil:
@@ -132,7 +157,7 @@ Checklist (13 item):
 6. Data pengiriman masked: nama, nomor HP dengan hanya 4 digit terakhir terlihat, email dengan sebagian karakter disamarkan, dan alamat hanya kecamatan/kota dan kode pos tanpa nama jalan (ORD-05; format masking ASUMSI).
 7. Kelas dan kurir pengiriman (INSTANT atau REGULAR, kurir, layanan, etd) tampil di section pengiriman.
 8. State COMPLETED: timeline berakhir di "Selesai". State REFUND_REQUIRED dan REFUNDED punya label dan teks singkat (ASUMSI: label dan teks).
-9. Loading: skeleton atau teks loading dengan `min-h` supaya layout tidak loncat saat data datang. Error jaringan: pesan dan tombol coba lagi.
+9. Loading: teks loading dengan `min-h` supaya layout tidak loncat saat data datang. Error jaringan: pesan dan tombol coba lagi.
 10. Token tidak ada atau salah: halaman 404 dengan pesan yang sama untuk token acak dan order yang tidak ada (ORD-06, E-11). Rate limit 429: pesan terpisah.
 11. Di 1280: `max-w-5xl`, status dan timeline di kiri, rincian item dan pengiriman di kanan (ASUMSI: dua kolom). Di 390 dan 320: satu kolom, urutan sama.
 12. Di 320: nominal mono dan baris timeline tidak overflow; nomor resi panjang membungkus atau scroll dalam area sendiri, tidak melebarkan halaman.
@@ -180,32 +205,34 @@ Screenshot yang diambil:
 
 Tidak boleh tampil di cek pesanan: daftar pesanan, petunjuk yang membedakan nomor salah dari email salah, nomor order nyata sebagai contoh, dan data pembeli.
 
-## ASUMSI yang perlu diputuskan owner
+## Keputusan turunan (A1..A30)
 
-- A1. Tracking dan pembayaran di satu route `/{lang}/order/{token}`. PRD ORD-05 menulis `/track/{token}`, dan openapi memakai `/api/orders/track/{token}` untuk API. Owner pilih route frontend.
-- A2. Route Cek Pesanan `/{lang}/cek-pesanan` (PRD tidak menyebut URL).
+Semula asumsi; dicocokkan dengan aplikasi 2026-12-25 dan berlaku sebagai keputusan, kecuali diubah owner. Tag "ASUMSI" di checklist merujuk ke daftar ini.
+
+- A1. Tracking dan pembayaran di satu route `/{lang}/order/{token}` (ORD-05).
+- A2. Cek Pesanan di `/{lang}/cek-pesanan` (ORD-10).
 - A3. Masking: HP tampil 4 digit terakhir; email disamarkan sebagian; alamat hanya kecamatan/kota dan kode pos.
 - A4. Halaman tracking `robots` noindex.
 - A5. Rekening bank disembunyikan setelah pembayaran (PAID dan seterusnya). OpenAPI mengembalikannya di semua state.
 - A6. PAYMENT_REVIEW tetap menampilkan rekening dan nominal.
-- A7. EXPIRED: tombol klaim dan rekening tidak tampil; ada teks kontak WhatsApp. PAY-13 hanya menyebut alert di sisi admin.
+- A7 (diputuskan). EXPIRED: rekening tidak tampil; tombol klaim terlambat tetap ada (PAY-13).
 - A8. Nilai kode unik tidak tampil di checkout; di sana hanya penjelasan dan rentang umumnya (CHK-10). Nilainya ada di halaman pembayaran setelah order dibuat.
 - A9. Submit checkout tidak aktif sebelum token captcha ada; dalam mode fake tampil placeholder.
 - A10. Ringkasan checkout memakai panel kotak (seperti cart); section form memakai hairline.
 - A11. Section checkout diberi nomor 01–03 dalam mono.
 - A12. Field catatan (`note`, openapi) tampil sebagai field opsional.
-- A13. Peta pin hanya tampil untuk kelas INSTANT; koordinat tidak ditampilkan sebagai angka mentah.
+- A13. Kontrol pin muncul setelah area dipilih (tarif instan butuh koordinat); koordinat hanya dikirim untuk order instan dan tidak ditampilkan sebagai angka.
 - A14. Ringkasan di mobile ditaruh di atas tombol submit, bukan sticky.
-- A15. Format tanggal dan waktu: WIB; format tanggal Indonesia (contoh "Rabu, 23 Des 2026") belum diputuskan.
-- A16. Label status untuk pembeli (contoh: "Menunggu pembayaran", "Sedang dicek", "Kedaluwarsa", "Dikirim", "Selesai", "Dana dikembalikan") belum ada di PRD.
+- A15. Waktu WIB; tanggal kirim dengan nama hari ("Rabu, 23 Des 2026").
+- A16. Label status: lihat ORD-11.
 - A17. Timeline urut dari lama ke baru; aktor (SYSTEM, BUYER, ADMIN) tidak ditampilkan.
-- A18. Teks "Batalkan klaim" untuk undo; countdown klaim dan undo ditampilkan.
+- A18. "Batalkan klaim" dengan hitung mundur undo; jeda klaim ditampilkan sebagai jam.
 - A19. Setelah klaim pertama, teks batas diperpanjang ditampilkan dengan jam baru.
 - A20. Voucher dapat dipreview sebelum email dan HP diisi (validate memakai field opsional).
 - A21. Jika tarif tidak ada dan `need_manual_confirmation` true, submit tidak aktif dan tombol WhatsApp menggantikannya.
 - A22. Setelah submit gagal, ringkasan error dan fokus pindah ke ringkasan (aksesibilitas).
 - A23. Toko tutup: submit tidak aktif, bukan klik lalu error.
-- A24. Format countdown (contoh "23:59:12") belum ditentukan.
+- A24. Hitung mundur HH:MM:SS.
 - A25. Cek Pesanan memakai radio atau segmented control, bukan tab.
 - A26. Cek Pesanan tetap berfungsi tanpa JS (form server-side).
 - A27. Tracking: status PAID dan seterusnya menampilkan rincian nominal lengkap termasuk kode unik.

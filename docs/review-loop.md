@@ -84,6 +84,8 @@ Tingkat: Blocker = uang/stok/data salah, kontrak rusak, lubang keamanan, gate ga
 
 ## Format ledger
 
+Sebelum AMAN, jalankan juga `docs/skenario-uji.md` di demo (bukan dari kode): skenario yang gagal sama beratnya dengan temuan Major.
+
 ```
 # <wave>
 Ronde N: gate <hasil>, bukti <folder>

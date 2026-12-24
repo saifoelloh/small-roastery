@@ -1,6 +1,6 @@
 # Rencana Implementasi — Small Roastery
 
-Status: DRAFT v0.1 (menunggu review owner). Acuan: `docs/brd.md`, `docs/prd.md` v0.5, `docs/trd.md` v0.4.
+Status: USANG untuk requirement PRD v0.13. Antrean yang berlaku: `docs/task-board.md`. Acuan: `docs/brd.md`, PRD v0.13, TRD v0.5.
 Ukuran: S (kurang dari setengah hari agent), M (sekitar satu hari), L (beberapa hari). Ini perkiraan kasar, bukan janji.
 Prioritas: P0 = jalur kritis menuju MVP, P1 = wajib MVP tetapi tidak di jalur kritis, P2 = setelah MVP.
 

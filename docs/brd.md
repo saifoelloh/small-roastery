@@ -1,6 +1,6 @@
 # BRD — Small Roastery Online Store
 
-Status: DRAFT v0.2 (menunggu review owner; selaras dengan PRD v0.5 dan TRD v0.4)
+Status: v0.3, disahkan owner 2026-12-25 (selaras dengan PRD v0.13 dan TRD v0.5)
 Sumber: percakapan owner + `Blueprint E-Commerce Roastery.pdf` (hasil Gemini, dipakai sebagai bahan mentah, bukan kebenaran).
 
 ## 1. Latar belakang
@@ -26,7 +26,9 @@ Masuk (MVP):
 - Pembayaran transfer manual dengan nominal unik, batas bayar 24 jam.
 - Ongkir via aggregator (Biteship) untuk kurir reguler dan instan (pin peta, jendela jam kirim), notifikasi email transaksional.
 - Tombol "Saya sudah bayar" untuk memicu pengecekan owner.
-- Admin panel satu akun (owner), nyaman di HP.
+- Lonceng notifikasi di admin untuk order baru dan klaim bayar.
+- Pencatatan refund, termasuk untuk order dibayar yang tidak bisa dipenuhi.
+- Admin panel (akun setara, dibuat lewat CLI), nyaman di HP.
 - Batas kapasitas order per hari (awal 20).
 - Backup database dan monitoring dasar.
 
@@ -91,6 +93,6 @@ Tidak masuk:
 ## 9. Keputusan terbuka
 
 - O1 (SELESAI). Kurir instan masuk MVP; jendela jam kirim (awal 08:00-14:00, dihitung dari waktu PAID) adalah setting; di luar jendela diproses hari berikutnya. Booking manual, otomasi P2.
-- O2. Upload bukti transfer pembeli: diusulkan fase 2 (owner cukup cek mutasi). Perlu persetujuan owner.
-- O3 (SELESAI). Resend (email) dan Telegram (alert admin) sebagai default di TRD.
+- O2 (SELESAI). Upload bukti transfer pembeli ditunda ke P2.
+- O3 (SELESAI, diubah 2026-12-25). Resend untuk email pembeli. Alert admin lewat Telegram/email ditunda ke P2; MVP memakai lonceng di admin.
 - O4 (SELESAI). Order expired melepas slot kuota; recover mengambil slot hari recover.

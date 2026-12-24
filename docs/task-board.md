@@ -1,6 +1,6 @@
 # Papan tugas: checkout sampai barang diterima
 
-Tujuan: pembeli guest bisa checkout, bayar (transfer manual), admin approve, kirim, dan pembeli melihat barang diterima; semua pihak ketiga lewat fake (`PROVIDER_MODE=fake`). Sumber kebenaran: `docs/prd.md`, `docs/trd.md`, `docs/implementation-plan.md` (ID task BE-xx/FE-xx di bawah merujuk ke sana). Status: [ ] belum, [~] jalan, [x] selesai dan terverifikasi.
+Tujuan: pembeli guest bisa checkout, bayar (transfer manual), admin approve, kirim, dan pembeli melihat barang diterima; semua pihak ketiga lewat fake (`PROVIDER_MODE=fake`). Sumber kebenaran: `docs/prd.md`, `docs/trd.md`. ID task BE-xx/FE-xx merujuk ke `docs/implementation-plan.md` (usang untuk v0.13). Status: [ ] belum, [~] jalan, [x] selesai dan terverifikasi.
 
 ## Aturan kerja agent
 - Test dulu, buktikan merah, baru implementasi. Jangan ubah/hapus/lemahkan test yang ada. Tag ID requirement di nama test.
@@ -68,14 +68,47 @@ Kerjakan urut dari atas. Tiap wave ditutup dengan loop di `docs/review-loop.md`;
 - [x] T5.5 Input 16px, halaman diam di belakang sheet filter, `85dvh`, foto utama `fetchPriority="high"`.
 - [ ] T5.7 LCP keranjang/checkout 2,3-2,7 s (w5 #13). BACKLOG (owner 2026-12-25).
 - [x] T5.8 (owner 2026-12-25) Peta buka di area terpilih, pin di luar kota area ditolak di browser dan server (w5 #19, #24-#29). Data kota: cahyadsn/wilayah (MIT), `scripts/dev/gen-cities.py`; respons resmi Biteship tidak memuat koordinat area (cek ulang di LIVE-01).
-- [ ] T5.9 Peta saat pin jauh: pusatkan ke kota area, arahkan ke "Pilih di peta" (w5 #29). Dikerjakan bersama W6.
+- [x] T5.9 Peta saat pin jauh: kembali ke kota area, teks mengarahkan ke peta (w5 #29).
 - [x] T5.6 Blocking diukur 3 run setelah perubahan W5: 44-216 ms, mayoritas di bawah 100. Tidak ada aksi.
 
 ### W6: UX bagian A, bug dan aksesibilitas (P1)
 Rincian di `docs/ux-review-2026-12-23.md`.
-- [ ] T6.1 Admin: A1 (cari nominal desimal), A2 (spasi resi), A5 (bar simpan menutupi kolom), A13 (teks/tanggal/menu HP).
-- [ ] T6.2 Toko: A3 (keranjang kosong), A4 (404 produk), A6 (fokus setelah pilih area), A10 (pengumuman tambah kedua).
-- [ ] T6.3 Aksesibilitas: A7 (garis input), A8 (placeholder), A9 (kontras tinggi), A11 (teks 200%), A12 (lang/judul/fokus).
+- [x] T6.1 Admin: A1 (cari nominal desimal), A2 (spasi resi, dibersihkan di server), A5 (bar simpan menutupi kolom), A13 (tanggal dan estimasi kurir; tombol Keluar terpotong tidak bisa direproduksi di 390px).
+- [x] T6.2 Toko: A3 (keranjang kosong), A6 (fokus setelah pilih area), A10 (pengumuman tambah kedua). A4 ditolak: dengan `cacheComponents` status 404 hanya bisa dari Proxy (satu panggilan API ekstra per kunjungan produk); halaman 404-nya sudah `noindex`.
+- [x] T6.3 Aksesibilitas: A7 (garis input 3:1), A8 (placeholder), A9 (kontras tinggi), A11 (teks 200%), A12 (lang banner, judul tab, fokus sidebar).
+
+### W6b: lonceng notifikasi admin (owner 2026-12-25) — DIGANTIKAN F4
+Riset PM + bahasan tech lead 2026-12-25. Menunggu owner: tambah 2 operasi di `openapi.yaml`, migrasi kolom + indeks, NTF di PRD (NTF-07/09 lewat email/Telegram ditunda).
+- [ ] T6b.1 Badge + daftar maksimal 20 di shell admin: order baru, klaim bayar (setelah jendela undo, menyala sampai diproses), klaim terlambat (EXPIRED/lewat batas). Tanpa tabel event: diturunkan dari order + `admin_users.notifications_seen_at`; "dilihat" hanya sampai `as_of` dari fetch terakhir. Polling 30 detik saat tab terlihat. Jangan bergantung pada `claim_alert_sent_at` (kosong untuk klaim terlambat, dan bisu kalau worker mati).
+- [ ] T6b.2 (P1 sebelum go-live) NTF-09: klaim yang order-nya expired sebelum jendela undo habis tidak pernah dialert (klaim kedua tidak memperpanjang batas; kandidat alert hanya PAYMENT_REVIEW).
+
+### FONDASI DULU (owner 2026-12-25): tidak ada wave kode baru
+- [x] Owner menjawab K-1..K-4 (2026-12-25, ikut saran).
+- [x] PRD v0.13, TRD v0.5, BRD, ux.md, spek diperbarui dan direview; disahkan owner 2026-12-25 ("gas"). T-1: total berubah saat submit -> minta setuju dulu (CHK-15). Perubahan openapi.yaml v0.13 disetujui (daftar TRD bagian 8). Urutan loop: W6, F0, F1, F3+P4, F4+P1-P3, F2, F5, P5, loop akhir.
+
+### Sesudah fondasi disahkan (urutan dari rapat)
+Requirement baru membuat `make traceability` merah sampai dibangun dan ditest.
+- [ ] F1 Stok di kontrak, keranjang, checkout (CAT-14, CHK-14). Menggantikan T6d.1.
+- [ ] F2 Refund dari order dibayar, hitungan dashboard, email (PAY-10, NTF-14).
+- [ ] F3 Umpan balik layar, cari area, klaim satu tombol (NFR-09..11, SHP-17, PAY-13). Menggantikan T6c.1..3.
+- [ ] F3b Tampilan ringkas (NFR-13), rincian di `docs/audit-ux-2026-12-25.md`: P1 daftar admin, P2 aksi, P3 bar bawah admin, P4 toko, P5 visual. Menunggu "gas" owner. Sekalian buang skeleton berdenyut.
+- [ ] F0 Cacat yang sudah ada sekarang: salin tautan + WhatsApp di halaman bayar (PAY-06), voucher belum "Pakai" ikut terkirim, label harga per ukuran di admin.
+- [ ] F4 Lonceng dan konfirmasi lunas (NTF-10..13, PAY-08). Menggantikan T6b.
+- [ ] F5 Kirim ulang email (NTF-05), expiry setelah mati (ORD-13).
+- [ ] Rilis: NFR-12, heartbeat worker, deploy, backup DB dan foto, LIVE-01..03.
+
+### Keranjang melebihi stok (owner 2026-12-25) — DIGANTIKAN F1
+- [ ] T6d.1 Jumlah/ukuran yang melebihi stok bisa masuk keranjang (terbukti: 5 x 1000 g, stok 1.600 g), tanpa peringatan sampai order dibuat. Produk habis/arsip sudah benar. API publik hanya punya `available` (boolean per produk); butuh sisa stok di kontrak (menunggu owner). Pesan `out_of_stock` juga tidak menyebut item mana.
+
+### W6c: masukan owner setelah mencoba demo (2026-12-25) — DIGANTIKAN F3
+Sudah dievaluasi, belum dikerjakan (menunggu "gas"). Urutan usulan: setelah W6 di-commit, sebelum W6b.
+- [ ] T6c.1 Konfirmasi bayar tanpa isian: buang nama pengirim dan waktu transfer di halaman order, tinggal satu tombol (nominal unik sudah cukup). Kontrak API tetap (field opsional); PAY-13 di PRD diubah.
+- [ ] T6c.2 Cari alamat memberi respons seketika: di bawah 3 huruf tidak ada reaksi apa pun selain hint statis, dan status baru muncul setelah jeda 300 ms sebagai teks kecil.
+- [ ] T6c.3 Umpan balik yang terlihat dan gerak ringan (CSS saja, hormati reduced motion). Mulai dari tambah ke keranjang: di HP 390x844 pesan suksesnya muncul di y=860, di luar layar; yang terlihat hanya badge kecil. Tunjukkan contoh ke owner dulu, baru disebar.
+
+### Cek sebelum rilis
+- [ ] CI GitHub dimatikan owner 2026-12-25 (belum ada VPS). Nyalakan lagi sebelum rilis: `gh workflow enable ci`. Sebelum itu beri e2e batas cari area yang lebih longgar (run CI terakhir merah karena 30/menit).
+- [ ] Batas pencarian area 30/menit per IP (hard-coded) bisa kena pembeli yang berbagi IP operator seluler; e2e di CI sudah kena.
 
 ### W7: UX pembeli (butuh pilihan owner; B3 sudah, B6 sebagian)
 - [ ] T7.1 B1, B5, B6, B10 (saran pertama).
