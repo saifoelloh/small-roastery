@@ -19,7 +19,7 @@ const icon = L.divIcon({
 });
 
 /** Leaflet map with a draggable pin. The opening view is not a pin: onPick fires only for a point the buyer chose. */
-export default function PinMap({ t, pin, centre, onPick }: { t: Dict["checkout"]; pin: Point | null; centre: Point | null; onPick: (p: Point) => void }) {
+export default function PinMap({ t, pin, far, centre, onPick }: { t: Dict["checkout"]; pin: Point | null; far: boolean; centre: Point | null; onPick: (p: Point) => void }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const marker = useRef<L.Marker | null>(null);
@@ -70,13 +70,13 @@ export default function PinMap({ t, pin, centre, onPick }: { t: Dict["checkout"]
     if (own.current !== `${lat},${lng}`) m.setView(at, Math.max(m.getZoom(), PIN_ZOOM));
   }, [lat, lng, report]);
 
-  // Without a pin the view follows the chosen area's city; it is still not a point (SHP-10).
+  // Without a usable pin the view follows the chosen area's city; it is still not a point (SHP-10).
   const centreLat = centre?.lat;
   const centreLng = centre?.lng;
   useEffect(() => {
-    if (marker.current || centreLat === undefined || centreLng === undefined) return;
+    if ((marker.current && !far) || centreLat === undefined || centreLng === undefined) return;
     map.current?.setView([centreLat, centreLng], MAP_DEFAULT.zoom, { animate: false });
-  }, [centreLat, centreLng]);
+  }, [centreLat, centreLng, far]);
   return (
     <div className="space-y-2">
       <div ref={el} role="group" aria-label={t.mapLabel} aria-describedby="pin-map-help" className="pin-map isolate h-72 w-full rounded-lg border border-sand" />

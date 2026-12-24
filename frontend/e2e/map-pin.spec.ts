@@ -317,6 +317,11 @@ test.describe("[SHP-10] map pin in checkout", () => {
     const picked = page.locator("label", { has: page.locator("input[type=radio]:checked") });
     await expect(picked, "a regular courier takes over the dropped instant choice").toHaveCount(1);
     await expect(page.getByRole("button", { name: "Remove pin" })).toBeVisible();
+
+    // The map goes back to the area's city, so the next point can be chosen there (w5 #29).
+    await page.getByRole("button", { name: "Move pin to the map centre" }).click();
+    await expect.poll(() => s.last()?.dest_lat).toBeCloseTo(-6.911, 2);
+    await expect(page.getByRole("alert").filter({ hasText: "This pin is outside" })).toHaveCount(0);
   });
 
   test("[SHP-10] the map and its controls are in Indonesian", async ({ page }) => {
