@@ -63,6 +63,7 @@ export function ProductEditor({ id }: { id?: string }) {
   const [product, setProduct] = useState<AdminProduct | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [priced, setPriced] = useState<{ id: string; price: number } | null>(null);
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [images, setImages] = useState<string[]>([]);
@@ -175,11 +176,15 @@ export function ProductEditor({ id }: { id?: string }) {
 
   async function changeVariant(variantId: string, update: { price_idr?: number; is_active?: boolean }) {
     setError(null);
+    setPriced(null);
     try {
       await adminUpdateVariant(csrf, variantId, update);
       setProduct(await adminGetProduct(id!));
+      if (update.price_idr !== undefined) setPriced({ id: variantId, price: update.price_idr });
+      return true;
     } catch (err) {
       setError(describe(err, e, lang, t.admin.apiErrors));
+      return false;
     }
   }
 
@@ -315,18 +320,23 @@ export function ProductEditor({ id }: { id?: string }) {
               <li key={v.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-sand p-3 text-sm ${v.is_active ? "bg-white" : "bg-cream opacity-70"}`}>
                 <span className="w-20 font-medium">{formatGrams(v.weight_g, lang)}</span>
                 <span className="w-28 text-muted">{formatRupiah(v.price_idr, lang)}</span>
-                <form noValidate className="flex flex-wrap gap-2" onSubmit={(ev) => {
+                <form noValidate className="flex flex-wrap items-end gap-2" onSubmit={async (ev) => {
                   ev.preventDefault();
                   setError(null);
-                  const price_idr = whole(new FormData(ev.currentTarget), "price", limits.priceIdr);
-                  if (price_idr !== null) changeVariant(v.id, { price_idr });
+                  const form = ev.currentTarget;
+                  const price_idr = whole(new FormData(form), "price", limits.priceIdr);
+                  if (price_idr !== null && (await changeVariant(v.id, { price_idr }))) form.reset();
                 }}>
-                  <input name="price" {...numericProps("whole")} min={1} max={limits.priceIdr} step={1} maxLength={groupedLength(limits.priceIdr)} required aria-label={fmt(e.newPrice, { weight: v.weight_g })} className="min-h-11 w-28 rounded-lg border border-sand bg-white px-2" />
+                  <label className="flex flex-col text-muted">
+                    {e.newPriceLabel}
+                    <input name="price" {...numericProps("whole")} min={1} max={limits.priceIdr} step={1} maxLength={groupedLength(limits.priceIdr)} required aria-label={fmt(e.newPrice, { weight: v.weight_g })} className="min-h-11 w-28 rounded-lg border border-sand bg-white px-2 text-bean" />
+                  </label>
                   <button className="min-h-11 px-2 underline">{e.changePrice}</button>
                 </form>
                 <button className="ml-auto min-h-11 px-2 underline" onClick={() => changeVariant(v.id, { is_active: !v.is_active })}>
                   {v.is_active ? e.deactivate : e.activate}
                 </button>
+                {priced?.id === v.id && <p role="status" className="basis-full text-green-700">{fmt(e.priceSaved, { size: formatGrams(v.weight_g, lang), price: formatRupiah(priced.price, lang) })}</p>}
               </li>
             ))}
           </ul>

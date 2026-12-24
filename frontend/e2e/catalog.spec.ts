@@ -42,8 +42,11 @@ test.describe.serial("[ADM-04][CAT-01][CAT-02][CAT-05][CAT-06][CAT-08] catalog",
     await login(page);
     await page.goto("/admin/products?q=" + encodeURIComponent(name));
     await page.getByRole("link", { name }).click();
+    await expect(page.getByText("New price", { exact: true }).first(), "[ADM-04] the price box has a visible label").toBeVisible();
     await page.getByLabel("New price for 100 g").fill("70000");
     await page.getByRole("button", { name: "Change price" }).first().click();
+    await expect(page.getByRole("status").filter({ hasText: "100 g: Rp 70,000 saved" })).toBeVisible();
+    await expect(page.getByLabel("New price for 100 g")).toHaveValue("");
     await expect(page.getByText("Rp 70,000", { exact: true })).toBeVisible();
     await page.getByLabel("Weight (g)").fill("500");
     await page.getByLabel("Price (Rp)", { exact: true }).fill("280000");
