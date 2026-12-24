@@ -14,3 +14,19 @@ export function toPoint(lat: number, lng: number): Point | null {
 export const formatPoint = (p: Point) => `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
 
 export const mapLink = (p: Point) => `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=17/${p.lat}/${p.lng}`;
+
+/** cities.json: name to [centre lat, centre lng, min lat, min lng, max lat, max lng] boxes (scripts/dev/gen-cities.py). */
+export type Cities = Record<string, number[][]>;
+const BORDER_DEG = 0.09; // about 10 km, the same slack as the server
+const boxesOf = (cities: Cities, city: string) => cities[city.trim().toLowerCase().replace(/^(kabupaten administrasi|kota administrasi|kabupaten|kota) /, "")];
+
+/** Whether a point is in or close to the city; an unknown city is not refused (SHP-10). */
+export function nearCity(cities: Cities, city: string, p: Point): boolean {
+  const boxes = boxesOf(cities, city);
+  return !boxes || boxes.some(([, , s, w, n, e]) => p.lat >= s - BORDER_DEG && p.lat <= n + BORDER_DEG && p.lng >= w - BORDER_DEG && p.lng <= e + BORDER_DEG);
+}
+
+export function cityCentre(cities: Cities, city: string): Point | null {
+  const box = boxesOf(cities, city)?.[0];
+  return box ? { lat: box[0], lng: box[1] } : null;
+}

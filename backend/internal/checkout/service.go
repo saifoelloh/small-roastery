@@ -129,14 +129,17 @@ func (s *Service) Create(ctx context.Context, in Input) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("checkout: stored shipping promise: %w", err)
 	}
-	var label string
+	var area shipping.Area
 	if !rate.IsFallback { // a fallback rate means the provider is down: do not wait on it twice
-		label = s.lookupAreaLabel(ctx, n) // best effort and outside the transaction (ORD-05)
+		area = s.lookupArea(ctx, n) // best effort and outside the transaction (ORD-05)
+	}
+	if n.in.Class == shipping.ClassInstant && !shipping.NearCity(area.City, shipping.Coord{Lat: *n.in.DestLat, Lng: *n.in.DestLng}) {
+		return Result{}, invalid("titik lokasi berada di luar %s", area.City)
 	}
 
 	now := s.d.Clock.Now()
 	p := plan{
-		n: n, snap: snap, rate: rate, weight: weight, now: now, areaLabel: label,
+		n: n, snap: snap, rate: rate, weight: weight, now: now, areaLabel: areaLabel(area),
 		capDate: businessDate(now), expiresAt: now.Add(time.Duration(snap.PaymentTTLHours) * time.Hour),
 		estShip: businessDate(shipping.EstShipDate(now, rate.Class, promise)),
 	}

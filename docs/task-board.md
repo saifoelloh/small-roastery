@@ -67,7 +67,8 @@ Kerjakan urut dari atas. Tiap wave ditutup dengan loop di `docs/review-loop.md`;
 - [ ] T5.4 LCP halaman order 2,9-3,3 s. BACKLOG (owner 2026-12-25).
 - [x] T5.5 Input 16px, halaman diam di belakang sheet filter, `85dvh`, foto utama `fetchPriority="high"`.
 - [ ] T5.7 LCP keranjang/checkout 2,3-2,7 s (w5 #13). BACKLOG (owner 2026-12-25).
-- [ ] T5.8 SEKARANG (owner 2026-12-25): peta buka di area terpilih dan pin yang jauh dari area ditolak, juga di server (w5 #19).
+- [x] T5.8 (owner 2026-12-25) Peta buka di area terpilih, pin di luar kota area ditolak di browser dan server (w5 #19, #24-#29). Data kota: cahyadsn/wilayah (MIT), `scripts/dev/gen-cities.py`; respons resmi Biteship tidak memuat koordinat area (cek ulang di LIVE-01).
+- [ ] T5.9 Peta saat pin jauh: pusatkan ke kota area, arahkan ke "Pilih di peta" (w5 #29). Dikerjakan bersama W6.
 - [x] T5.6 Blocking diukur 3 run setelah perubahan W5: 44-216 ms, mayoritas di bawah 100. Tidak ada aksi.
 
 ### W6: UX bagian A, bug dan aksesibilitas (P1)

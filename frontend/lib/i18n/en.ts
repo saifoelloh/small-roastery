@@ -245,6 +245,7 @@ export const en = {
     pinUse: "Use my location",
     pinLocating: "Finding your location…",
     pinSet: "Location pinned",
+    pinFar: "This pin is outside {city}. Move it to your delivery address, or change the area.",
     pinRemove: "Remove pin",
     pinDenied: "We couldn't read your location. You can still choose a regular courier.",
     pinMap: "Pick on map",

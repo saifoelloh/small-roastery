@@ -7,7 +7,7 @@ import { png, seedStocked, type Product } from "./seed";
 test.describe.configure({ mode: "serial" });
 
 let pool: Product[] = [];
-const DEFAULT = { lat: -6.2, lng: 106.8167 };
+const DEFAULT = { lat: -6.248, lng: 106.808 }; // centre of Jakarta Selatan, the area the tests pick
 const AREAS = [
   { id: "FAKE-JKT-TEBET", name: "Tebet, Jakarta Selatan, DKI Jakarta. 12810", city: "Jakarta Selatan", province: "DKI Jakarta", postal_code: "12810" },
   { id: "FAKE-BDG-COBLONG", name: "Coblong, Bandung, Jawa Barat. 40132", city: "Bandung", province: "Jawa Barat", postal_code: "40132" },
@@ -294,6 +294,29 @@ test.describe("[SHP-10] map pin in checkout", () => {
     await answerLate();
     await expect(page.getByRole("button", { name: "Remove pin" })).toHaveCount(0);
     expect(s.last(), "nothing is pinned for the new area").not.toHaveProperty("dest_lat");
+  });
+
+  test("[SHP-10] the map opens on the chosen area, and a point far from it is not used", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: -6.3, longitude: 106.81 }); // Jakarta, far from the Bandung area below
+    const s = await setup(page);
+    await page.goto("/en/checkout");
+    await pickArea(page, "coblong", /^Choose Coblong/);
+    await openMap(page);
+
+    await page.getByRole("button", { name: "Pin the map centre" }).click();
+    await expect.poll(() => s.last()?.dest_lat).toBeCloseTo(-6.911, 2);
+    expect(s.last()!.dest_lng).toBeCloseTo(107.61, 2);
+    await page.locator("label", { hasText: "Instant" }).locator("input").check();
+
+    await page.getByRole("button", { name: "Use my location" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "This pin is outside Bandung" })).toBeVisible();
+    await expect.poll(() => s.last()).not.toHaveProperty("dest_lat");
+    await expect(page.getByText("Location pinned")).toHaveCount(0);
+    await expect(page.locator("label", { hasText: "Instant" })).toHaveCount(0);
+    const picked = page.locator("label", { has: page.locator("input[type=radio]:checked") });
+    await expect(picked, "a regular courier takes over the dropped instant choice").toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Remove pin" })).toBeVisible();
   });
 
   test("[SHP-10] the map and its controls are in Indonesian", async ({ page }) => {

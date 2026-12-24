@@ -16,19 +16,19 @@ const (
 	maxAreaLabel      = 120
 )
 
-// lookupAreaLabel finds the order's delivery area by its postal code and returns "District, City" (ORD-05). It runs outside
-// any transaction and is best effort: an error, a timeout or no matching area id all give "".
-func (s *Service) lookupAreaLabel(ctx context.Context, n normalized) string {
+// lookupArea finds the order's delivery area by its postal code, for the "District, City" label (ORD-05) and the pin check
+// (SHP-10). It runs outside any transaction and is best effort: an error, a timeout or no matching area id give the zero Area.
+func (s *Service) lookupArea(ctx context.Context, n normalized) shipping.Area {
 	areas, err := s.areas.SearchAreas(ctx, n.in.PostalCode)
 	if err != nil {
-		return ""
+		return shipping.Area{}
 	}
 	for _, a := range areas {
 		if a.ID == n.in.DestinationAreaID {
-			return areaLabel(a)
+			return a
 		}
 	}
-	return ""
+	return shipping.Area{}
 }
 
 // areaLabel is the district (the first part of the provider's area name) and the city, each shown once. Text that is not

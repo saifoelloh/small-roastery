@@ -104,7 +104,7 @@ Prioritas: [MVP] wajib, [P2] fase 2.
 - SHP-07 [MVP] Ongkir pada order tidak berubah setelah order dibuat, walau setting asal berubah.
 - SHP-08 [MVP] Owner menginput nomor resi dan kurir secara manual; status order menjadi SHIPPED.
 - SHP-09 [P2] Membuat order pengiriman, pickup, dan cetak resi lewat Order API; webhook status pengiriman.
-- SHP-10 [MVP] Kurir instan (Gojek/Grab): checkout meminta titik koordinat lewat pin peta; koordinat disimpan di order. Pin berlaku untuk area saat dibuat; ganti area menghapus pin. Tarif instan tidak di-cache (selalu live).
+- SHP-10 [MVP] Kurir instan (Gojek/Grab): checkout meminta titik koordinat lewat pin peta; koordinat disimpan di order. Pin berlaku untuk area saat dibuat; ganti area menghapus pin. Pin harus berada di kota/kabupaten area tujuan (toleransi sekitar 10 km): pin di luar itu tidak dipakai di checkout dan order instan ditolak (bila server gagal mencari data area, hanya cek di browser yang berlaku); peta dibuka di kota area tersebut (keputusan owner 2026-12-25). Tarif instan tidak di-cache (selalu live).
 - SHP-11 [MVP] Janji pengiriman adalah setting per kelas kurir: INSTANT (jendela jam, awal 08:00-14:00, hari kirim) dan REGULAR (cut-off, hari kirim). Waktu patokan adalah paid_at (saat admin menandai PAID). Di luar jendela, order dikirim pada hari kirim berikutnya. Ditampilkan di halaman produk dan checkout.
 - SHP-12 [MVP] Dashboard admin menandai order PAID yang belum dikirim melewati janji tersebut.
 - SHP-13 [MVP] Checkout menampilkan catatan bahwa berat paket sudah termasuk kemasan.

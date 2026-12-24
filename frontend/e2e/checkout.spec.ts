@@ -785,6 +785,12 @@ test.describe("[CHK-12] the cheapest regular courier is preselected", () => {
     await expect(summaryOf(page)).toContainText("Rp 20,000");
 
     const d = mockRate("D", "REGULAR", 15000);
+    // A pin far from the area is not used, so go back to Jakarta, where the buyer's location is valid.
+    await page.getByRole("button", { name: "Change area" }).click();
+    const moved = page.waitForResponse("**/api/shipping/rates");
+    await pickArea(page);
+    await moved;
+    await expect(chosen(page), "still offered in the area, so still chosen").toContainText("B Svc");
     list.current = [a, d];
     await page.getByRole("button", { name: "Use my location" }).click();
     await expect(page.locator("label", { hasText: "B Svc" })).toHaveCount(0);

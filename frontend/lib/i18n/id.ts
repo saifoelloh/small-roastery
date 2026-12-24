@@ -247,6 +247,7 @@ export const id: Dict = {
     pinUse: "Pakai lokasi saya",
     pinLocating: "Mencari lokasi Anda…",
     pinSet: "Lokasi ditandai",
+    pinFar: "Titik ini di luar {city}. Geser ke alamat pengiriman Anda, atau ganti area.",
     pinRemove: "Hapus pin",
     pinDenied: "Lokasi Anda tidak terbaca. Anda tetap bisa memilih kurir reguler.",
     pinMap: "Pilih di peta",

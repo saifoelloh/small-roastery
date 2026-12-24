@@ -8,7 +8,7 @@ import { cartStore, subtotal } from "@/lib/cart";
 import { announcementFor } from "@/lib/announcement";
 import { type InputKind, guardInput } from "@/lib/number-input";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/checkout-draft";
-import { toPoint, type Point } from "@/lib/map-pin";
+import { cityCentre, nearCity, toPoint, type Cities, type Point } from "@/lib/map-pin";
 import { ShopError, createOrder, fetchStore, getRates, validateVoucher } from "@/lib/api/checkout";
 import {
   FAKE_CAPTCHA_TOKEN,
@@ -76,7 +76,13 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
 
   const itemsKey = useMemo(() => items.map((i) => `${i.variantId}:${i.qty}`).join(","), [items]);
   const cartItems = useMemo(() => items.map((i) => ({ variant_id: i.variantId, qty: i.qty })), [items]);
-  const coords = pin;
+  // The city table is loaded once an area is chosen; until then the server alone checks the pin (SHP-10).
+  const [cities, setCities] = useState<Cities | null>(null);
+  useEffect(() => {
+    if (area && !cities) import("@/lib/cities.json").then((m) => setCities(m.default), () => {});
+  }, [area, cities]);
+  const farPin = !!(pin && area && cities && !nearCity(cities, area.city, pin));
+  const coords = farPin ? null : pin;
   const coordsKey = coords ? `${coords.lat},${coords.lng}` : "";
 
   useEffect(() => {
@@ -413,11 +419,12 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
                     </button>
                   )}
                 </div>
-                {pin && <p role="status" className="text-sm text-bean">{t.pinSet}</p>}
+                {pin && !farPin && <p role="status" className="text-sm text-bean">{t.pinSet}</p>}
+                {farPin && <p role="alert" className="text-sm text-clay">{t.pinFar.replace("{city}", area.city)}</p>}
                 {geo === "denied" && <p role="status" className="text-sm text-muted">{t.pinDenied}</p>}
                 {mapOpen && (
                   <div id="pin-map">
-                    <PinMap t={t} pin={pin} onPick={choosePin} />
+                    <PinMap t={t} pin={pin} centre={cities ? cityCentre(cities, area.city) : null} onPick={choosePin} />
                   </div>
                 )}
               </div>
