@@ -357,7 +357,8 @@ func (s *Service) reserveAgain(ctx context.Context, tx pgx.Tx, q *dbgen.Queries,
 // UpdateShipment records the courier and tracking number: from PROCESSING it ships the order, on SHIPPED or
 // COMPLETED it only corrects the shipment (SHP-08, SHP-15).
 func (s *Service) UpdateShipment(ctx context.Context, actor string, id uuid.UUID, in ShipmentInput) (AdminOrder, error) {
-	in = ShipmentInput{Courier: strings.TrimSpace(in.Courier), Service: strings.TrimSpace(in.Service), TrackingNumber: strings.TrimSpace(in.TrackingNumber)}
+	// The tracking number is pasted into courier sites, which refuse the spaces it is often printed with.
+	in = ShipmentInput{Courier: strings.TrimSpace(in.Courier), Service: strings.TrimSpace(in.Service), TrackingNumber: strings.Join(strings.Fields(in.TrackingNumber), "")}
 	switch {
 	case in.Courier == "" || in.Service == "" || in.TrackingNumber == "":
 		return AdminOrder{}, fmt.Errorf("%w: courier, service and tracking number are required", ErrValidation)
