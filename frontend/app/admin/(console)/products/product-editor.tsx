@@ -299,7 +299,7 @@ export function ProductEditor({ id }: { id?: string }) {
           </div>
         </section>
 
-        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-sand bg-cream/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+        <div data-save-bar className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-sand bg-cream/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
           <button type="submit" className="min-h-11 rounded-lg bg-bean px-6 font-medium text-cream hover:bg-bean/90">{e.save}</button>
           <Link href="/admin/products" className="inline-flex min-h-11 items-center text-sm text-muted underline">{e.cancel}</Link>
           {alertText && <p role="alert" className="text-sm text-red-700">{alertText}</p>}

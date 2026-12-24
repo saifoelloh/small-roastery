@@ -8,6 +8,7 @@ import { Pagination } from "@/components/pagination";
 import { parsePage } from "@/lib/admin-list-query";
 import { ApiError, type Batch, type BatchStatus, type GreenLot, type Paged, adminCancelBatch, adminCompleteBatch, adminListBatches, adminListGreenLots, adminListProducts, adminPlanBatch, fetchAll } from "@/lib/api/admin";
 import { formatGrams, formatNumber, formatRupiah } from "@/lib/format";
+import { formatShipDate } from "@/lib/admin-dashboard";
 import { localizeApiMessage } from "@/lib/api-error";
 import { fmt } from "@/lib/i18n";
 import { buildCompleteInput, buildPlanInput, oldestLotWithGreen, shrinkNeedsConfirm, shrinkPercent, todayJakarta } from "@/lib/inventory-form";
@@ -212,12 +213,12 @@ function BatchItem({ batch, i, onChanged }: { batch: Batch; i: Inv; onChanged: (
 
   const facts: [string, string][] = [[b.greenIn, formatGrams(batch.green_g, lang)]];
   if (batch.status === "ROASTED") {
-    facts.push([b.roastedOut, formatGrams(batch.roasted_g ?? 0, lang)], [b.shrink, `${n(batch.shrink_pct_actual ?? 0)}%`], [b.roastDate, batch.roast_date ?? "–"]);
+    facts.push([b.roastedOut, formatGrams(batch.roasted_g ?? 0, lang)], [b.shrink, `${n(batch.shrink_pct_actual ?? 0)}%`], [b.roastDate, batch.roast_date ? formatShipDate(batch.roast_date, lang) : "–"]);
   } else {
     facts.push([b.expected, formatGrams(batch.expected_roasted_g, lang)]);
   }
   facts.push([b.greenCost, formatRupiah(batch.cost_idr, lang)], [b.costPerKg, batch.cost_per_kg_roasted_idr === null ? "–" : formatRupiah(batch.cost_per_kg_roasted_idr, lang)]);
-  facts.push([b.planDate, batch.planned_for]);
+  facts.push([b.planDate, formatShipDate(batch.planned_for, lang)]);
 
   return (
     <li className="space-y-2 py-3">

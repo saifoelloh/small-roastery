@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import { ApiError, adminGetOrder } from "@/lib/api/admin";
 import { type AdminOrder, displayPhone, formatAdminTime } from "@/lib/admin-orders";
 import { formatShipDate } from "@/lib/admin-dashboard";
-import { whatsappLink } from "@/lib/checkout";
+import { localizeEtd, whatsappLink } from "@/lib/checkout";
 import { formatGrams, formatRupiah } from "@/lib/format";
 import { formatPoint, mapLink } from "@/lib/map-pin";
 import { fmt } from "@/lib/i18n";
@@ -209,7 +209,7 @@ export function OrderDetail({ id }: { id: string }) {
             <dl className="max-w-md">
               <Row k={d.chosen}>{order.shipping.courier} {order.shipping.service} ({order.shipping.class})</Row>
               <Row k={d.shippingCost}><span className={mono}>{rp(order.shipping.cost_idr)}</span></Row>
-              <Row k={d.etd}>{order.shipping.etd_text}</Row>
+              <Row k={d.etd}>{localizeEtd(order.shipping.etd_text, lang)}</Row>
               {order.est_ship_date && <Row k={d.estShip}><span className={mono}>{formatShipDate(order.est_ship_date, lang)}</span></Row>}
             </dl>
             {order.shipment ? (

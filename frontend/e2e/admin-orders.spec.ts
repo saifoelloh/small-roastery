@@ -546,6 +546,13 @@ test.describe("[ADM-02][NFR-05] mobile, touch targets and contrast", () => {
 });
 
 test.describe("[I18N-01] Indonesian admin labels", () => {
+  test("the courier estimate on an order is in the page language", async ({ page, context }) => {
+    await context.addCookies([{ name: "lang", value: "id", url: String(test.info().project.use.baseURL) }]);
+    await rewriteDetail(page, (o) => ({ ...o, shipping: { ...o.shipping, etd_text: "2 - 3 days" } }));
+    await page.goto(`/admin/orders/${id}`);
+    await expect(page.getByText("2 - 3 hari")).toBeVisible();
+    await expect(page.getByText("2 - 3 days")).toHaveCount(0);
+  });
   test("the queue, tabs, detail and action labels switch to Indonesian from the lang cookie", async ({ page, context }) => {
     await context.addCookies([{ name: "lang", value: "id", url: String(test.info().project.use.baseURL) }]);
     await page.goto("/admin/orders");

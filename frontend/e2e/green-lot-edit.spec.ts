@@ -28,6 +28,12 @@ async function open(page: Page, supplier: string) {
   return row(page, supplier);
 }
 
+/** Opens the edit form and waits for its focus move to the supplier field, which would otherwise steal the next keystrokes. */
+async function openEdit(page: Page, r: Locator, supplier: string) {
+  await r.getByRole("button", { name: `Edit lot ${supplier}` }).click();
+  await expect(page.getByLabel("Supplier", { exact: true })).toBeFocused();
+}
+
 test.describe("[INV-01] edit a green lot", () => {
   test("the form opens filled from the lot (1005 g is 1,005 kg), an untouched save keeps the weight, a changed one is stored and announced beside the form", async ({ page, request }) => {
     const supplier = supplierName();
@@ -61,7 +67,7 @@ test.describe("[INV-01] edit a green lot", () => {
     await expect(page.getByRole("button", { name: "Save lot" })).toBeVisible();
     await expect(kg).toHaveValue("");
 
-    await r.getByRole("button", { name: `Edit lot ${supplier}` }).click();
+    await openEdit(page, r, supplier);
     await kg.fill("2,5");
     await page.getByLabel("Price per kg (Rp)").fill("160000");
     await page.getByLabel("Note (optional)").fill("restocked");
@@ -80,7 +86,7 @@ test.describe("[INV-01] edit a green lot", () => {
     const r = await open(page, supplier);
     const writes: string[] = [];
     page.on("request", (q) => q.method() === "PUT" && writes.push(q.url()));
-    await r.getByRole("button", { name: `Edit lot ${supplier}` }).click();
+    await openEdit(page, r, supplier);
     await page.getByLabel("Weight (kg)").fill("0");
     await page.getByLabel("Supplier", { exact: true }).fill("   ");
     await page.getByRole("button", { name: "Save changes" }).click();
@@ -101,7 +107,7 @@ test.describe("[INV-01] edit a green lot", () => {
     const supplier = supplierName();
     await usedLot(request, supplier);
     const r = await open(page, supplier);
-    await r.getByRole("button", { name: `Edit lot ${supplier}` }).click();
+    await openEdit(page, r, supplier);
     await page.getByLabel("Weight (kg)").fill("3,5");
     await page.getByRole("button", { name: "Save changes" }).click();
 
@@ -191,7 +197,7 @@ test("[INV-01] while a save is on its way, no lot can be opened or deleted", asy
     await held;
     await route.continue();
   });
-  await r.getByRole("button", { name: `Edit lot ${supplier}` }).click();
+  await openEdit(page, r, supplier);
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(r.getByRole("button", { name: `Edit lot ${supplier}` })).toBeDisabled();
   await expect(r.getByRole("button", { name: `Delete lot ${supplier}` })).toBeDisabled();

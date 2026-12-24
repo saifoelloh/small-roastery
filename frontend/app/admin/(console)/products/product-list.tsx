@@ -152,7 +152,7 @@ export function ProductList() {
                             <span className="text-red-700">{l.noActiveSize}</span>
                           ) : (
                             active.map((v) => (
-                              <span key={v.id} className="whitespace-nowrap">{formatGrams(v.weight_g, lang)} · {formatRupiah(v.price_idr, lang)}</span>
+                              <span key={v.id}>{formatGrams(v.weight_g, lang)} · {formatRupiah(v.price_idr, lang)}</span>
                             ))
                           )}
                         </span>

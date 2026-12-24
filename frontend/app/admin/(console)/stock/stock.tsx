@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { type InventoryReport, adminAdjustStock, adminInventoryReport } from "@/lib/api/admin";
 import { formatGrams, formatNumber } from "@/lib/format";
+import { formatShipDate } from "@/lib/admin-dashboard";
 import { fmt } from "@/lib/i18n";
 import { buildAdjustInput, totalsByProduct } from "@/lib/inventory-form";
 import { useT } from "../../i18n";
@@ -160,7 +161,7 @@ export function Stock() {
                 rowKey={(r) => r.b.batch_id}
                 cols={[
                   { label: s.productCol, head: true, cell: (r) => r.b.product_name },
-                  { label: s.roastDate, mono: true, cell: (r) => r.b.roast_date },
+                  { label: s.roastDate, mono: true, cell: (r) => formatShipDate(r.b.roast_date, lang) },
                   { label: s.greenIn, num: true, cell: (r) => formatGrams(r.b.green_g, lang) },
                   { label: s.roastedOut, num: true, cell: (r) => formatGrams(r.b.roasted_g, lang) },
                   { label: s.shrink, num: true, cell: (r) => (r.b.shrink_pct_actual === null ? none : `${n(r.b.shrink_pct_actual)}%`) },
@@ -183,7 +184,7 @@ export function Stock() {
               <Select name="batch_id" text={s.batch} messages={messages} onChange={setBatchId}>
                 <option value="">{s.batchPlaceholder}</option>
                 {view.rows.map(({ b }) => (
-                  <option key={b.batch_id} value={b.batch_id}>{fmt(s.batchOption, { product: b.product_name, date: b.roast_date, onHand: n(b.on_hand_g) })}</option>
+                  <option key={b.batch_id} value={b.batch_id}>{fmt(s.batchOption, { product: b.product_name, date: formatShipDate(b.roast_date, lang), onHand: n(b.on_hand_g) })}</option>
                 ))}
               </Select>
               <fieldset className="grid gap-x-6 sm:grid-cols-2">
@@ -224,7 +225,7 @@ export function Stock() {
               rowKey={(l) => l.lot_id}
               cols={[
                 { label: s.supplier, head: true, cell: (l) => l.supplier },
-                { label: s.received, mono: true, cell: (l) => l.received_at },
+                { label: s.received, mono: true, cell: (l) => formatShipDate(l.received_at, lang) },
                 { label: s.weight, num: true, cell: (l) => formatGrams(l.weight_g, lang) },
                 { label: s.used, num: true, cell: (l) => formatGrams(l.committed_g, lang) },
                 { label: s.left, num: true, cell: (l) => formatGrams(l.remaining_g, lang) },

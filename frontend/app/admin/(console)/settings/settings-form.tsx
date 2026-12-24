@@ -183,7 +183,7 @@ function Loaded({ initial }: { initial: Settings }) {
           </div>
         </Section>
 
-        <div className="sticky bottom-0 -mx-4 space-y-2 border-t border-sand bg-cream/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+        <div data-save-bar className="sticky bottom-0 -mx-4 space-y-2 border-t border-sand bg-cream/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
           <div className="flex flex-wrap items-center gap-3">
             <button ref={saveRef} type="submit" disabled={saving} className="min-h-11 rounded-lg bg-bean px-6 font-medium text-cream hover:bg-bean/90 disabled:opacity-60">
               {saving ? s.saving : s.save}

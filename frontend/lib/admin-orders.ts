@@ -65,8 +65,10 @@ export function orderListQuery(p: OrderListParams): string {
 export function classifySearch(raw: string): { q?: string; amount?: number } {
   const text = raw.trim();
   if (!text) return {};
-  const digits = text.replace(/^rp\.?\s*/i, "").replace(/[.,\s]/g, "");
-  if (/^[1-9]\d{3,9}$/.test(digits)) {
+  // A trailing ",00", ".00" or ",-" is how banks print whole rupiah; any other decimals are not an amount.
+  const whole = text.replace(/^rp\.?\s*/i, "").replace(/(?:[.,]00|,-)$/, "");
+  const digits = whole.replace(/[.,\s]/g, "");
+  if (!/[.,]\d{1,2}$/.test(whole) && /^[1-9]\d{3,9}$/.test(digits)) {
     const n = Number(digits);
     if (n <= MAX_AMOUNT) return { amount: n };
   }

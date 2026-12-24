@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ProductEditor } from "../product-editor";
 
-export const metadata: Metadata = { title: "Ubah produk" };
+export const metadata: Metadata = { title: "Edit product" };
 
 async function Editor({ params }: { params: Promise<{ id: string }> }) {
   return <ProductEditor id={(await params).id} />;

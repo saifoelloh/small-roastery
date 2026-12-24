@@ -112,7 +112,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         {/* The menu scrolls on short windows; the account block stays pinned so sign out is always reachable. */}
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto">
           <div className={`flex items-center ${collapsed ? "flex-col gap-1" : "justify-between"}`}>
-            <Link href="/admin" className={`flex min-h-11 items-center px-3 font-serif text-lg font-bold text-bean ${collapsed ? "sr-only" : ""}`}>{s.label}</Link>
+            <Link href="/admin" className={`flex min-h-11 items-center px-3 font-serif text-lg font-bold text-bean ${collapsed ? "sr-only focus:not-sr-only" : ""}`}>{s.label}</Link>
             <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-controls="admin-sidebar" aria-label={collapsed ? s.expand : s.collapse} title={collapsed ? s.expand : s.collapse} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-bean hover:bg-sand/60">
               <Toggle aria-hidden size={20} />
             </button>

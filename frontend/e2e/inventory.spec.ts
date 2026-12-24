@@ -385,6 +385,8 @@ test.describe("[ADM-02] responsive, accessible, Indonesian", () => {
         expect(box.height).toBeGreaterThanOrEqual(43.5);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await expect(page.locator("main"), "dates are written out, not ISO (UX A13)").toContainText(/\d{1,2} [A-Z][a-z]{2} \d{4}/);
+      await expect(page.locator("main")).not.toContainText(/\d{4}-\d{2}-\d{2}/);
       await page.screenshot({ path: test.info().outputPath(`${path.split("/").pop()}-mobile.png`), fullPage: true });
     });
   }

@@ -8,7 +8,8 @@ import { flushSync } from "react-dom";
 import { Pagination } from "@/components/pagination";
 import { parsePage } from "@/lib/admin-list-query";
 import { ApiError, type GreenLot, type Paged, adminCreateGreenLot, adminDeleteGreenLot, adminListGreenLots, adminUpdateGreenLot } from "@/lib/api/admin";
-import { formatGrams, formatKg, formatRupiah } from "@/lib/format";
+import { formatKg, formatGrams, formatRupiah } from "@/lib/format";
+import { formatShipDate } from "@/lib/admin-dashboard";
 import { fmt } from "@/lib/i18n";
 import { buildGreenLotInput, committedFloorG, gramsToKg, kgPreview, todayJakarta } from "@/lib/inventory-form";
 import { pageCount, pageRange } from "@/lib/pagination";
@@ -203,7 +204,7 @@ export function GreenLots() {
                   <li key={lot.id} className="space-y-2 py-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                       <p className="font-medium text-bean">{lot.supplier}</p>
-                      <p className="text-sm text-muted"><span className="font-mono tabular-nums">{lot.received_at}</span></p>
+                      <p className="text-sm text-muted"><span className="font-mono tabular-nums">{formatShipDate(lot.received_at, lang)}</span></p>
                     </div>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
                       {(

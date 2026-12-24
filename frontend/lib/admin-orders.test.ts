@@ -55,6 +55,13 @@ describe("classifySearch", () => {
     expect(classifySearch(" 1,085,123 ")).toEqual({ amount: 1085123 });
     expect(classifySearch("62500")).toEqual({ amount: 62500 });
   });
+  it("[PAY-07] a pasted amount with zero decimals is the same amount, not 100 times it", () => {
+    expect(classifySearch("83.176,00")).toEqual({ amount: 83176 });
+    expect(classifySearch("82800.00")).toEqual({ amount: 82800 });
+    expect(classifySearch("Rp 1,085,123.00")).toEqual({ amount: 1085123 });
+    expect(classifySearch("Rp 83.176,-")).toEqual({ amount: 83176 });
+    expect(classifySearch("83.176,50")).toEqual({ q: "83.176,50" });
+  });
   it("[PAY-07] phone numbers, order numbers and names stay text searches", () => {
     expect(classifySearch("081234567890")).toEqual({ q: "081234567890" });
     expect(classifySearch("6281234567890")).toEqual({ q: "6281234567890" });

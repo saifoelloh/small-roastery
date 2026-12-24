@@ -112,7 +112,7 @@ export function Orders() {
             <ul aria-label={o.listLabel} className="divide-y divide-sand border-y border-sand">
               {data.items.map((order) => (
                 <li key={order.id} className="relative space-y-1 py-2">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3">
                     <Link href={`/admin/orders/${order.id}`} className={`${mono} inline-flex min-h-11 items-center font-medium text-bean after:absolute after:inset-0 hover:underline`}>{order.order_number}</Link>
                     <StatusBadge status={order.status} text={o} />
                   </div>
