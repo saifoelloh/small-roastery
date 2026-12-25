@@ -40,10 +40,10 @@ Aturan: PRD NFR-09..11 dan SHP-17. Versi pertama, urut dampak:
 
 | Interaksi | Yang terlihat |
 | --- | --- |
-| Tambah ke keranjang | Label tombol jadi "Masuk keranjang" sekitar 1,5 detik, angka keranjang bertambah, pesan mengambang di bawah dengan tautan keranjang |
+| Tambah ke keranjang | Label tombol jadi "Masuk keranjang" sekitar 1,5 detik, angka keranjang bertambah, pesan mengambang di bawah dengan tautan keranjang. Sukses biasa hilang sendiri setelah 5 detik; "hanya N yang ditambahkan" menetap sampai ditutup |
 | Jumlah mentok stok | Tombol + mati, sebabnya tertulis di dekatnya |
 | Cari area | Petunjuk huruf, "Mencari…", jumlah hasil, kosong, gagal (SHP-17) |
-| Buat Pesanan | Tombol sibuk seketika; galat diringkas di atas tombol, isian utuh |
+| Buat Pesanan | Tombol sibuk seketika; galat diringkas di atas tombol, isian utuh. Tanpa jawaban 10 detik: "Belum ada jawaban", tombol aktif lagi, kirim ulang memakai Idempotency-Key yang sama |
 | Saya sudah bayar | Tombol sibuk, lalu status dan batas waktu baru |
 | Salin nominal atau tautan | "Tersalin" di tombolnya |
 | Aksi admin | Konfirmasi untuk lunas dan refund; baris berubah dan ada pesan hasil |

@@ -90,8 +90,8 @@ Riset PM + bahasan tech lead 2026-12-25. Menunggu owner: tambah 2 operasi di `op
 Requirement baru membuat `make traceability` merah sampai dibangun dan ditest.
 - [x] F1 Stok di kontrak, keranjang, checkout (CAT-14, CHK-14, CHK-15). Menggantikan T6d.1. Ledger `docs/review/f1.md`.
 - [ ] F2 Refund dari order dibayar, hitungan dashboard, email (PAY-10, NTF-14).
-- [ ] F3 Umpan balik layar, cari area, klaim satu tombol (NFR-09..11, SHP-17, PAY-13). Menggantikan T6c.1..3.
-- [ ] F3b Tampilan ringkas (NFR-13), rincian di `docs/audit-ux-2026-12-25.md`: P1 daftar admin, P2 aksi, P3 bar bawah admin, P4 toko, P5 visual. Menunggu "gas" owner. Sekalian buang skeleton berdenyut.
+- [~] F3 Umpan balik layar, cari area (NFR-09..11, SHP-17) selesai, ledger `docs/review/f3.md`. Klaim satu tombol (PAY-13) menunggu izin owner mengubah 3 test lama.
+- [ ] F3b Tampilan ringkas (NFR-13), rincian di `docs/audit-ux-2026-12-25.md`: P1 daftar admin, P2 aksi, P3 bar bawah admin, P4 toko, P5 visual. Owner sudah "gas" (2026-12-25). Urutan: P1-P3 bersama F4, lalu P4-P5.
 - [x] F0 Cacat yang sudah ada sekarang: salin tautan + WhatsApp di halaman bayar (PAY-06), label harga per ukuran di admin (review AMAN, di-commit). Voucher belum "Pakai" pindah ke F1 (ditutup oleh CHK-15).
 - [ ] F4 Lonceng dan konfirmasi lunas (NTF-10..13, PAY-08). Menggantikan T6b.
 - [ ] F5 Kirim ulang email (NTF-05), expiry setelah mati (ORD-13).
