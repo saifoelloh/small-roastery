@@ -8,7 +8,7 @@ import { fmt, type Locale } from "@/lib/i18n";
 import { ProductImage } from "../product-image";
 import { inputCls, labelCls, mono } from "./ui";
 
-export type VoucherState = { code: string; status: "checking" | "valid" | "invalid" | "unavailable"; discount: number; reason?: VoucherReason };
+export type VoucherState = { code: string; status: "checking" | "valid" | "invalid" | "unavailable" | "slow"; discount: number; reason?: VoucherReason };
 
 export function OrderSummary({
   lang,
@@ -76,7 +76,7 @@ export function OrderSummary({
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                onApply();
+                if (!applying) onApply();
               }
             }}
             aria-describedby="voucher-status"
@@ -103,6 +103,7 @@ export function OrderSummary({
           )}
           {voucher?.status === "invalid" && <p className="text-red-700">{voucher.reason ? t.voucherReasons[voucher.reason] : t.voucherUnavailable}</p>}
           {voucher?.status === "unavailable" && <p className="text-muted">{t.voucherUnavailable}</p>}
+          {voucher?.status === "slow" && <p className="text-muted">{t.voucherNoAnswer}</p>}
         </div>
       </div>
 

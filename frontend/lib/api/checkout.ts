@@ -1,3 +1,4 @@
+import { NoAnswer, fetchWithin } from "./fetch-within";
 import type { components } from "./schema";
 import { parseOrderFailure, type OrderFailure, type CreateOrderRequest, type PublicStore, type ShippingArea } from "../checkout";
 
@@ -6,7 +7,7 @@ export type ShippingRates = S["ShippingRates"];
 export type VoucherResult = S["VoucherValidateResponse"];
 export type CreatedOrder = S["CreatedOrder"];
 
-/** A failed public call: HTTP status (0 when the network failed) and the API's stable code. */
+/** A failed public call: HTTP status (0 when the network failed or nobody answered: code "timeout") and the API's stable code. */
 export class ShopError extends Error {
   constructor(
     readonly status: number,
@@ -19,10 +20,10 @@ export class ShopError extends Error {
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, { cache: "no-store", ...init });
+    res = await fetchWithin(path, { cache: "no-store", ...init });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
-    throw new ShopError(0, "network");
+    throw new ShopError(0, err instanceof NoAnswer ? "timeout" : "network");
   }
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { code?: string } | null;
@@ -48,7 +49,7 @@ export type CreateOutcome = { ok: true; replay: boolean; order: CreatedOrder } |
 export async function createOrder(key: string, body: CreateOrderRequest): Promise<CreateOutcome> {
   let res: Response;
   try {
-    res = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify(body) });
+    res = await fetchWithin("/api/orders", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify(body) });
   } catch {
     return { ok: false, failure: { code: "unknown", shortages: [], network: true } };
   }

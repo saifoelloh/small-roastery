@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { NoAnswer, fetchWithin } from "@/lib/api/fetch-within";
 import { hasLocale, localePath } from "@/lib/i18n";
 import { TOKEN_RE, buildLookupBody, classifyLookup, readLookup, validateLookup, type LookupState } from "@/lib/order";
 
@@ -15,14 +16,14 @@ export async function lookupAction(_prev: LookupState, form: FormData): Promise<
   const forwarded = (await headers()).get("x-forwarded-for")?.split(",").at(-1)?.trim();
   let res: Response;
   try {
-    res = await fetch(new URL("/api/orders/lookup", process.env.API_ORIGIN ?? "http://127.0.0.1:8080"), {
+    res = await fetchWithin(new URL("/api/orders/lookup", process.env.API_ORIGIN ?? "http://127.0.0.1:8080"), {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(forwarded ? { "X-Forwarded-For": forwarded } : {}) },
       body: JSON.stringify(buildLookupBody(values)),
       cache: "no-store",
     });
-  } catch {
-    return { values, error: "unavailable" };
+  } catch (err) {
+    return { values, error: err instanceof NoAnswer ? "no_answer" : "unavailable" };
   }
   const outcome = classifyLookup(res.status);
   if (outcome !== "ok") return { values, error: outcome };

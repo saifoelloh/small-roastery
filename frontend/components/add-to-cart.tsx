@@ -1,7 +1,8 @@
 "use client";
 
+import { X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cartStore, lineMax, stopReason, type AddStatus } from "@/lib/cart";
 import { stopText } from "@/lib/cart-text";
 import { formatRupiah } from "@/lib/format";
@@ -42,7 +43,28 @@ export function AddToCart({
   const [variantId, setVariantId] = useState((variants.find((v) => v.in_stock) ?? variants[0])?.id ?? "");
   const [picked, setPicked] = useState(1);
   const [done, setDone] = useState<{ status: AddStatus; added: number; asked: number; weight: number; seq: number } | null>(null);
+  const [flash, setFlash] = useState(false);
+  const live = useRef<HTMLDivElement>(null);
+  const addBtn = useRef<HTMLButtonElement>(null);
   const cartHref = localePath(lang, "/cart");
+
+  // The label goes back after 1.5 s and a plain success clears itself after 5 s. Anything the buyer has to read ("only 1 added") stays until closed.
+  useEffect(() => {
+    if (!done) return;
+    const label = setTimeout(() => setFlash(false), 1500);
+    const gone = done.status === "ok" ? setTimeout(() => setDone(null), 5000) : undefined;
+    return () => {
+      clearTimeout(label);
+      clearTimeout(gone);
+    };
+  }, [done]);
+
+  // A message that would sit on the add button pushes the page up instead.
+  useLayoutEffect(() => {
+    const m = live.current?.firstElementChild?.getBoundingClientRect();
+    const b = addBtn.current?.getBoundingClientRect();
+    if (m && b && b.bottom > m.top && b.top < m.bottom) window.scrollBy(0, b.bottom - m.top + 8);
+  }, [done]);
 
   if (blocked) {
     const reason = { soldOut: t.reasonSoldOut, archived: t.reasonArchived, noSize: t.reasonNoSize }[blocked];
@@ -63,6 +85,7 @@ export function AddToCart({
   const add = () => {
     const r = cartStore.addFit({ variantId: variant.id, productSlug: slug, name, weight_g: variant.weight_g, unit_price_idr: variant.price_idr, qty, image }, availableG);
     setDone({ status: r.status, added: r.added, asked: qty, weight: variant.weight_g, seq: (done?.seq ?? 0) + 1 });
+    setFlash(r.added > 0);
     if (r.added > 0) setPicked(1);
   };
 
@@ -86,29 +109,34 @@ export function AddToCart({
           ))}
         </div>
       </fieldset>
-      <div className="space-y-1">
+      <div>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm text-muted">{t.qty}</span>
           <QtyStepper value={qty} onChange={setPicked} max={max} describedBy={qty >= max ? stopId : undefined} labels={{ group: t.qty, decrease: t.decrease, increase: t.increase }} />
         </div>
-        {qty >= max && <p id={stopId} className="text-sm text-muted">{stopText(t, stopReason([], line, availableG), availableG)}</p>}
+        <p id={stopId} aria-live="polite" className="mt-1 text-sm text-muted empty:sr-only">{qty >= max ? stopText(t, stopReason([], line, availableG), availableG) : null}</p>
       </div>
-      <button type="button" onClick={add} className={primary}>{t.add}</button>
-      <div role="status" className="text-sm">
+      <button ref={addBtn} type="button" onClick={add} data-added={flash} className={`${primary} transition-colors data-[added=true]:bg-clay-dark`}>{flash ? t.addedBtn : t.add}</button>
+      <div ref={live} role="status" className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md text-sm">
         {done && (
           // A new node each time: a live region only reads out what changes, and two identical adds do not.
-          <div key={done.seq} className="space-y-1 border-t border-sand pt-3">
-            {done.status === "full" ? (
-              <p className="font-medium text-bean">{t.full}</p>
-            ) : (
-              <>
-                <p className="font-medium text-bean">{done.added > 0 ? t.addedTitle : t.notAddedTitle}</p>
-                {done.added > 0 && <p className="text-muted">{fmt(t.added, { qty: done.added, weight: done.weight, name })}</p>}
-                {done.status === "capped" && <p className="text-muted">{t.capped}</p>}
-                {done.status === "stock" && <p className="text-muted">{done.added > 0 ? fmt(t.addedFit, { added: done.added, asked: done.asked }) : t.notAddedStock}</p>}
-              </>
-            )}
-            <Link href={cartHref} className="inline-flex min-h-11 items-center font-medium text-bean underline hover:text-clay">{t.view}</Link>
+          <div key={done.seq} className="toast-in pointer-events-auto flex items-start justify-between gap-2 rounded-xl border border-bean bg-white py-1 pl-4 pr-1 shadow-lg">
+            <div className="min-w-0 space-y-1 py-2">
+              {done.status === "full" ? (
+                <p className="font-medium text-bean">{t.full}</p>
+              ) : (
+                <>
+                  <p className="font-medium text-bean">{done.added > 0 ? t.addedTitle : t.notAddedTitle}</p>
+                  {done.added > 0 && <p className="text-muted">{fmt(t.added, { qty: done.added, weight: done.weight, name })}</p>}
+                  {done.status === "capped" && <p className="text-muted">{t.capped}</p>}
+                  {done.status === "stock" && <p className="text-muted">{done.added > 0 ? fmt(t.addedFit, { added: done.added, asked: done.asked }) : t.notAddedStock}</p>}
+                </>
+              )}
+              <Link href={cartHref} className="inline-flex min-h-11 items-center font-medium text-bean underline hover:text-clay">{t.view}</Link>
+            </div>
+            <button type="button" onClick={() => { setDone(null); setFlash(false); addBtn.current?.focus(); }} aria-label={t.dismiss} className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:text-bean">
+              <X aria-hidden size={18} />
+            </button>
           </div>
         )}
       </div>

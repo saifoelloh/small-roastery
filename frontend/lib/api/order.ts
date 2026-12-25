@@ -1,4 +1,5 @@
 import { serverSkew, type OrderView } from "../order";
+import { NoAnswer, fetchWithin } from "./fetch-within";
 import { ShopError } from "./checkout";
 
 export type OrderResult = { order: OrderView; skew: number };
@@ -6,9 +7,9 @@ export type OrderResult = { order: OrderView; skew: number };
 async function send(path: string, init?: RequestInit): Promise<OrderResult> {
   let res: Response;
   try {
-    res = await fetch(path, { cache: "no-store", ...init });
-  } catch {
-    throw new ShopError(0, "network");
+    res = await fetchWithin(path, { cache: "no-store", ...init });
+  } catch (err) {
+    throw new ShopError(0, err instanceof NoAnswer ? "timeout" : "network");
   }
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { code?: string } | null;

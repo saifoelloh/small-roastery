@@ -23,6 +23,7 @@ import {
   shortageQty,
   validate,
   waitParts,
+  whatsappLink,
   type FieldErrors,
   type OrderFailure,
   type PublicStore,
@@ -80,6 +81,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   const key = useRef<ReturnType<typeof keyHolder>>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const noAnswerRef = useRef<HTMLDivElement>(null);
   // A location answer that arrives after the area changed belongs to the old area and is dropped (SHP-10).
   const geoRun = useRef(0);
   // The courier the buyer chose themselves; an automatic pick is not kept (CHK-12).
@@ -119,7 +121,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
       },
       (err: unknown) => {
         if (ac.signal.aborted) return;
-        setRates({ status: err instanceof ShopError && err.status === 429 ? "limited" : "failed" });
+        setRates({ status: err instanceof ShopError ? (err.status === 429 ? "limited" : err.code === "timeout" ? "slow" : "failed") : "failed" });
         setSelected(null);
       },
     );
@@ -138,7 +140,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   }, [waitUntil]);
 
   useEffect(() => {
-    if (summaryTick > 0) summaryRef.current?.focus();
+    if (summaryTick > 0) (noAnswerRef.current ?? summaryRef.current)?.focus();
   }, [summaryTick]);
 
   useEffect(() => {
@@ -178,7 +180,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
         ac.signal,
       ).then(
         (r) => setVoucher(r.valid ? { code, status: "valid", discount: r.discount_idr } : { code, status: "invalid", discount: 0, reason: r.reason }),
-        () => !ac.signal.aborted && setVoucher({ code, status: "unavailable", discount: 0 }),
+        (err) => !ac.signal.aborted && setVoucher({ code, status: err instanceof ShopError && err.code === "timeout" ? "slow" : "unavailable", discount: 0 }),
       );
     },
     [cartItems, shippingCost, values.email, values.phone],
@@ -269,6 +271,8 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
                 ? fmt(t.reasonWait, { wait: waitText(Math.ceil(((waitUntil ?? 0) - now) / 1000)) })
                 : null;
   const blocked = busy || disabledReason !== null;
+  // No answer is not a refusal: the message sits above the button it is about, so both fit on one screen (NFR-09).
+  const noAnswer = failure?.f.code === "unknown";
 
   function waitText(seconds: number): string {
     const w = waitParts(seconds);
@@ -388,7 +392,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
 
       <form onSubmit={onSubmit} noValidate aria-busy={busy} className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-10 lg:col-start-1">
-          <div ref={summaryRef} tabIndex={-1} role={fieldErrorList.length > 0 || failure ? "alert" : undefined} className="space-y-2 text-sm outline-none empty:hidden">
+          <div ref={summaryRef} tabIndex={-1} role={fieldErrorList.length > 0 || (failure && !noAnswer) ? "alert" : undefined} className="space-y-2 text-sm outline-none empty:hidden">
             {fieldErrorList.length > 0 && (
               <div className="border-l-4 border-red-700 bg-white px-4 py-3">
                 <p className="font-medium text-red-700">{t.errorsTitle}</p>
@@ -403,7 +407,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
                 </ul>
               </div>
             )}
-            {failure && (
+            {failure && !noAnswer && (
               <div className="border-l-4 border-red-700 bg-white px-4 py-3">
                 <p className="font-medium text-red-700">{t.errorsOrderTitle}</p>
                 <p className="mt-1 text-bean">{fmt(t.orderErrors[failure.f.code], { wait: failure.wait ?? "" })}</p>
@@ -452,6 +456,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
               }}
               error={fieldMessage("area")}
               errorId="area-err"
+              whatsapp={store ? whatsappLink(store.whatsapp_number, t.manualMessage) : null}
             />
             <TextField id="address" label={t.address} hint={t.addressHint} error={fieldMessage("address")}>
               {(p) => <textarea {...p} name="address" rows={3} required minLength={10} autoComplete="street-address" value={values.address} onChange={set("address")} maxLength={500} />}
@@ -559,6 +564,12 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
               </div>
             </div>
           </div>
+          {noAnswer && failure && (
+            <div ref={noAnswerRef} tabIndex={-1} role="alert" className="border-l-4 border-clay bg-white px-4 py-3 text-sm outline-none">
+              <p className="font-medium text-bean">{t.errorsNoAnswerTitle}</p>
+              <p className="mt-1 text-bean">{t.orderErrors.unknown}</p>
+            </div>
+          )}
           <button
             type="submit"
             disabled={blocked}

@@ -83,7 +83,7 @@ export const maskedFallback = (v: string): string => (v.trim() ? v : "—");
 export type LookupMethod = "email" | "phone";
 export type LookupValues = { orderNumber: string; method: LookupMethod; email: string; phoneLast4: string };
 export type LookupFields = { order?: "required" | "format"; email?: "required" | "format"; phone?: "required" | "format" };
-export type LookupState = { values?: LookupValues; fields?: LookupFields; error?: "not_found" | "rate_limited" | "unavailable" };
+export type LookupState = { values?: LookupValues; fields?: LookupFields; error?: "not_found" | "rate_limited" | "unavailable" | "no_answer" };
 
 const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string).trim() : "");
 

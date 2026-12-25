@@ -13,7 +13,7 @@ import { ExpiredColumn, PaymentColumn, useStore, type Actions } from "./payment"
 import { OrderAside, StatusBadge } from "./parts";
 import { TrackColumn } from "./tracking";
 
-type Load = { s: "loading" } | { s: "ready"; order: OrderView } | { s: "notfound" } | { s: "limited" } | { s: "error" };
+type Load = { s: "loading" } | { s: "ready"; order: OrderView } | { s: "notfound" } | { s: "limited" } | { s: "slow" } | { s: "error" };
 
 const POLL_MS = 30_000;
 const POLL_PAST_DEADLINE_MS = 10_000;
@@ -43,7 +43,8 @@ export function OrderPage({ lang, token, t }: { lang: Locale; token: string; t: 
 
   const fail = useCallback((err: unknown) => {
     const status = err instanceof ShopError ? err.status : 0;
-    setLoad((cur) => (cur.s === "ready" ? cur : status === 404 || status === 400 ? { s: "notfound" } : status === 429 ? { s: "limited" } : { s: "error" }));
+    const slow = err instanceof ShopError && err.code === "timeout";
+    setLoad((cur) => (cur.s === "ready" ? cur : status === 404 || status === 400 ? { s: "notfound" } : status === 429 ? { s: "limited" } : slow ? { s: "slow" } : { s: "error" }));
   }, []);
 
   // A refresh that fails never replaces an order already on screen.
@@ -92,7 +93,7 @@ export function OrderPage({ lang, token, t }: { lang: Locale; token: string; t: 
       document.getElementById(focusId)?.focus();
     } catch (err) {
       if (err instanceof ShopError) {
-        setActionError(err.status === 429 ? "rate_limited" : err.status === 0 ? "network" : err.code);
+        setActionError(err.status === 429 ? "rate_limited" : err.code);
         if (err.status === 409 || err.status === 404) void reload();
       } else setActionError("unknown");
     } finally {
@@ -128,14 +129,10 @@ export function OrderPage({ lang, token, t }: { lang: Locale; token: string; t: 
         {load.s === "loading" ? (
           <div aria-busy="true">
             <p role="status" className="mt-3 text-bean">{t.loading}</p>
-            <div aria-hidden className="mt-8 grid gap-10 lg:grid-cols-[1fr_20rem]">
-              <div className="h-56 rounded-2xl bg-surface motion-safe:animate-pulse" />
-              <div className="h-56 rounded-2xl bg-surface motion-safe:animate-pulse" />
-            </div>
           </div>
         ) : (
           <div className="mt-3 space-y-4">
-            <p role="alert" className="text-bean">{load.s === "limited" ? t.error.limited : t.error.network}</p>
+            <p role="alert" className="text-bean">{load.s === "limited" ? t.error.limited : load.s === "slow" ? t.error.noAnswer : t.error.network}</p>
             <button
               type="button"
               onClick={() => {

@@ -97,11 +97,9 @@ export function CartView({ lang, t, photoSoon }: { lang: Locale; t: Dict["cart"]
                         )}
                       </div>
                     )}
-                    {stopped && (
-                      <p id={stopId} className="text-sm text-muted">
-                        {stopText(t, stopReason(items, item, availableG), availableG ?? 0)}
-                      </p>
-                    )}
+                    <p id={stopId} aria-live="polite" className="text-sm text-muted empty:sr-only">
+                      {stopped ? stopText(t, stopReason(items, item, availableG), availableG ?? 0) : null}
+                    </p>
                   </div>
                   <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:col-span-1 sm:flex-col sm:items-end">
                     {!issue && (

@@ -82,3 +82,10 @@ html:has(dialog:modal) { overflow: hidden; }
 /* Checkout pin map (Leaflet): 44px zoom buttons, attribution readable on tiles. */
 .pin-map.leaflet-container .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
 .pin-map.leaflet-container .leaflet-control-attribution a { color: var(--color-clay-dark); }
+
+/* Motion (NFR-11): CSS only, 150-250 ms, and none at all when the visitor asks for reduced motion; text and colour changes stay. */
+@keyframes toast-in { from { opacity: 0; } to { opacity: 1; } }
+.toast-in { animation: toast-in 200ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; }
+}

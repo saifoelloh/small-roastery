@@ -8,11 +8,14 @@ import type { Dict } from "@/lib/i18n/dict";
 import { fmt, plural, type Locale } from "@/lib/i18n";
 import { inputCls, labelCls } from "./ui";
 
-type State = { status: "idle" | "loading" | "failed" | "limited" } | { status: "ok"; items: ShippingArea[] };
+// The answer is stamped with the search it belongs to: an answer for an older term or an older try is never shown.
+type Answer = { status: "failed" | "limited" | "slow" } | { status: "ok"; items: ShippingArea[] };
+type State = ({ term: string; tries: number } & Answer) | null;
 
-export function AreaSearch({ lang, t, area, onPick, error, errorId }: { lang: Locale; t: Dict["checkout"]; area: ShippingArea | null; onPick: (a: ShippingArea | null) => void; error?: string; errorId: string }) {
+export function AreaSearch({ lang, t, area, onPick, error, errorId, whatsapp }: { lang: Locale; t: Dict["checkout"]; area: ShippingArea | null; onPick: (a: ShippingArea | null) => void; error?: string; errorId: string; whatsapp: string | null }) {
   const [q, setQ] = useState("");
-  const [state, setState] = useState<State>({ status: "idle" });
+  const [tries, setTries] = useState(0);
+  const [state, setState] = useState<State>(null);
   const input = useRef<HTMLInputElement>(null);
   const change = useRef<HTMLButtonElement>(null);
   const term = q.trim();
@@ -22,12 +25,12 @@ export function AreaSearch({ lang, t, area, onPick, error, errorId }: { lang: Lo
     if (!long) return;
     const ac = new AbortController();
     const timer = setTimeout(() => {
-      setState({ status: "loading" });
       searchAreas(term, ac.signal).then(
-        (r) => setState({ status: "ok", items: r.items.slice(0, AREA_MAX_RESULTS) }),
+        (r) => !ac.signal.aborted && setState({ term, tries, status: "ok", items: r.items.slice(0, AREA_MAX_RESULTS) }),
         (err: unknown) => {
           if (ac.signal.aborted) return;
-          setState({ status: err instanceof ShopError && err.status === 429 ? "limited" : "failed" });
+          const status = err instanceof ShopError ? (err.status === 429 ? "limited" : err.code === "timeout" ? "slow" : "failed") : "failed";
+          setState({ term, tries, status });
         },
       );
     }, 300);
@@ -35,7 +38,7 @@ export function AreaSearch({ lang, t, area, onPick, error, errorId }: { lang: Lo
       clearTimeout(timer);
       ac.abort();
     };
-  }, [term, long]);
+  }, [term, long, tries]);
 
   if (area) {
     return (
@@ -52,7 +55,7 @@ export function AreaSearch({ lang, t, area, onPick, error, errorId }: { lang: Lo
             type="button"
             onClick={() => {
               onPick(null);
-              setState({ status: "idle" });
+              setState(null);
               requestAnimationFrame(() => input.current?.focus());
             }}
             className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-bean underline hover:text-clay"
@@ -64,7 +67,8 @@ export function AreaSearch({ lang, t, area, onPick, error, errorId }: { lang: Lo
     );
   }
 
-  const shown = long ? state : { status: "idle" as const };
+  const current = state?.term === term && state.tries === tries ? state : null;
+  const missing = AREA_MIN_QUERY - [...term].length;
   const describedBy = ["area-hint", "area-status", error ? errorId : ""].filter(Boolean).join(" ");
   return (
     <div>
@@ -87,15 +91,29 @@ export function AreaSearch({ lang, t, area, onPick, error, errorId }: { lang: Lo
       />
       <p id="area-hint" className="mt-1 text-xs text-muted">{t.areaHint}</p>
       <div id="area-status" role="status" className="mt-1 text-sm text-muted empty:hidden">
-        {shown.status === "loading" && t.areaSearching}
-        {shown.status === "failed" && t.areaFailed}
-        {shown.status === "limited" && t.areaLimited}
-        {shown.status === "ok" && (shown.items.length === 0 ? t.areaNone : plural(lang, t.areaCount, shown.items.length))}
+        {term !== "" && !long && plural(lang, t.areaMore, missing)}
+        {long && !current && t.areaSearching}
+        {current?.status === "failed" && t.areaFailed}
+        {current?.status === "slow" && t.areaNoAnswer}
+        {current?.status === "limited" && t.areaLimited}
+        {current?.status === "ok" && (current.items.length === 0 ? t.areaNone : plural(lang, t.areaCount, current.items.length))}
       </div>
+      {(current?.status === "failed" || current?.status === "slow") && (
+        <div className="mt-1 flex flex-wrap items-center gap-x-4">
+          <button type="button" onClick={() => setTries((n) => n + 1)} className="inline-flex min-h-11 items-center rounded-lg border border-sand bg-white px-4 text-sm font-medium text-bean hover:border-bean">
+            {t.areaRetry}
+          </button>
+          {whatsapp && (
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-bean underline hover:text-clay">
+              {t.manualButton}
+            </a>
+          )}
+        </div>
+      )}
       {error && <p id={errorId} className="mt-1 text-sm text-red-700">{error}</p>}
-      {shown.status === "ok" && shown.items.length > 0 && (
+      {current?.status === "ok" && current.items.length > 0 && (
         <ul className="mt-2 divide-y divide-sand border-y border-sand">
-          {shown.items.map((a) => (
+          {current.items.map((a) => (
             <li key={a.id}>
               <button
                 type="button"

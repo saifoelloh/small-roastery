@@ -6,7 +6,7 @@ import { formatRupiah } from "@/lib/format";
 import { fmt, intlTag, type Locale } from "@/lib/i18n";
 import { mono } from "./ui";
 
-export type RatesState = { status: "idle" | "loading" | "failed" | "limited" } | { status: "ok"; rates: ShippingRate[]; manual: boolean };
+export type RatesState = { status: "idle" | "loading" | "failed" | "limited" | "slow" } | { status: "ok"; rates: ShippingRate[]; manual: boolean };
 
 export function ShippingOptions({
   lang,
@@ -42,9 +42,9 @@ export function ShippingOptions({
         {hasArea && state.status === "loading" && t.shippingLoading}
         {hasArea && state.status === "ok" && state.rates.length === 0 && !state.manual && t.shippingEmpty}
       </div>
-      {hasArea && (state.status === "failed" || state.status === "limited") && (
+      {hasArea && (state.status === "failed" || state.status === "limited" || state.status === "slow") && (
         <div className="space-y-2">
-          <p role="alert" className="text-sm text-bean">{state.status === "limited" ? t.shippingLimited : t.shippingFailed}</p>
+          <p role="alert" className="text-sm text-bean">{state.status === "limited" ? t.shippingLimited : state.status === "slow" ? t.shippingNoAnswer : t.shippingFailed}</p>
           <button type="button" onClick={onRetry} className="inline-flex min-h-11 items-center rounded-lg border border-sand bg-white px-4 text-sm font-medium text-bean hover:border-bean">
             {t.shippingRetry}
           </button>
