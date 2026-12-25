@@ -25,5 +25,6 @@ func (d DemoStock) For(_ context.Context, id uuid.UUID) (Stock, error) {
 	}
 	now := d.clk.Now().In(jakarta)
 	roast := time.Date(now.Year(), now.Month(), now.Day()-int(n/4%6), 0, 0, 0, 0, jakarta)
-	return Stock{Sellable: true, RoastDate: &roast}, nil
+	grams := [...]int{400, 900, 2500, 8000}[n/24%4]
+	return Stock{Sellable: true, SellableG: grams, RoastDate: &roast}, nil
 }

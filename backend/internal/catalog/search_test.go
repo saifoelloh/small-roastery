@@ -147,8 +147,8 @@ func TestSearchFilters(t *testing.T) {
 	if _, err := s.UpdateProduct(ctx, p["house"].ID, house); err != nil {
 		t.Fatal(err)
 	}
-	stock[p["huila"].ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
-	stock[p["house"].ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
+	stock[p["huila"].ID] = catalog.Stock{Sellable: true, SellableG: 1000, RoastDate: &roast}
+	stock[p["house"].ID] = catalog.Stock{Sellable: true, SellableG: 1000, RoastDate: &roast}
 
 	t.Run("[CAT-10] process matches exactly, case-insensitively", func(t *testing.T) {
 		if got := slugsOf(search(t, s, catalog.Query{Process: "natural"})); len(got) != 2 {

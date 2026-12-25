@@ -26,7 +26,13 @@ var (
 	ErrVoucherInvalid      = errors.New("voucher_invalid")
 	ErrShippingUnavailable = errors.New("shipping_unavailable")
 	ErrUniqueCodeExhausted = errors.New("unique_code_exhausted")
+	ErrTotalChanged        = errors.New("total_changed")
 )
+
+// Totals are the three amounts a buyer sees before ordering. The unique code is not one of them (CHK-15).
+type Totals struct {
+	SubtotalIDR, DiscountIDR, ShippingIDR int64
+}
 
 // Failure is a rejected order with the detail the API returns.
 type Failure struct {
@@ -34,6 +40,7 @@ type Failure struct {
 	Message       string
 	Shortages     []Shortage
 	VoucherReason discount.Reason
+	Totals        *Totals // the amounts the server computes now, set on ErrTotalChanged
 }
 
 func (f *Failure) Error() string { return f.Kind.Error() + ": " + f.Message }
@@ -55,7 +62,8 @@ type Item struct {
 	Qty       int
 }
 
-// Input is a create-order request. There are no price fields on purpose: the server computes every amount.
+// Input is a create-order request. There are no price fields on purpose: the server computes every amount, and
+// Expected is only compared with its result.
 type Input struct {
 	IdempotencyKey string
 	ClientIP       string
@@ -73,6 +81,9 @@ type Input struct {
 
 	VoucherCode string
 	Note        string
+
+	// Expected is what the buyer was shown; nil skips the comparison (CHK-15).
+	Expected *Totals
 }
 
 // Created is the order as the buyer first sees it.

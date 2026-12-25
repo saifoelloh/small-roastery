@@ -213,12 +213,16 @@ func adminProduct(p catalog.Product) api.AdminProduct {
 
 func publicProduct(p catalog.PublicProduct) api.PublicProduct {
 	a := adminProduct(p.Product)
+	vs := make([]api.PublicVariant, len(p.Variants))
+	for i, v := range p.Variants {
+		vs[i] = api.PublicVariant{Id: v.ID, Sku: v.SKU, WeightG: v.WeightG, PriceIdr: v.PriceIDR, IsActive: v.IsActive, InStock: v.InStock}
+	}
 	out := api.PublicProduct{
 		Id: a.Id, Slug: a.Slug, Name: a.Name, Description: a.Description, Type: a.Type, Series: a.Series,
 		Origin: a.Origin, Process: a.Process, TastingNotes: a.TastingNotes,
 		BrewRecipe: a.BrewRecipe, RestDaysHint: a.RestDaysHint, ImagePaths: a.ImagePaths,
-		IsArchived: a.IsArchived, IsActive: a.IsActive, Variants: a.Variants,
-		Available:       p.Available,
+		IsArchived: a.IsArchived, IsActive: a.IsActive, Variants: vs,
+		Available: p.Available, AvailableG: p.AvailableG,
 		DescriptionHtml: p.DescriptionHTML, DescriptionText: p.DescriptionText,
 	}
 	return out

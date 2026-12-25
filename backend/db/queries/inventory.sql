@@ -97,6 +97,19 @@ GROUP BY b.id, b.roast_date, b.created_at
 HAVING COALESCE(SUM(l.available_delta_g), 0) > 0
 ORDER BY b.roast_date, b.created_at, b.id;
 
+-- name: SellableGramsByProducts :many
+-- Sellable grams per product by the same rule as SellableBatches, with the oldest roast date that still has some.
+SELECT product_id, MIN(roast_date)::date AS roast_date, SUM(available_g)::int AS available_g
+FROM (
+    SELECT b.product_id, b.roast_date, SUM(l.available_delta_g) AS available_g
+    FROM roast_batches b
+    JOIN stock_ledger l ON l.batch_id = b.id
+    WHERE b.product_id = ANY(sqlc.arg('product_ids')::uuid[]) AND b.status = 'ROASTED' AND b.roast_date <= sqlc.arg('cutoff')::date
+    GROUP BY b.id, b.product_id, b.roast_date
+    HAVING SUM(l.available_delta_g) > 0
+) per_batch
+GROUP BY product_id;
+
 -- name: OrderOutstanding :many
 -- Grams still held by an order per batch: reserve minus release minus sold.
 SELECT l.batch_id, b.product_id, SUM(l.on_hand_delta_g - l.available_delta_g)::int AS held_g

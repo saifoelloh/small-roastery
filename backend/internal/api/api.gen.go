@@ -561,15 +561,18 @@ type ClaimState struct {
 // CourierClass defines model for CourierClass.
 type CourierClass string
 
-// CreateOrderRequest Prices, shipping cost, and discount sent by a client are ignored; the server recomputes them.
+// CreateOrderRequest Prices, shipping cost, and discount sent by a client are ignored; the server recomputes them. expected is the subtotal, discount and shipping the buyer saw (CHK-15); the storefront always sends it. When it differs from the server's computation in any way (up or down) the order is not created and the answer is 409 total_changed with the new totals. Omitting it skips the comparison. It is not part of the Idempotency-Key fingerprint, and a total_changed rejection does not consume the key.
 type CreateOrderRequest struct {
-	Address      OrderAddress   `json:"address"`
-	CaptchaToken string         `json:"captcha_token"`
-	Customer     OrderCustomer  `json:"customer"`
-	Items        []CartItem     `json:"items"`
-	Note         *string        `json:"note,omitempty"`
-	Shipping     ShippingChoice `json:"shipping"`
-	VoucherCode  *string        `json:"voucher_code,omitempty"`
+	Address      OrderAddress  `json:"address"`
+	CaptchaToken string        `json:"captcha_token"`
+	Customer     OrderCustomer `json:"customer"`
+
+	// Expected The three amounts a buyer sees before ordering (CHK-15), whole rupiah. As OrderError.totals (present on total_changed) it is what the server computes now; nothing was created. The unique code is not part of it.
+	Expected    *OrderTotals   `json:"expected,omitempty"`
+	Items       []CartItem     `json:"items"`
+	Note        *string        `json:"note,omitempty"`
+	Shipping    ShippingChoice `json:"shipping"`
+	VoucherCode *string        `json:"voucher_code,omitempty"`
 }
 
 // CreatedOrder defines model for CreatedOrder.
@@ -758,7 +761,7 @@ type OrderCustomer struct {
 	Phone string `json:"phone"`
 }
 
-// OrderError Error with optional detail for order creation. Codes: validation, captcha_failed, store_closed, daily_cap_full, out_of_stock, idempotency_conflict, voucher_invalid, shipping_unavailable, rate_limited, unique_code_exhausted.
+// OrderError Error with optional detail for order creation. Codes: validation, captcha_failed, store_closed, daily_cap_full, out_of_stock, idempotency_conflict, voucher_invalid, shipping_unavailable, rate_limited, unique_code_exhausted, total_changed (409, CHK-15).
 type OrderError struct {
 	// Code Stable machine-readable code
 	Code              string `json:"code"`
@@ -767,6 +770,9 @@ type OrderError struct {
 
 	// Shortages Present on out_of_stock
 	Shortages *[]StockShortage `json:"shortages,omitempty"`
+
+	// Totals The three amounts a buyer sees before ordering (CHK-15), whole rupiah. As OrderError.totals (present on total_changed) it is what the server computes now; nothing was created. The unique code is not part of it.
+	Totals *OrderTotals `json:"totals,omitempty"`
 
 	// VoucherReason Specific rejection reason (DSC-03)
 	VoucherReason *VoucherInvalidReason `json:"voucher_reason,omitempty"`
@@ -790,6 +796,13 @@ type OrderLookupRequest struct {
 
 // OrderStatus ORD-01
 type OrderStatus string
+
+// OrderTotals The three amounts a buyer sees before ordering (CHK-15), whole rupiah. As OrderError.totals (present on total_changed) it is what the server computes now; nothing was created. The unique code is not part of it.
+type OrderTotals struct {
+	DiscountIdr int64 `json:"discount_idr"`
+	ShippingIdr int64 `json:"shipping_idr"`
+	SubtotalIdr int64 `json:"subtotal_idr"`
+}
 
 // OrderView defines model for OrderView.
 type OrderView struct {
@@ -882,8 +895,11 @@ type ProductType string
 
 // PublicProduct defines model for PublicProduct.
 type PublicProduct struct {
-	// Available True when the product is active, not archived, and has sellable stock
-	Available  bool    `json:"available"`
+	// Available True when the product is active, not archived, and at least one active size is in_stock
+	Available bool `json:"available"`
+
+	// AvailableG Grams that can be sold now (ROASTED batches past rest_days, as createOrder enforces), capped at 5000. Above the cap the real number is not disclosed (CAT-14).
+	AvailableG int     `json:"available_g"`
 	BrewRecipe *string `json:"brew_recipe,omitempty"`
 
 	// Description Markdown (CommonMark and tables). Raw HTML is rejected with a validation error.
@@ -914,7 +930,9 @@ type PublicProduct struct {
 	// TastingNotes Required (non-blank) while is_active is true
 	TastingNotes *string     `json:"tasting_notes,omitempty"`
 	Type         ProductType `json:"type"`
-	Variants     []Variant   `json:"variants"`
+
+	// Variants The active sizes only
+	Variants []PublicVariant `json:"variants"`
 }
 
 // PublicStore defines model for PublicStore.
@@ -951,6 +969,18 @@ type PublicStore struct {
 		Min int `json:"min"`
 	} `json:"unique_code_range"`
 	WhatsappNumber string `json:"whatsapp_number"`
+}
+
+// PublicVariant defines model for PublicVariant.
+type PublicVariant struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// InStock True when the real roasted stock covers weight_g. Decided on the real stock, before available_g is capped (CAT-14).
+	InStock  bool   `json:"in_stock"`
+	IsActive bool   `json:"is_active"`
+	PriceIdr int64  `json:"price_idr"`
+	Sku      string `json:"sku"`
+	WeightG  int    `json:"weight_g"`
 }
 
 // Session defines model for Session.
@@ -1371,7 +1401,7 @@ type ListProductsParams struct {
 	// Process Exact process name (case-insensitive), see facets
 	Process *string `form:"process,omitempty" json:"process,omitempty"`
 
-	// Available When true, only products that can be bought now
+	// Available When true, only products that can be bought now (active, not archived, at least one active size in stock)
 	Available *bool `form:"available,omitempty" json:"available,omitempty"`
 
 	// Sort recommended puts buyable products first (or best matches first when q is set)

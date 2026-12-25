@@ -59,6 +59,7 @@ type Variant struct {
 	WeightG  int
 	PriceIDR int64
 	IsActive bool
+	InStock  bool // set on public views only (CAT-14)
 }
 
 type Product struct {
@@ -71,6 +72,7 @@ type Product struct {
 type PublicProduct struct {
 	Product
 	Available       bool
+	AvailableG      int    // sellable grams, capped at MaxPublicStockG (CAT-14)
 	DescriptionHTML string // Description rendered by the markdown package; never contains raw HTML
 	DescriptionText string // Description without markup, for search and meta tags
 }
@@ -81,15 +83,25 @@ type Filter struct {
 	OnlyAvailable bool
 }
 
+// MaxPublicStockG is the most grams the public API ever reports for a product (CAT-14); above it the real number stays private.
+const MaxPublicStockG = 5000
+
 // Stock is what the inventory knows about a product right now.
 type Stock struct {
 	Sellable  bool       // roasted stock that can be sold
+	SellableG int        // grams of that stock, exact (never shown to the public as is, CAT-14)
 	RoastDate *time.Time // roast date of the batch that would be shipped
 }
 
 // Availability is implemented by inventory (BE-21); until then the server wires NoStock.
 type Availability interface {
 	For(ctx context.Context, productID uuid.UUID) (Stock, error)
+}
+
+// BatchAvailability answers for many products in one query; the catalog prefers it over Availability.For.
+// Products without sellable stock may be absent from the result.
+type BatchAvailability interface {
+	ForProducts(ctx context.Context, productIDs []uuid.UUID) (map[uuid.UUID]Stock, error)
 }
 
 // NoStock reports every product as out of stock.

@@ -246,7 +246,7 @@ func TestPublicCatalog(t *testing.T) {
 		stock := fakeStock{}
 		s, _ := setup(t, stock)
 		p := mustCreate(t, s, fields("fresh"))
-		stock[p.ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
+		stock[p.ID] = catalog.Stock{Sellable: true, SellableG: 1000, RoastDate: &roast}
 		got, err := s.PublicGet(ctx, "fresh")
 		if err != nil || !got.Available {
 			t.Fatalf("got = %+v, %v", got, err)
@@ -259,7 +259,7 @@ func TestPublicCatalog(t *testing.T) {
 		f := fields("past")
 		f.IsArchived = true
 		p := mustCreate(t, s, f)
-		stock[p.ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
+		stock[p.ID] = catalog.Stock{Sellable: true, SellableG: 1000, RoastDate: &roast}
 		got, err := s.PublicGet(ctx, "past")
 		if err != nil || got.Available || !got.IsArchived {
 			t.Fatalf("got = %+v, %v", got, err)
@@ -280,7 +280,7 @@ func TestPublicCatalog(t *testing.T) {
 		f := fields("hidden")
 		f.IsActive = false
 		p := mustCreate(t, s, f)
-		stock[p.ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
+		stock[p.ID] = catalog.Stock{Sellable: true, SellableG: 1000, RoastDate: &roast}
 		if list, _ := s.PublicList(ctx, catalog.Filter{}); len(list) != 0 {
 			t.Fatalf("inactive product in public list: %+v", list)
 		}
@@ -300,7 +300,7 @@ func TestPublicCatalog(t *testing.T) {
 		fb.Type, fb.Series = "ESPRESSO", "LIMITED"
 		a := mustCreate(t, s, fa)
 		mustCreate(t, s, fb)
-		stock[a.ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
+		stock[a.ID] = catalog.Stock{Sellable: true, SellableG: 1000, RoastDate: &roast}
 
 		slugs := func(f catalog.Filter) []string {
 			list, err := s.PublicList(ctx, f)
@@ -347,8 +347,8 @@ func TestPublicCatalog(t *testing.T) {
 		newSoldOut := mk("new-sold-out", false)
 		_ = newSoldOut
 		availNew := mk("avail-new", false)
-		stock[availOld.ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
-		stock[availNew.ID] = catalog.Stock{Sellable: true, RoastDate: &roast}
+		stock[availOld.ID] = catalog.Stock{Sellable: true, SellableG: 1000, RoastDate: &roast}
+		stock[availNew.ID] = catalog.Stock{Sellable: true, SellableG: 1000, RoastDate: &roast}
 
 		list, err := s.PublicList(ctx, catalog.Filter{})
 		if err != nil {

@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"smallroastery/internal/captcha"
+	"smallroastery/internal/catalog"
 	"smallroastery/internal/clock"
 	"smallroastery/internal/dbgen"
 	"smallroastery/internal/discount"
@@ -235,7 +236,16 @@ func (s *Service) place(ctx context.Context, p plan) (placed, error) {
 		voucherID = pgtype.UUID{Bytes: res.VoucherID, Valid: true}
 	}
 
-	// Step 6: price, then insert with the unique code.
+	// Step 6: the buyer must have seen these amounts (CHK-15). Returning rolls the transaction back, so the quota
+	// slot, stock, voucher use and the idempotency lock are released untouched.
+	if e := p.n.in.Expected; e != nil && (e.SubtotalIDR != subtotal || e.DiscountIDR != disc || e.ShippingIDR != p.rate.CostIDR) {
+		return placed{}, &Failure{
+			Kind: ErrTotalChanged, Message: "total pesanan berubah, mohon periksa dan setujui lagi",
+			Totals: &Totals{SubtotalIDR: subtotal, DiscountIDR: disc, ShippingIDR: p.rate.CostIDR},
+		}
+	}
+
+	// Price, then insert with the unique code.
 	b, err := pricing.ComputeBreakdown(subtotal, disc, p.rate.CostIDR, 0)
 	if err != nil {
 		return placed{}, fmt.Errorf("checkout: price: %w", err)
@@ -429,7 +439,8 @@ func outOfStock(lines []line, e *inventory.InsufficientError) error {
 		}
 		f.Shortages = append(f.Shortages, Shortage{
 			ProductID: l.row.ProductID, VariantID: l.item.VariantID, ProductName: l.row.ProductName, WeightG: int(l.row.WeightG),
-			RequestedQty: l.item.Qty, AvailableQty: sh.AvailableG / int(l.row.WeightG),
+			// Capped like available_g (CAT-14): an oversized order must not reveal the exact stock.
+			RequestedQty: l.item.Qty, AvailableQty: min(sh.AvailableG, catalog.MaxPublicStockG) / int(l.row.WeightG),
 		})
 	}
 	return f

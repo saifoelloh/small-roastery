@@ -146,21 +146,31 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, orderID uuid.UUID, kind
 	return nil
 }
 
-// For reports whether a product has sellable roasted stock and the roast date of the batch that would ship.
+// For reports whether a product has sellable roasted stock, how much, and the roast date of the batch that would ship.
 func (s *Service) For(ctx context.Context, productID uuid.UUID) (catalog.Stock, error) {
+	m, err := s.ForProducts(ctx, []uuid.UUID{productID})
+	return m[productID], err
+}
+
+// ForProducts is For for many products in one query. Products without sellable stock are absent from the result.
+func (s *Service) ForProducts(ctx context.Context, productIDs []uuid.UUID) (map[uuid.UUID]catalog.Stock, error) {
+	out := make(map[uuid.UUID]catalog.Stock, len(productIDs))
+	if len(productIDs) == 0 {
+		return out, nil
+	}
 	cutoff, err := s.restCutoff(ctx)
 	if err != nil {
-		return catalog.Stock{}, err
+		return nil, err
 	}
-	rows, err := s.q.SellableBatches(ctx, dbgen.SellableBatchesParams{ProductID: productID, Column2: pgtype.Date{Time: cutoff, Valid: true}})
+	rows, err := s.q.SellableGramsByProducts(ctx, dbgen.SellableGramsByProductsParams{ProductIds: productIDs, Cutoff: pgtype.Date{Time: cutoff, Valid: true}})
 	if err != nil {
-		return catalog.Stock{}, fmt.Errorf("sellable batches: %w", err)
+		return nil, fmt.Errorf("sellable grams: %w", err)
 	}
-	if len(rows) == 0 {
-		return catalog.Stock{}, nil
+	for _, r := range rows {
+		d := r.RoastDate.Time
+		out[r.ProductID] = catalog.Stock{Sellable: true, SellableG: int(r.AvailableG), RoastDate: &d}
 	}
-	d := rows[0].RoastDate.Time
-	return catalog.Stock{Sellable: true, RoastDate: &d}, nil
+	return out, nil
 }
 
 // Report lists green remaining per lot and roasted stock per ROASTED batch (INV-13).

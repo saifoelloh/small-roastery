@@ -191,7 +191,7 @@ func TestPublicCatalogHTTP(t *testing.T) {
 	t.Run("[CAT-04] product page shows availability and no roast date; archived is never available", func(t *testing.T) {
 		c := newCatEnv(t)
 		p := c.create(t, productBody)
-		c.stock[uuid.MustParse(p.ID)] = catalog.Stock{Sellable: true, RoastDate: &roast}
+		c.stock[uuid.MustParse(p.ID)] = catalog.Stock{Sellable: true, SellableG: 1000, RoastDate: &roast}
 
 		rec := c.do("GET", "/api/products/guji", "", nil, nil)
 		if got := decode[prod](t, rec); !got.Available || strings.Contains(rec.Body.String(), "roast_date") {
@@ -208,7 +208,7 @@ func TestPublicCatalogHTTP(t *testing.T) {
 		legacy := strings.Replace(productBody, `"tasting_notes"`, `"roast_level":"Light","tasting_notes"`, 1)
 		created := decode[map[string]any](t, c.admin("POST", "/api/admin/products", legacy))
 		p := c.create(t, strings.Replace(productBody, `"guji"`, `"second"`, 1))
-		c.stock[uuid.MustParse(p.ID)] = catalog.Stock{Sellable: true, RoastDate: &roast}
+		c.stock[uuid.MustParse(p.ID)] = catalog.Stock{Sellable: true, SellableG: 1000, RoastDate: &roast}
 
 		list := decode[struct{ Items []map[string]any }](t, c.do("GET", "/api/products", "", nil, nil)).Items
 		facets := decode[struct{ Facets map[string]any }](t, c.do("GET", "/api/products", "", nil, nil)).Facets
@@ -246,7 +246,7 @@ func TestPublicCatalogHTTP(t *testing.T) {
 		c := newCatEnv(t)
 		a := c.create(t, productBody)
 		c.create(t, strings.NewReplacer(`"guji"`, `"espresso"`, `"FILTER"`, `"ESPRESSO"`, `"DAILY"`, `"LIMITED"`).Replace(productBody))
-		c.stock[uuid.MustParse(a.ID)] = catalog.Stock{Sellable: true, RoastDate: &roast}
+		c.stock[uuid.MustParse(a.ID)] = catalog.Stock{Sellable: true, SellableG: 1000, RoastDate: &roast}
 
 		count := func(q string) int {
 			rec := c.do("GET", "/api/products"+q, "", nil, nil)

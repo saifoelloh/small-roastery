@@ -685,6 +685,51 @@ func (q *Queries) SellableBatches(ctx context.Context, arg SellableBatchesParams
 	return items, nil
 }
 
+const sellableGramsByProducts = `-- name: SellableGramsByProducts :many
+SELECT product_id, MIN(roast_date)::date AS roast_date, SUM(available_g)::int AS available_g
+FROM (
+    SELECT b.product_id, b.roast_date, SUM(l.available_delta_g) AS available_g
+    FROM roast_batches b
+    JOIN stock_ledger l ON l.batch_id = b.id
+    WHERE b.product_id = ANY($1::uuid[]) AND b.status = 'ROASTED' AND b.roast_date <= $2::date
+    GROUP BY b.id, b.product_id, b.roast_date
+    HAVING SUM(l.available_delta_g) > 0
+) per_batch
+GROUP BY product_id
+`
+
+type SellableGramsByProductsParams struct {
+	ProductIds []uuid.UUID
+	Cutoff     pgtype.Date
+}
+
+type SellableGramsByProductsRow struct {
+	ProductID  uuid.UUID
+	RoastDate  pgtype.Date
+	AvailableG int32
+}
+
+// Sellable grams per product by the same rule as SellableBatches, with the oldest roast date that still has some.
+func (q *Queries) SellableGramsByProducts(ctx context.Context, arg SellableGramsByProductsParams) ([]SellableGramsByProductsRow, error) {
+	rows, err := q.db.Query(ctx, sellableGramsByProducts, arg.ProductIds, arg.Cutoff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SellableGramsByProductsRow
+	for rows.Next() {
+		var i SellableGramsByProductsRow
+		if err := rows.Scan(&i.ProductID, &i.RoastDate, &i.AvailableG); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateLot = `-- name: UpdateLot :exec
 UPDATE green_lots SET supplier = $2, weight_g = $3, price_per_kg_idr = $4, received_at = $5, note = $6 WHERE id = $1
 `

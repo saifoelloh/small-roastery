@@ -1271,7 +1271,7 @@ paths:
             maxLength: 60
         - name: available
           in: query
-          description: When true, only products that can be bought now
+          description: When true, only products that can be bought now (active, not archived, at least one active size in stock)
           schema:
             type: boolean
         - name: sort
@@ -1541,12 +1541,29 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/Variant"
+    PublicVariant:
+      allOf:
+        - $ref: "#/components/schemas/Variant"
+        - type: object
+          required: [in_stock]
+          properties:
+            in_stock:
+              type: boolean
+              description: True when the real roasted stock covers weight_g. Decided on the real stock, before available_g is capped (CAT-14).
     PublicProduct:
       allOf:
-        - $ref: "#/components/schemas/AdminProduct"
+        - $ref: "#/components/schemas/ProductFields"
         - type: object
-          required: [available, description_html, description_text]
+          required: [id, variants, available, available_g, description_html, description_text]
           properties:
+            id:
+              type: string
+              format: uuid
+            variants:
+              type: array
+              description: The active sizes only
+              items:
+                $ref: "#/components/schemas/PublicVariant"
             description_html:
               type: string
               description: The description rendered to HTML by the server; safe to insert as is
@@ -1555,7 +1572,12 @@ components:
               description: The description without markup, for meta tags and search
             available:
               type: boolean
-              description: True when the product is active, not archived, and has sellable stock
+              description: True when the product is active, not archived, and at least one active size is in_stock
+            available_g:
+              type: integer
+              minimum: 0
+              maximum: 5000
+              description: Grams that can be sold now (ROASTED batches past rest_days, as createOrder enforces), capped at 5000. Above the cap the real number is not disclosed (CAT-14).
     FacetValue:
       type: object
       required: [value, count]
@@ -1708,10 +1730,32 @@ components:
               $ref: '#/components/schemas/StockShortage'
           voucher_reason:
             $ref: '#/components/schemas/VoucherInvalidReason'
+          totals:
+            $ref: '#/components/schemas/OrderTotals'
           retry_after_seconds:
             type: integer
             minimum: 0
-      description: 'Error with optional detail for order creation. Codes: validation, captcha_failed, store_closed, daily_cap_full, out_of_stock, idempotency_conflict, voucher_invalid, shipping_unavailable, rate_limited, unique_code_exhausted.'
+      description: 'Error with optional detail for order creation. Codes: validation, captcha_failed, store_closed, daily_cap_full, out_of_stock, idempotency_conflict, voucher_invalid, shipping_unavailable, rate_limited, unique_code_exhausted, total_changed (409, CHK-15).'
+    OrderTotals:
+      type: object
+      description: The three amounts a buyer sees before ordering (CHK-15), whole rupiah. As OrderError.totals (present on total_changed) it is what the server computes now; nothing was created. The unique code is not part of it.
+      required: [subtotal_idr, discount_idr, shipping_idr]
+      properties:
+        subtotal_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        discount_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
+        shipping_idr:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000
     StockShortage:
       type: object
       properties:
@@ -2417,13 +2461,15 @@ components:
           type: string
           minLength: 1
           maxLength: 2048
+        expected:
+          $ref: '#/components/schemas/OrderTotals'
       required:
       - items
       - customer
       - address
       - shipping
       - captcha_token
-      description: Prices, shipping cost, and discount sent by a client are ignored; the server recomputes them.
+      description: Prices, shipping cost, and discount sent by a client are ignored; the server recomputes them. expected is the subtotal, discount and shipping the buyer saw (CHK-15); the storefront always sends it. When it differs from the server's computation in any way (up or down) the order is not created and the answer is 409 total_changed with the new totals. Omitting it skips the comparison. It is not part of the Idempotency-Key fingerprint, and a total_changed rejection does not consume the key.
     CreatedOrder:
       type: object
       properties:

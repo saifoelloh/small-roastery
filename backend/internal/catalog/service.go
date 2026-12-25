@@ -174,8 +174,12 @@ func (s *Service) PublicList(ctx context.Context, f Filter) ([]PublicProduct, er
 		return nil, err
 	}
 	out := make([]PublicProduct, 0, len(ps))
+	stocks, err := s.stocks(ctx, ps)
+	if err != nil {
+		return nil, err
+	}
 	for _, p := range ps {
-		pp, err := s.present(ctx, p)
+		pp, err := present(p, stocks[p.ID])
 		if err != nil {
 			return nil, err
 		}
@@ -211,23 +215,53 @@ func (s *Service) PublicGet(ctx context.Context, slug string) (PublicProduct, er
 	if err != nil {
 		return PublicProduct{}, err
 	}
-	return s.present(ctx, ps[0])
+	stocks, err := s.stocks(ctx, ps)
+	if err != nil {
+		return PublicProduct{}, err
+	}
+	return present(ps[0], stocks[ps[0].ID])
 }
 
-func (s *Service) present(ctx context.Context, p Product) (PublicProduct, error) {
-	st, err := s.stock.For(ctx, p.ID)
-	if err != nil {
-		return PublicProduct{}, fmt.Errorf("availability of %s: %w", p.Slug, err)
+// stocks asks inventory once for all products (no query per product).
+func (s *Service) stocks(ctx context.Context, ps []Product) (map[uuid.UUID]Stock, error) {
+	ids := make([]uuid.UUID, len(ps))
+	for i, p := range ps {
+		ids[i] = p.ID
 	}
+	if b, ok := s.stock.(BatchAvailability); ok {
+		m, err := b.ForProducts(ctx, ids)
+		if err != nil {
+			return nil, fmt.Errorf("availability: %w", err)
+		}
+		return m, nil
+	}
+	m := make(map[uuid.UUID]Stock, len(ids))
+	for _, id := range ids {
+		st, err := s.stock.For(ctx, id)
+		if err != nil {
+			return nil, fmt.Errorf("availability of %s: %w", id, err)
+		}
+		m[id] = st
+	}
+	return m, nil
+}
+
+// present adds what the public may know about stock (CAT-14): per size whether the real stock covers it, and the
+// sellable grams capped at MaxPublicStockG.
+func present(p Product, st Stock) (PublicProduct, error) {
 	html, err := markdown.Render(p.Description)
 	if err != nil {
 		return PublicProduct{}, fmt.Errorf("render description of %s: %w", p.Slug, err)
 	}
-	pp := PublicProduct{
-		Product: p, Available: p.IsActive && !p.IsArchived && st.Sellable,
-		DescriptionHTML: html, DescriptionText: markdown.PlainText(p.Description),
+	anySize := false
+	for i := range p.Variants {
+		p.Variants[i].InStock = st.SellableG >= p.Variants[i].WeightG
+		anySize = anySize || p.Variants[i].InStock
 	}
-	return pp, nil
+	return PublicProduct{
+		Product: p, Available: p.IsActive && !p.IsArchived && anySize, AvailableG: min(st.SellableG, MaxPublicStockG),
+		DescriptionHTML: html, DescriptionText: markdown.PlainText(p.Description),
+	}, nil
 }
 
 var jakarta = mustLocation("Asia/Jakarta")

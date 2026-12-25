@@ -82,9 +82,13 @@ func (s *Service) Search(ctx context.Context, q Query) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	stocks, err := s.stocks(ctx, ps)
+	if err != nil {
+		return Result{}, err
+	}
 	all := make([]candidate, 0, len(ps))
 	for i, p := range ps {
-		pp, err := s.present(ctx, p)
+		pp, err := present(p, stocks[p.ID])
 		if err != nil {
 			return Result{}, err
 		}

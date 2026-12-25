@@ -804,13 +804,23 @@ export interface components {
             id: string;
             variants: components["schemas"]["Variant"][];
         };
-        PublicProduct: components["schemas"]["AdminProduct"] & {
+        PublicVariant: components["schemas"]["Variant"] & {
+            /** @description True when the real roasted stock covers weight_g. Decided on the real stock, before available_g is capped (CAT-14). */
+            in_stock: boolean;
+        };
+        PublicProduct: components["schemas"]["ProductFields"] & {
+            /** Format: uuid */
+            id: string;
+            /** @description The active sizes only */
+            variants: components["schemas"]["PublicVariant"][];
             /** @description The description rendered to HTML by the server; safe to insert as is */
             description_html: string;
             /** @description The description without markup, for meta tags and search */
             description_text: string;
-            /** @description True when the product is active, not archived, and has sellable stock */
+            /** @description True when the product is active, not archived, and at least one active size is in_stock */
             available: boolean;
+            /** @description Grams that can be sold now (ROASTED batches past rest_days, as createOrder enforces), capped at 5000. Above the cap the real number is not disclosed (CAT-14). */
+            available_g: number;
         };
         FacetValue: {
             value: string;
@@ -873,12 +883,22 @@ export interface components {
         OptionalNote: {
             note?: string;
         };
-        /** @description Error with optional detail for order creation. Codes: validation, captcha_failed, store_closed, daily_cap_full, out_of_stock, idempotency_conflict, voucher_invalid, shipping_unavailable, rate_limited, unique_code_exhausted. */
+        /** @description Error with optional detail for order creation. Codes: validation, captcha_failed, store_closed, daily_cap_full, out_of_stock, idempotency_conflict, voucher_invalid, shipping_unavailable, rate_limited, unique_code_exhausted, total_changed (409, CHK-15). */
         OrderError: components["schemas"]["Error"] & {
             /** @description Present on out_of_stock */
             shortages?: components["schemas"]["StockShortage"][];
             voucher_reason?: components["schemas"]["VoucherInvalidReason"];
+            totals?: components["schemas"]["OrderTotals"];
             retry_after_seconds?: number;
+        };
+        /** @description The three amounts a buyer sees before ordering (CHK-15), whole rupiah. As OrderError.totals (present on total_changed) it is what the server computes now; nothing was created. The unique code is not part of it. */
+        OrderTotals: {
+            /** Format: int64 */
+            subtotal_idr: number;
+            /** Format: int64 */
+            discount_idr: number;
+            /** Format: int64 */
+            shipping_idr: number;
         };
         StockShortage: {
             /** Format: uuid */
@@ -1137,7 +1157,7 @@ export interface components {
             service: string;
             class: components["schemas"]["CourierClass"];
         };
-        /** @description Prices, shipping cost, and discount sent by a client are ignored; the server recomputes them. */
+        /** @description Prices, shipping cost, and discount sent by a client are ignored; the server recomputes them. expected is the subtotal, discount and shipping the buyer saw (CHK-15); the storefront always sends it. When it differs from the server's computation in any way (up or down) the order is not created and the answer is 409 total_changed with the new totals. Omitting it skips the comparison. It is not part of the Idempotency-Key fingerprint, and a total_changed rejection does not consume the key. */
         CreateOrderRequest: {
             items: components["schemas"]["CartItem"][];
             customer: components["schemas"]["OrderCustomer"];
@@ -1146,6 +1166,7 @@ export interface components {
             voucher_code?: string;
             note?: string;
             captcha_token: string;
+            expected?: components["schemas"]["OrderTotals"];
         };
         CreatedOrder: {
             tracking_token: string;
@@ -2925,7 +2946,7 @@ export interface operations {
                 series?: components["schemas"]["ProductSeries"];
                 /** @description Exact process name (case-insensitive), see facets */
                 process?: string;
-                /** @description When true, only products that can be bought now */
+                /** @description When true, only products that can be bought now (active, not archived, at least one active size in stock) */
                 available?: boolean;
                 /** @description recommended puts buyable products first (or best matches first when q is set) */
                 sort?: "recommended" | "newest" | "price_asc" | "price_desc" | "name";

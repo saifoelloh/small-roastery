@@ -38,6 +38,9 @@ func (s *server) CreateOrder(ctx context.Context, req api.CreateOrderRequestObje
 	if b.Note != nil {
 		in.Note = *b.Note
 	}
+	if b.Expected != nil {
+		in.Expected = &checkout.Totals{SubtotalIDR: b.Expected.SubtotalIdr, DiscountIDR: b.Expected.DiscountIdr, ShippingIDR: b.Expected.ShippingIdr}
+	}
 
 	res, err := s.deps.Checkout.Create(ctx, in)
 	var failure *checkout.Failure
@@ -91,6 +94,9 @@ func orderFailure(f *checkout.Failure) (api.CreateOrderResponseObject, bool) {
 		r := api.VoucherInvalidReason(f.VoucherReason)
 		e.VoucherReason = &r
 	}
+	if f.Totals != nil {
+		e.Totals = &api.OrderTotals{SubtotalIdr: f.Totals.SubtotalIDR, DiscountIdr: f.Totals.DiscountIDR, ShippingIdr: f.Totals.ShippingIDR}
+	}
 	switch {
 	case errors.Is(f, checkout.ErrValidation):
 		return api.CreateOrder400JSONResponse{OrderErrorJSONResponse: api.OrderErrorJSONResponse(e)}, true
@@ -100,7 +106,7 @@ func orderFailure(f *checkout.Failure) (api.CreateOrderResponseObject, bool) {
 		return api.CreateOrder422JSONResponse(e), true
 	case errors.Is(f, checkout.ErrUniqueCodeExhausted):
 		return api.CreateOrder503JSONResponse(e), true
-	case errors.Is(f, checkout.ErrStoreClosed), errors.Is(f, checkout.ErrDailyCapFull), errors.Is(f, checkout.ErrOutOfStock), errors.Is(f, checkout.ErrIdempotencyConflict):
+	case errors.Is(f, checkout.ErrStoreClosed), errors.Is(f, checkout.ErrDailyCapFull), errors.Is(f, checkout.ErrOutOfStock), errors.Is(f, checkout.ErrIdempotencyConflict), errors.Is(f, checkout.ErrTotalChanged):
 		return api.CreateOrder409JSONResponse(e), true
 	}
 	return nil, false

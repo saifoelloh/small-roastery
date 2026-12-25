@@ -35,6 +35,7 @@ type Service struct {
 }
 
 var _ catalog.Availability = (*Service)(nil)
+var _ catalog.BatchAvailability = (*Service)(nil)
 
 func New(pool *pgxpool.Pool, clk clock.Clock, cfg Config) *Service {
 	return &Service{pool: pool, q: dbgen.New(pool), clk: clk, cfg: cfg}
