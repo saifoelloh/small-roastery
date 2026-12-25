@@ -20,12 +20,14 @@ import {
   keyHolder,
   preselectRate,
   rateKey,
+  shortageQty,
   validate,
   waitParts,
   type FieldErrors,
   type OrderFailure,
   type PublicStore,
   type ShippingArea,
+  type Totals,
   type Values,
 } from "@/lib/checkout";
 import type { Dict } from "@/lib/i18n/dict";
@@ -33,8 +35,10 @@ import { fmt, localePath, plural, type Locale } from "@/lib/i18n";
 import { AreaSearch } from "./area-search";
 import { ShippingOptions, type RatesState } from "./shipping-options";
 import { OrderSummary, type VoucherState } from "./summary";
+import { TotalChanged } from "./total-changed";
 import { Section, TextField, labelCls } from "./ui";
 import { useCart } from "../use-cart";
+import { useCartCheck } from "../use-cart-check";
 
 const EMPTY: Values = { name: "", phone: "", email: "", address: "", postal: "", note: "" };
 const pinBtn = "inline-flex min-h-11 items-center rounded-lg border border-sand bg-white px-4 text-sm font-medium text-bean hover:border-bean disabled:opacity-60";
@@ -46,6 +50,7 @@ const PinMap = dynamic(() => import("./pin-map"), { ssr: false, loading: () => <
 export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] }) {
   const router = useRouter();
   const { items, ready } = useCart();
+  const check = useCartCheck(items, ready, false);
   const [restored] = useState(loadDraft);
   const [store, setStore] = useState<PublicStore | null>(null);
   const [values, setValues] = useState<Values>(restored?.values ?? EMPTY);
@@ -66,9 +71,15 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   const [waitUntil, setWaitUntil] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   const [summaryTick, setSummaryTick] = useState(0);
+  // The totals the server computed when they differed from what the buyer saw, waiting for an explicit OK (CHK-15).
+  const [pending, setPending] = useState<{ seen: Totals; fresh: Totals } | null>(null);
+  const [panelTick, setPanelTick] = useState(0);
+  // Units left per cart line, as the server last reported them (CHK-14).
+  const [short, setShort] = useState<Record<string, number>>({});
   const inFlight = useRef(false);
   const key = useRef<ReturnType<typeof keyHolder>>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   // A location answer that arrives after the area changed belongs to the old area and is dropped (SHP-10).
   const geoRun = useRef(0);
   // The courier the buyer chose themselves; an automatic pick is not kept (CHK-12).
@@ -129,6 +140,18 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   useEffect(() => {
     if (summaryTick > 0) summaryRef.current?.focus();
   }, [summaryTick]);
+
+  useEffect(() => {
+    if (panelTick > 0) panelRef.current?.focus();
+  }, [panelTick]);
+
+  // Another tab changed the cart: what the server said about the old lines no longer applies.
+  useEffect(() => {
+    queueMicrotask(() => {
+      setPending(null);
+      setShort({});
+    });
+  }, [itemsKey]);
 
   const rate = rates.status === "ok" ? (rates.rates.find((r) => rateKey(r) === selected) ?? null) : null;
   const shippingCost = rate?.cost_idr ?? null;
@@ -211,6 +234,20 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
   };
 
   const sub = subtotal(items);
+  // What the buyer sees now (CHK-15): the server's new amounts while they wait for an OK, else what the form shows.
+  const onScreen: Totals = { subtotal_idr: sub, discount_idr: voucher?.status === "valid" ? voucher.discount : 0, shipping_idr: shippingCost ?? 0 };
+  const shown = pending?.fresh ?? onScreen;
+  // Lines that cannot be ordered: found on opening or on a re-check, or too big on their own according to the server.
+  // The server rates each line against the whole stock, so lines that only run short together come from the re-check.
+  const left: Record<string, number> = {
+    ...Object.fromEntries(items.filter((i) => short[i.variantId] < i.qty).map((i) => [i.variantId, short[i.variantId]])),
+    ...check.excess,
+  };
+  const notes: Record<string, string> = Object.fromEntries([
+    ...items.filter((i) => left[i.variantId] !== undefined).map((i) => [i.variantId, left[i.variantId] > 0 ? fmt(t.rowOver, { n: left[i.variantId] }) : t.rowNone]),
+    ...items.filter((i) => check.issues[i.variantId]).map((i) => [i.variantId, check.issues[i.variantId] === "soldout" ? t.rowNone : t.rowGone]),
+  ]);
+  const overStock = Object.keys(notes).length > 0;
   const closed = store?.store_open === false;
   const capFull = store?.daily_cap_full === true;
   const announcement = announcementFor(store, lang);
@@ -222,11 +259,15 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
       ? t.capFullTitle
       : manual
         ? t.reasonManual
-        : !captcha
-          ? t.reasonCaptcha
-          : waiting
-            ? fmt(t.reasonWait, { wait: waitText(Math.ceil(((waitUntil ?? 0) - now) / 1000)) })
-            : null;
+        : check.checking
+          ? t.reasonChecking
+          : overStock
+            ? t.reasonStock
+            : !captcha
+              ? t.reasonCaptcha
+              : waiting
+                ? fmt(t.reasonWait, { wait: waitText(Math.ceil(((waitUntil ?? 0) - now) / 1000)) })
+                : null;
   const blocked = busy || disabledReason !== null;
 
   function waitText(seconds: number): string {
@@ -236,7 +277,10 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
 
   function applyVoucher() {
     const code = voucherInput.trim();
-    if (code) checkVoucher(code);
+    if (code) {
+      setPending(null);
+      checkVoucher(code);
+    }
   }
 
   /** Anything the buyer does to the pin also drops a location answer still on its way. */
@@ -299,7 +343,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
     setFailure(null);
     key.current ??= keyHolder();
     const code = voucherInput.trim() || null;
-    const outcome = await createOrder(key.current.current(), buildOrderRequest({ items, values: form, areaId: area.id, rate, coords, voucher: code, captchaToken: captcha }));
+    const outcome = await createOrder(key.current.current(), buildOrderRequest({ items, values: form, areaId: area.id, rate, coords, voucher: code, captchaToken: captcha, expected: shown }));
     if (outcome.ok) {
       clearDraft();
       setDone(true);
@@ -309,7 +353,21 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
     }
     inFlight.current = false;
     setBusy(false);
-    fail(outcome.failure);
+    const f = outcome.failure;
+    if (f.code === "total_changed" && f.totals) {
+      // Nothing was created. The captcha token was used up by this try, so it has to be given again.
+      setPending({ seen: shown, fresh: f.totals });
+      setCaptcha(null);
+      if (code) setVoucher({ code, status: "valid", discount: f.totals.discount_idr });
+      setPanelTick((n) => n + 1);
+      check.recheck(true); // so the summary lines show the prices the new total is built on
+      return;
+    }
+    if (f.code === "out_of_stock") {
+      setShort(shortageQty(f.shortages));
+      check.recheck(false);
+    }
+    fail(f);
   }
 
   const fieldErrorList = FIELD_ORDER.filter((k) => errors[k]).map((k) => ({ k, text: fieldMessage(k) ?? "" }));
@@ -384,6 +442,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
               t={t}
               area={area}
               onPick={(a) => {
+                setPending(null);
                 setArea(a);
                 choosePin(null); // the pin was set for the previous area (SHP-10)
                 setSelected(null);
@@ -439,6 +498,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
               state={rates}
               selected={selected}
               onSelect={(k) => {
+                setPending(null);
                 picked.current = k;
                 setSelected(k);
                 setErrors((prev) => ({ ...prev, shipping: undefined }));
@@ -463,18 +523,21 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
             t={t}
             items={items}
             store={store}
-            subtotal={sub}
-            shipping={shippingCost}
+            subtotal={shown.subtotal_idr}
+            shipping={pending ? shown.shipping_idr : shippingCost}
             voucher={voucher}
+            notes={notes}
             voucherInput={voucherInput}
             onVoucherInput={(v) => {
               voucherAc.current?.abort();
+              setPending(null);
               setVoucherInput(v);
               setVoucher(null);
             }}
             onApply={applyVoucher}
             onRemove={() => {
               voucherAc.current?.abort();
+              setPending(null);
               setVoucher(null);
               setVoucherInput("");
             }}
@@ -482,6 +545,7 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
         </div>
 
         <div className="space-y-5 lg:col-start-1 lg:row-start-2">
+          {pending && <TotalChanged lang={lang} t={t} seen={pending.seen} fresh={pending.fresh} voucherCode={voucherInput.trim() || null} panelRef={panelRef} />}
           <div className="space-y-2 border-t border-sand pt-6">
             <p id="captcha-label" className={labelCls}>{t.captchaLabel}</p>
             <div role="group" aria-labelledby="captcha-label" className="space-y-2">
@@ -501,9 +565,14 @@ export function CheckoutView({ lang, t }: { lang: Locale; t: Dict["checkout"] })
             aria-describedby={disabledReason ? "submit-reason" : undefined}
             className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-bean px-6 font-medium text-cream hover:bg-clay-dark disabled:cursor-not-allowed disabled:bg-sand disabled:text-bean disabled:hover:bg-sand"
           >
-            {busy ? t.submitting : t.submit}
+            {busy ? t.submitting : pending ? t.approve : t.submit}
           </button>
           <p id="submit-reason" role="status" className="text-sm text-muted empty:hidden">{busy ? null : disabledReason}</p>
+          {overStock && !busy && (
+            <Link href={localePath(lang, "/cart")} className="inline-flex min-h-11 items-center font-medium text-bean underline hover:text-clay">
+              {t.shortageFix}
+            </Link>
+          )}
         </div>
       </form>
     </>

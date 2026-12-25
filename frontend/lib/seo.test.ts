@@ -46,6 +46,13 @@ describe("[CAT-11] productJsonLd", () => {
     expect(avail(product({ available: false, is_archived: true }))).toBe("https://schema.org/Discontinued");
   });
 
+  it("[CAT-14] a size without enough stock is not advertised as in stock", () => {
+    const p = product();
+    p.variants[1].in_stock = false;
+    const offers = (productJsonLd(p, base, "en") as any).hasVariant.map((v: any) => v.offers.availability);
+    expect(offers).toEqual(["https://schema.org/InStock", "https://schema.org/OutOfStock"]);
+  });
+
   it("[CAT-06] carries origin, process, and tasting notes as properties, omits what is empty, and never a roast level", () => {
     const ld = productJsonLd(product(), base, "en") as any;
     expect(ld.additionalProperty).toEqual([

@@ -39,7 +39,7 @@ async function Product({ params }: { params: Params }) {
   const product = await getProduct(slug);
   if (!product) notFound();
   const variants = product.variants.filter((v) => v.is_active);
-  const blocked = product.is_archived ? "archived" : !product.available ? "soldOut" : variants.length === 0 ? "noSize" : null;
+  const blocked = product.is_archived ? "archived" : variants.length === 0 ? "noSize" : !product.available ? "soldOut" : null;
   const details = [
     [t.product.origin, product.origin],
     [t.product.process, product.process],
@@ -113,7 +113,8 @@ async function Product({ params }: { params: Params }) {
             slug={product.slug}
             name={product.name}
             image={product.image_paths?.[0]}
-            variants={variants.map(({ id, weight_g, price_idr }) => ({ id, weight_g, price_idr }))}
+            variants={variants.map(({ id, weight_g, price_idr, in_stock }) => ({ id, weight_g, price_idr, in_stock }))}
+            availableG={product.available_g}
             blocked={blocked}
             sizesLabel={t.product.sizes}
           />

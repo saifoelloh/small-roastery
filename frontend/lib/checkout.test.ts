@@ -84,13 +84,16 @@ describe("[CHK-02] field validation mirrors the order contract", () => {
 });
 
 describe("[CHK-04] the order request carries no client-side pricing", () => {
-  const base = { items: [item()], values: good, areaId: "AREA-1", rate, coords: { lat: -6.3, lng: 106.8 }, voucher: null, captchaToken: FAKE_CAPTCHA_TOKEN };
+  const base = { items: [item()], values: good, areaId: "AREA-1", rate, coords: { lat: -6.3, lng: 106.8 }, voucher: null, captchaToken: FAKE_CAPTCHA_TOKEN, expected: { subtotal_idr: 380000, discount_idr: 0, shipping_idr: 12000 } };
   it("sends variant ids and quantities only, with trimmed customer data", () => {
     const req = buildOrderRequest({ ...base, values: { ...good, name: "  Budi  ", email: " budi@example.com " } });
     expect(req.items).toEqual([{ variant_id: "v-1", qty: 2 }]);
     expect(req.customer).toEqual({ name: "Budi", phone: "081234567890", email: "budi@example.com" });
     expect(req.captcha_token).toBe("dev-ok");
-    const json = JSON.stringify(req);
+    // `expected` is what the buyer saw, only compared by the server (CHK-15); nothing else may carry money.
+    const { expected, ...rest } = req;
+    expect(expected).toEqual({ subtotal_idr: 380000, discount_idr: 0, shipping_idr: 12000 });
+    const json = JSON.stringify(rest);
     for (const k of ["price", "cost", "total", "discount", "unit_price"]) expect(json, k).not.toContain(k);
   });
   it("[E-10] cart prices never leave the browser, even when they are large or odd", () => {

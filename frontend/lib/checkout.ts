@@ -12,6 +12,7 @@ export type PublicStore = S["PublicStore"];
 export type CourierClass = S["CourierClass"];
 export type VoucherReason = S["VoucherInvalidReason"];
 export type StockShortage = S["StockShortage"];
+export type Totals = S["OrderTotals"];
 
 /** The fake captcha verifier accepts exactly this token (PROVIDER_MODE=fake); the live widget replaces it later. */
 export const FAKE_CAPTCHA_TOKEN = "dev-ok";
@@ -72,9 +73,11 @@ export type OrderInput = {
   coords: { lat: number; lng: number } | null;
   voucher: string | null;
   captchaToken: string;
+  /** The subtotal, discount and shipping on screen when the buyer presses the button (CHK-15). */
+  expected: Totals;
 };
 
-/** Body for POST /api/orders. No price, shipping cost or discount is sent: the server recomputes them. */
+/** Body for POST /api/orders. No price is sent: the server recomputes them and only compares them with `expected`. */
 export function buildOrderRequest(i: OrderInput): CreateOrderRequest {
   const note = i.values.note.trim();
   const address: CreateOrderRequest["address"] = { text: i.values.address.trim(), postal_code: i.values.postal.trim(), destination_area_id: i.areaId };
@@ -88,6 +91,7 @@ export function buildOrderRequest(i: OrderInput): CreateOrderRequest {
     address,
     shipping: { courier: i.rate.courier, service: i.rate.service, class: i.rate.class },
     captcha_token: i.captchaToken,
+    expected: i.expected,
   };
   if (i.voucher) req.voucher_code = i.voucher;
   if (note) req.note = note;
@@ -114,26 +118,49 @@ export type OrderErrorCode =
   | "shipping_unavailable"
   | "rate_limited"
   | "unique_code_exhausted"
+  | "total_changed"
   | "unknown";
 
-const CODES: readonly string[] = ["validation", "captcha_failed", "store_closed", "daily_cap_full", "out_of_stock", "idempotency_conflict", "voucher_invalid", "shipping_unavailable", "rate_limited", "unique_code_exhausted"];
+const CODES: readonly string[] = ["validation", "captcha_failed", "store_closed", "daily_cap_full", "out_of_stock", "idempotency_conflict", "voucher_invalid", "shipping_unavailable", "rate_limited", "unique_code_exhausted", "total_changed"];
 
-export type OrderFailure = { code: OrderErrorCode; shortages: StockShortage[]; voucherReason?: VoucherReason; retryAfter?: number; network?: boolean };
+export type OrderFailure = { code: OrderErrorCode; shortages: StockShortage[]; voucherReason?: VoucherReason; retryAfter?: number; network?: boolean; totals?: Totals };
 
 const REASONS: readonly string[] = ["not_found", "inactive", "not_started", "expired", "min_spend", "quota_exhausted", "per_buyer_limit"];
+
+const TOTAL_KEYS = ["subtotal_idr", "discount_idr", "shipping_idr"] as const;
+const readTotals = (v: unknown): Totals | undefined => {
+  if (typeof v !== "object" || v === null) return undefined;
+  const o = v as Record<string, unknown>;
+  return TOTAL_KEYS.every((k) => Number.isInteger(o[k]) && (o[k] as number) >= 0) ? (Object.fromEntries(TOTAL_KEYS.map((k) => [k, o[k]])) as Totals) : undefined;
+};
 
 /** Reads an error response. Only the stable `code` and structured detail are used; the server's text is never shown. */
 export function parseOrderFailure(status: number, body: unknown, retryAfterHeader?: string | null): OrderFailure {
   const o = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
   let code: OrderErrorCode = typeof o.code === "string" && CODES.includes(o.code) ? (o.code as OrderErrorCode) : "unknown";
   if (code === "unknown" && status === 429) code = "rate_limited";
+  // Without the new amounts there is nothing to ask the buyer to approve.
+  const totals = code === "total_changed" ? readTotals(o.totals) : undefined;
+  if (code === "total_changed" && !totals) code = "unknown";
   const shortages = Array.isArray(o.shortages) ? (o.shortages as StockShortage[]) : [];
   const reason = typeof o.voucher_reason === "string" && REASONS.includes(o.voucher_reason) ? (o.voucher_reason as VoucherReason) : undefined;
   const bodySeconds = typeof o.retry_after_seconds === "number" ? o.retry_after_seconds : undefined;
   const header = retryAfterHeader ? Number.parseInt(retryAfterHeader, 10) : Number.NaN;
   const retryAfter = bodySeconds ?? (Number.isFinite(header) && header >= 0 ? header : undefined);
-  return { code, shortages, voucherReason: reason, retryAfter };
+  return { code, shortages, voucherReason: reason, retryAfter, ...(totals ? { totals } : {}) };
 }
+
+/** Units still available per shortage line, keyed by variant, so the cart rows that ran short can be marked (CHK-14). */
+export const shortageQty = (shortages: StockShortage[]): Record<string, number> => Object.fromEntries(shortages.map((s) => [s.variant_id, s.available_qty]));
+
+export type TotalChange = { key: keyof Totals; from: number; to: number };
+
+/** The parts of the total that differ, in the order the summary lists them. */
+export function totalChanges(from: Totals, to: Totals): TotalChange[] {
+  return TOTAL_KEYS.filter((k) => from[k] !== to[k]).map((key) => ({ key, from: from[key], to: to[key] }));
+}
+
+export const totalOf = (t: Totals): number => displayTotal(t.subtotal_idr, t.discount_idr, t.shipping_idr);
 
 /** Whole rupiah for display only: subtotal - discount + shipping. The order response carries the authoritative figures. */
 export const displayTotal = (subtotal: number, discount: number, shipping: number): number => Math.max(0, subtotal - discount) + shipping;

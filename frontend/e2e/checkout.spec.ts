@@ -148,7 +148,10 @@ test.describe("[CHK-01] guest checkout against the real API", () => {
     expect(body.address.destination_area_id).toMatch(/^FAKE-/);
     expect(body.address.postal_code, "[CHK-13] hidden, but still sent").toBe("12810");
     expect(body.address).not.toHaveProperty("dest_lat");
-    expect(JSON.stringify(body)).not.toMatch(/price|cost|total|discount/);
+    // `expected` is what the buyer saw, only compared by the server (CHK-15); nothing else may carry money.
+    const { expected, ...rest } = body;
+    expect(Object.keys(expected).sort()).toEqual(["discount_idr", "shipping_idr", "subtotal_idr"]);
+    expect(JSON.stringify(rest)).not.toMatch(/price|cost|total|discount/);
     expect(await cartRaw(page)).toBeNull();
     const token = new URL(page.url()).pathname.split("/").pop()!;
     expect(await page.locator("body").innerText()).not.toContain(token);
@@ -184,19 +187,28 @@ test.describe("[CHK-01] guest checkout against the real API", () => {
     expect(await cartRaw(page)).toBeNull();
   });
 
-  test("[CHK-06] out_of_stock: the shortages are listed by name with what is left, and the cart is kept", async ({ page }) => {
+  test("[CHK-06] out_of_stock: the shortages are listed by name with what is left, and the cart is kept", async ({ page, request }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await withCart(page, [line(pool[2], 250, 20)]);
+    const [p] = await seedStocked(request, "chk-short", 1, "Checkout Short");
+    await withCart(page, [line(p, 250, 6)]); // 1,500 g fits the 1,700 g on hand
     await page.goto("/en/checkout");
     await readyToOrder(page);
+    await expect(submit(page)).toBeEnabled();
+    // The stock goes after the page checked it, so only the server can tell.
+    const report = await (await request.get("/api/admin/inventory/report?include_empty=true")).json();
+    const batch = (report.batches as { batch_id: string; product_name: string; on_hand_g: number }[]).find((b) => b.product_name === p.name)!;
+    const adjusted = await request.post("/api/admin/stock/adjust", { headers: await csrf(request), data: { batch_id: batch.batch_id, grams: 500 - batch.on_hand_g, reason: "sold at the counter" } });
+    expect(adjusted.ok(), await adjusted.text()).toBe(true);
+    const answer = page.waitForResponse((r) => r.url().endsWith("/api/orders") && r.request().method() === "POST");
     await submit(page).click();
+    expect((await answer).status()).toBe(409);
     const box = errorBox(page);
     await expect(box).toContainText("Some coffee ran out while you were checking out.");
     await expect(box.getByRole("listitem")).toHaveCount(1);
-    await expect(box).toContainText(new RegExp(`${pool[2].name}, 250 g: you asked for 20, \\d+ left\\.`));
+    await expect(box).toContainText(`${p.name}, 250 g: you asked for 6, 2 left.`);
     await expect(box.getByRole("link", { name: "Change your cart" })).toHaveAttribute("href", "/en/cart");
     await expect(box).toBeFocused();
-    expect(await cartRaw(page)).toContain(variant(pool[2], 250).id);
+    expect(await cartRaw(page)).toContain(variant(p, 250).id);
     await expect(page).toHaveURL(/\/en\/checkout$/);
     await expect(page.locator("body")).not.toContainText(MOCK_TEXT);
     await shot(page, "390-error-out-of-stock");

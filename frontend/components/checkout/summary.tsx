@@ -18,6 +18,7 @@ export function OrderSummary({
   subtotal,
   shipping,
   voucher,
+  notes,
   voucherInput,
   onVoucherInput,
   onApply,
@@ -30,6 +31,8 @@ export function OrderSummary({
   subtotal: number;
   shipping: number | null;
   voucher: VoucherState | null;
+  /** A note under a line, by variant id (stock problems, CHK-14). */
+  notes: Record<string, string>;
   voucherInput: string;
   onVoucherInput: (v: string) => void;
   onApply: () => void;
@@ -47,7 +50,10 @@ export function OrderSummary({
             <div className="w-14 shrink-0">
               <ProductImage src={i.image} alt="" sizes="56px" fallback="" />
             </div>
-            <span className="min-w-0 flex-1 text-bean">{fmt(t.summaryItem, { name: i.name, weight: i.weight_g, qty: i.qty })}</span>
+            <span className="min-w-0 flex-1 text-bean">
+              {fmt(t.summaryItem, { name: i.name, weight: i.weight_g, qty: i.qty })}
+              {notes[i.variantId] && <span className="mt-0.5 block font-medium text-red-700">{notes[i.variantId]}</span>}
+            </span>
             <span className={`${mono} shrink-0 text-bean`}>{money(i.qty * i.unit_price_idr)}</span>
           </li>
         ))}

@@ -2,48 +2,19 @@
 
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { cartStore, subtotal, totalQty } from "@/lib/cart";
-import { reconcile, type CartIssue, type CheckedProduct, type PriceChange } from "@/lib/cart-check";
+import { cartStore, lineMax, stopReason, subtotal, totalQty } from "@/lib/cart";
+import { stopText } from "@/lib/cart-text";
 import { formatRupiah } from "@/lib/format";
 import type { Dict } from "@/lib/i18n/dict";
 import { fmt, type Locale, localePath, plural } from "@/lib/i18n";
 import { ProductImage } from "./product-image";
 import { QtyStepper } from "./qty-stepper";
 import { useCart } from "./use-cart";
-
-type Check = { key: string; issues: Record<string, CartIssue>; priceChanges: PriceChange[]; unverified: boolean };
-
-async function lookupProduct(slug: string, signal: AbortSignal): Promise<CheckedProduct | null | undefined> {
-  try {
-    const res = await fetch(`/api/products/${encodeURIComponent(slug)}`, { signal, cache: "no-store" });
-    if (res.status === 404) return null;
-    return res.ok ? ((await res.json()) as CheckedProduct) : undefined;
-  } catch {
-    return undefined;
-  }
-}
+import { useCartCheck } from "./use-cart-check";
 
 export function CartView({ lang, t, photoSoon }: { lang: Locale; t: Dict["cart"]; photoSoon: string }) {
   const { items, ready } = useCart();
-  const [check, setCheck] = useState<Check | null>(null);
-  const slugKey = [...new Set(items.map((i) => i.productSlug))].sort().join("\n");
-
-  // Re-check the cart against the public catalog when it is opened (and when its set of products changes).
-  useEffect(() => {
-    if (!ready || !slugKey) return;
-    const ac = new AbortController();
-    void (async () => {
-      const slugs = slugKey.split("\n");
-      const found = await Promise.all(slugs.map((s) => lookupProduct(s, ac.signal)));
-      if (ac.signal.aborted) return;
-      const before = cartStore.getSnapshot();
-      const r = reconcile(before, Object.fromEntries(slugs.map((s, i) => [s, found[i]])));
-      if (r.items.some((item, i) => item !== before[i])) cartStore.replace(r.items);
-      setCheck({ key: slugKey, issues: r.issues, priceChanges: r.priceChanges, unverified: r.unverified });
-    })();
-    return () => ac.abort();
-  }, [ready, slugKey]);
+  const { checking, unverified, priceChanges, issues, excess, stock } = useCartCheck(items, ready, true);
 
   if (!ready) {
     return (
@@ -54,11 +25,9 @@ export function CartView({ lang, t, photoSoon }: { lang: Locale; t: Dict["cart"]
     );
   }
 
-  const fresh = check?.key === slugKey ? check : null;
-  const checking = items.length > 0 && !fresh;
-  const issues = fresh?.issues ?? {};
   const unavailable = new Set(items.filter((i) => issues[i.variantId]).map((i) => i.variantId));
-  const blockedReason = checking ? t.blockedChecking : unavailable.size > 0 ? t.blockedUnavailable : null;
+  const over = items.some((i) => excess[i.variantId] !== undefined);
+  const blockedReason = checking ? t.blockedChecking : unavailable.size > 0 ? t.blockedUnavailable : over ? t.blockedOverStock : null;
   const canCheckout = items.length > 0 && !blockedReason;
   const count = totalQty(items) - items.filter((i) => unavailable.has(i.variantId)).reduce((n, i) => n + i.qty, 0);
   const money = (n: number) => formatRupiah(n, lang);
@@ -68,8 +37,8 @@ export function CartView({ lang, t, photoSoon }: { lang: Locale; t: Dict["cart"]
       <div>
         <div role="status" className="space-y-1 text-sm text-muted empty:hidden">
           {checking && <p>{t.checking}</p>}
-          {fresh?.unverified && <p>{t.unverified}</p>}
-          {fresh?.priceChanges.map((c) => (
+          {unverified && <p>{t.unverified}</p>}
+          {priceChanges.map((c) => (
             <p key={c.variantId} className="font-medium text-bean">
               {fmt(t.priceChanged, { name: c.name, weight: c.weight_g, from: money(c.from), to: money(c.to) })}
             </p>
@@ -88,6 +57,11 @@ export function CartView({ lang, t, photoSoon }: { lang: Locale; t: Dict["cart"]
           <ul className="mt-2 divide-y divide-sand border-y border-sand">
             {items.map((item) => {
               const issue = issues[item.variantId];
+              const fits = excess[item.variantId];
+              const availableG = stock[item.productSlug];
+              const max = lineMax(items, item, availableG);
+              const stopId = `stop-${item.variantId}`;
+              const stopped = !issue && fits === undefined && item.qty >= max;
               return (
                 <li key={item.variantId} className="grid grid-cols-[5rem_1fr] gap-x-4 gap-y-3 py-5 sm:grid-cols-[6rem_1fr_auto]">
                   <div className={issue ? "opacity-60" : ""}>
@@ -106,11 +80,39 @@ export function CartView({ lang, t, photoSoon }: { lang: Locale; t: Dict["cart"]
                         {t.issues[issue]}
                       </p>
                     )}
+                    {fits !== undefined && !issue && (
+                      <div className="space-y-1 text-sm text-bean">
+                        <p>
+                          <span className="mr-2 inline-block rounded-full bg-bean px-2.5 py-0.5 text-xs font-medium text-cream">{t.overPill}</span>
+                          {fits > 0 ? fmt(t.overStock, { n: fits, qty: item.qty }) : t.overStockNone}
+                        </p>
+                        {fits > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => cartStore.setQty(item.variantId, fits, availableG)}
+                            className="inline-flex min-h-11 items-center rounded-lg border border-bean px-4 font-medium text-bean hover:bg-sand"
+                          >
+                            {fmt(t.adjustTo, { n: fits })}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {stopped && (
+                      <p id={stopId} className="text-sm text-muted">
+                        {stopText(t, stopReason(items, item, availableG), availableG ?? 0)}
+                      </p>
+                    )}
                   </div>
                   <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:col-span-1 sm:flex-col sm:items-end">
                     {!issue && (
                       <>
-                        <QtyStepper value={item.qty} onChange={(n) => cartStore.setQty(item.variantId, n)} labels={{ group: `${t.qty}: ${item.name} ${item.weight_g} g`, decrease: t.decrease, increase: t.increase }} />
+                        <QtyStepper
+                          value={item.qty}
+                          max={max}
+                          describedBy={stopped ? stopId : undefined}
+                          onChange={(n) => cartStore.setQty(item.variantId, n, availableG)}
+                          labels={{ group: `${t.qty}: ${item.name} ${item.weight_g} g`, decrease: t.decrease, increase: t.increase }}
+                        />
                         <p className="font-mono tabular-nums text-bean" aria-label={t.lineTotal}>{money(item.qty * item.unit_price_idr)}</p>
                       </>
                     )}

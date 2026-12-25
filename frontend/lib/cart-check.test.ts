@@ -17,9 +17,10 @@ const product = (over: Partial<CheckedProduct> = {}): CheckedProduct => ({
   name: "Guji",
   available: true,
   is_archived: false,
+  available_g: 5000,
   variants: [
-    { id: V1, weight_g: 250, price_idr: 100_000, is_active: true },
-    { id: V2, weight_g: 500, price_idr: 190_000, is_active: true },
+    { id: V1, weight_g: 250, price_idr: 100_000, is_active: true, in_stock: true },
+    { id: V2, weight_g: 500, price_idr: 190_000, is_active: true, in_stock: true },
   ],
   ...over,
 });
@@ -35,12 +36,12 @@ describe("reconcile", () => {
   });
 
   it("[CHK-04] a variant the admin deactivated is flagged 'variant'", () => {
-    const p = product({ variants: [{ id: V1, weight_g: 250, price_idr: 100_000, is_active: false }] });
+    const p = product({ variants: [{ id: V1, weight_g: 250, price_idr: 100_000, is_active: false, in_stock: true }] });
     expect(reconcile([line(V1)], { guji: p }).issues).toEqual({ [V1]: "variant" });
   });
 
   it("[CHK-04] a variant that no longer exists is flagged 'variant'", () => {
-    const p = product({ variants: [{ id: V2, weight_g: 500, price_idr: 190_000, is_active: true }] });
+    const p = product({ variants: [{ id: V2, weight_g: 500, price_idr: 190_000, is_active: true, in_stock: true }] });
     expect(reconcile([line(V1)], { guji: p }).issues).toEqual({ [V1]: "variant" });
   });
 
@@ -54,7 +55,7 @@ describe("reconcile", () => {
   });
 
   it("[CHK-04] a changed price is adopted and reported with old and new values", () => {
-    const p = product({ variants: [{ id: V1, weight_g: 250, price_idr: 110_000, is_active: true }] });
+    const p = product({ variants: [{ id: V1, weight_g: 250, price_idr: 110_000, is_active: true, in_stock: true }] });
     const r = reconcile([line(V1)], { guji: p });
     expect(r.items[0].unit_price_idr).toBe(110_000);
     expect(r.priceChanges).toEqual([{ variantId: V1, name: "Guji", weight_g: 250, from: 100_000, to: 110_000 }]);
@@ -62,7 +63,7 @@ describe("reconcile", () => {
   });
 
   it("[CHK-04] an unavailable line does not get its price rewritten or reported", () => {
-    const p = product({ available: false, variants: [{ id: V1, weight_g: 250, price_idr: 120_000, is_active: true }] });
+    const p = product({ available: false, variants: [{ id: V1, weight_g: 250, price_idr: 120_000, is_active: true, in_stock: true }] });
     const r = reconcile([line(V1)], { guji: p });
     expect(r.priceChanges).toEqual([]);
     expect(r.items[0].unit_price_idr).toBe(100_000);
@@ -82,7 +83,7 @@ describe("reconcile", () => {
   });
 
   it("[CHK-04] a renamed product or resized variant refreshes the display fields", () => {
-    const p = product({ name: "Guji Natural", variants: [{ id: V1, weight_g: 200, price_idr: 100_000, is_active: true }] });
+    const p = product({ name: "Guji Natural", variants: [{ id: V1, weight_g: 200, price_idr: 100_000, is_active: true, in_stock: true }] });
     const r = reconcile([line(V1)], { guji: p });
     expect(r.items[0]).toMatchObject({ name: "Guji Natural", weight_g: 200 });
   });

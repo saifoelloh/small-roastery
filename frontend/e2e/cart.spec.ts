@@ -75,9 +75,9 @@ async function seedPool(request: APIRequestContext): Promise<Product[]> {
     expect(lot.status()).toBe(201);
     const lotId = ((await lot.json()) as { id: string }).id;
     for (const p of unstocked) {
-      const plan = await request.post("/api/admin/batches", { headers, data: { green_lot_id: lotId, product_id: p.id, green_g: 2000, planned_for: today() } });
+      const plan = await request.post("/api/admin/batches", { headers, data: { green_lot_id: lotId, product_id: p.id, green_g: 2400, planned_for: today() } });
       expect(plan.status()).toBe(201);
-      const done = await request.post(`/api/admin/batches/${((await plan.json()) as { id: string }).id}/complete`, { headers, data: { roasted_g: 1700, roast_date: today() } });
+      const done = await request.post(`/api/admin/batches/${((await plan.json()) as { id: string }).id}/complete`, { headers, data: { roasted_g: 2100, roast_date: today() } });
       expect(done.status()).toBe(200);
     }
     found = await fetchAll();

@@ -10,8 +10,9 @@ export function jsonLdString(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
-function availability(p: PublicProduct): string {
-  if (p.available) return "https://schema.org/InStock";
+/** A size the stock cannot fill is not advertised, even when a smaller size of the same coffee is. */
+function availability(p: PublicProduct, v: PublicProduct["variants"][number]): string {
+  if (p.available && v.in_stock !== false) return "https://schema.org/InStock";
   return p.is_archived ? "https://schema.org/Discontinued" : "https://schema.org/OutOfStock";
 }
 
@@ -50,7 +51,7 @@ export function productJsonLd(p: PublicProduct, base: string, lang: Locale): obj
         url,
         price: String(v.price_idr),
         priceCurrency: "IDR",
-        availability: availability(p),
+        availability: availability(p, v),
         itemCondition: "https://schema.org/NewCondition",
       },
     }));

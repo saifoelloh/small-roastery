@@ -16,7 +16,10 @@ export type CartItem = {
   image?: string;
 };
 
-export type AddStatus = "ok" | "capped" | "full" | "invalid";
+/** capped: the 20 per size limit bit; stock: the product's shared grams did (CHK-14). */
+export type AddStatus = "ok" | "capped" | "stock" | "full" | "invalid";
+export type AddResult = { items: CartItem[]; status: AddStatus; added: number };
+type Line = Pick<CartItem, "variantId" | "productSlug" | "weight_g">;
 
 const validQty = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_QTY;
 const clampQty = (n: number) => Math.min(MAX_QTY, Math.max(1, n));
@@ -68,22 +71,64 @@ export function parseCart(raw: string | null): CartItem[] {
 
 export const serializeCart = (items: CartItem[]) => JSON.stringify({ v: VERSION, items });
 
-/** Merges into an existing line of the same variant; otherwise appends a line. */
-export function addItem(items: CartItem[], item: CartItem): { items: CartItem[]; status: AddStatus } {
-  if (!validQty(item.qty)) return { items, status: "invalid" };
-  const at = items.findIndex((i) => i.variantId === item.variantId);
-  if (at >= 0) {
-    const sum = items[at].qty + item.qty;
-    const next = items.map((i, n) => (n === at ? { ...i, qty: clampQty(sum) } : i));
-    return { items: next, status: sum > MAX_QTY ? "capped" : "ok" };
-  }
-  if (items.length >= MAX_ITEMS) return { items, status: "full" };
-  return { items: [...items, item], status: "ok" };
+const fitQty = (availableG: number, usedG: number, weightG: number) => Math.max(0, Math.floor((availableG - usedG) / weightG));
+const gramsOfOthers = (items: CartItem[], line: Line) =>
+  items.reduce((g, i) => (i.productSlug === line.productSlug && i.variantId !== line.variantId ? g + i.qty * i.weight_g : g), 0);
+
+/** Most units this line may hold: 20 per size, and the product's grams shared by all its sizes (CHK-14). Unknown stock: 20. */
+export function lineMax(items: CartItem[], line: Line, availableG?: number): number {
+  if (availableG === undefined) return MAX_QTY;
+  return Math.min(MAX_QTY, fitQty(availableG, gramsOfOthers(items, line), line.weight_g));
 }
 
-export function setQty(items: CartItem[], variantId: string, qty: number): CartItem[] {
+/** Why a stopped stepper stopped: the stock bites before 20 units, or the 20 per size limit does. */
+export function stopReason(items: CartItem[], line: Line, availableG?: number): "stock" | "size" {
+  return availableG !== undefined && fitQty(availableG, gramsOfOthers(items, line), line.weight_g) < MAX_QTY ? "stock" : "size";
+}
+
+/** A remaining-grams text may show its number only below 1,000 g (CAT-14); null means the "maximum reached" wording. */
+export const showGrams = (g: number): number | null => (g < 1000 ? g : null);
+
+/**
+ * Lines past the shared stock, as variantId -> units that still fit that line. Lines of one product are taken in order
+ * and a flagged line counts only for what fits, so later lines get the rest. Products absent from the map are skipped.
+ */
+export function overStock(items: CartItem[], availableG: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  const used: Record<string, number> = {};
+  for (const i of items) {
+    const stock = availableG[i.productSlug];
+    if (stock === undefined) continue;
+    const fits = Math.min(i.qty, fitQty(stock, used[i.productSlug] ?? 0, i.weight_g));
+    used[i.productSlug] = (used[i.productSlug] ?? 0) + fits * i.weight_g;
+    if (fits < i.qty) out[i.variantId] = fits;
+  }
+  return out;
+}
+
+/** Merges into an existing line of the same variant, adding as many as the limits allow; otherwise appends a line. */
+export function addItem(items: CartItem[], item: CartItem, availableG?: number): AddResult {
+  if (!validQty(item.qty)) return { items, status: "invalid", added: 0 };
+  const at = items.findIndex((i) => i.variantId === item.variantId);
+  if (at < 0 && items.length >= MAX_ITEMS) return { items, status: "full", added: 0 };
+  const have = at >= 0 ? items[at].qty : 0;
+  const roomSize = MAX_QTY - have;
+  const roomStock = availableG === undefined ? Infinity : fitQty(availableG, gramsOfOthers(items, item), item.weight_g) - have;
+  const added = Math.max(0, Math.min(item.qty, roomSize, roomStock));
+  const status: AddStatus = added === item.qty ? "ok" : roomStock < roomSize ? "stock" : "capped";
+  if (added === 0) return { items, status, added };
+  const next = at >= 0 ? items.map((i, n) => (n === at ? { ...i, qty: have + added } : i)) : [...items, { ...item, qty: added }];
+  return { items: next, status, added };
+}
+
+/** An increase stops at the limits; a decrease is never refused, so a line over the stock can be brought down. */
+export function setQty(items: CartItem[], variantId: string, qty: number, availableG?: number): CartItem[] {
   if (!Number.isInteger(qty)) return items;
-  return items.map((i) => (i.variantId === variantId ? { ...i, qty: clampQty(qty) } : i));
+  return items.map((i) => {
+    if (i.variantId !== variantId) return i;
+    const top = qty > i.qty ? Math.max(i.qty, lineMax(items, i, availableG)) : MAX_QTY;
+    return { ...i, qty: clampQty(Math.min(qty, top)) };
+  });
 }
 
 export const removeItem = (items: CartItem[], variantId: string): CartItem[] => items.filter((i) => i.variantId !== variantId);
@@ -147,12 +192,14 @@ export const cartStore = {
       if (listeners.size === 0) window.removeEventListener("storage", onStorage);
     };
   },
-  add(item: CartItem): AddStatus {
-    const r = addItem(read(), item);
-    if (r.status === "ok" || r.status === "capped") write(r.items);
-    return r.status;
+  /** Adds what fits `availableG` (when known) to the cart as stored right now, so two tabs do not overwrite each other. */
+  addFit(item: CartItem, availableG?: number): AddResult {
+    const r = addItem(read(), item, availableG);
+    if (r.added > 0) write(r.items);
+    return r;
   },
-  setQty: (variantId: string, qty: number) => write(setQty(read(), variantId, qty)),
+  add: (item: CartItem): AddStatus => cartStore.addFit(item).status,
+  setQty: (variantId: string, qty: number, availableG?: number) => write(setQty(read(), variantId, qty, availableG)),
   remove: (variantId: string) => write(removeItem(read(), variantId)),
   /** Replaces the lines, used when a re-check refreshed their display fields. */
   replace: (items: CartItem[]) => write(items),
